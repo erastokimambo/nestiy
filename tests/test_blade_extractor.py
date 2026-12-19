@@ -1,7 +1,7 @@
 """Extraction coverage for Laravel Blade templates."""
 from __future__ import annotations
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _edge_labels(result: dict, relation: str) -> set[tuple[str, str]]:

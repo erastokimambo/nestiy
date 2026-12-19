@@ -1,8 +1,8 @@
-"""An incremental `graphify extract` keeps unresolved `import()` targets (#4161).
+"""An incremental `nestiy extract` keeps unresolved `import()` targets (#4161).
 
 The target node's source_file is the specifier (``left-pad``), never a scanned
 file, so the stale-source sweep read it as deleted and pruned a node and a
-dynamic_import edge that a full extract of the same tree keeps. `graphify
+dynamic_import edge that a full extract of the same tree keeps. `nestiy
 update` already guards this (tests/test_incremental_unscanned_placeholders.py);
 these are the `extract` twins.
 """
@@ -29,7 +29,7 @@ _LLM_ENV_KEYS = (
 def _extract(cwd: Path, *flags: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
     env["PYTHONHASHSEED"] = "0"
-    r = subprocess.run([sys.executable, "-m", "graphify", "extract", ".", "--code-only", *flags],
+    r = subprocess.run([sys.executable, "-m", "nestiy", "extract", ".", "--code-only", *flags],
                        cwd=cwd, capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr
 
@@ -43,14 +43,14 @@ def _corpus(root: Path) -> Path:
 
 
 def _shape(root: Path) -> tuple[set, Counter]:
-    g = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    g = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     return ({n["id"] for n in g["nodes"]},
             Counter((e["source"], e["target"], e["relation"]) for e in g.get("links", g.get("edges", []))))
 
 
 def _cold(warm: Path, tmp_path: Path) -> tuple[set, Counter]:
     cold = tmp_path / "cold"
-    shutil.copytree(warm, cold, ignore=shutil.ignore_patterns("graphify-out"))
+    shutil.copytree(warm, cold, ignore=shutil.ignore_patterns("nestiy-out"))
     _extract(cold)
     return _shape(cold)
 
@@ -105,7 +105,7 @@ def test_a_removed_referrer_takes_the_placeholder_with_it(tmp_path: Path, remova
 def test_a_missing_manifest_keeps_the_placeholder(tmp_path: Path) -> None:
     warm = _corpus(tmp_path / "warm")
     _extract(warm)
-    (warm / "graphify-out" / "manifest.json").unlink()
+    (warm / "nestiy-out" / "manifest.json").unlink()
     (warm / "a.ts").write_text("export function foo() { return 2 }\n")
     _extract(warm)
     nodes, edges = _shape(warm)
@@ -141,16 +141,16 @@ def test_nfd_file_names_match_the_nfc_manifest(tmp_path: Path) -> None:
 def test_a_non_string_source_file_in_graph_json_does_not_crash(tmp_path: Path) -> None:
     # graph.json is persisted state that can be corrupt; the helper skips
     # non-string sources the way _stale_graph_sources does instead of raising.
-    from graphify.cli import _placeholder_stale_sources
+    from nestiy.cli import _placeholder_stale_sources
 
     warm = _corpus(tmp_path / "warm")
     _extract(warm)
-    graph_path = warm / "graphify-out" / "graph.json"
+    graph_path = warm / "nestiy-out" / "graph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8"))
     graph["nodes"].append({"id": "bogus", "label": "bogus", "source_file": []})
     graph["links"].append({"source": "dyn", "target": "left_pad", "relation": "calls", "source_file": {}})
     graph_path.write_text(json.dumps(graph), encoding="utf-8")
     keep = _placeholder_stale_sources(
-        graph_path, warm / "graphify-out" / "manifest.json", warm, ["left-pad"], set(), [warm / "a.ts"],
+        graph_path, warm / "nestiy-out" / "manifest.json", warm, ["left-pad"], set(), [warm / "a.ts"],
     )
     assert keep == {"left-pad"}

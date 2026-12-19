@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
-from graphify.extractors.engine import (
+from nestiy.extract import extract
+from nestiy.extractors.engine import (
     _get_parser,
     _python_local_import_cache_clear,
     _python_local_import_names,

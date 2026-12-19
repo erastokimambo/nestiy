@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("tree_sitter_sql")
 
-from graphify.extractors.sql import extract_sql  # noqa: E402
+from nestiy.extractors.sql import extract_sql  # noqa: E402
 
 # The grammar's identifier rule is ASCII-only, so it keeps just the `_` of
 # `заказы_клиентов`; that used to mint a node with id "" and an edge to it.

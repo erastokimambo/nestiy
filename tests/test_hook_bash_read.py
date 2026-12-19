@@ -8,7 +8,7 @@ nudge without the file's symbols. Now a Bash command that prints an in-project
 code file gets the same Read nudge (with the file hint) through the same
 per-agent budget, and is never denied, strict mode included.
 
-Driven the way Claude Code drives it: `graphify hook-guard search` in a
+Driven the way Claude Code drives it: `nestiy hook-guard search` in a
 subprocess with the PreToolUse JSON on stdin.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ def _project(tmp_path):
     (proj / "README.md").write_text("# demo\n", encoding="utf-8")
     (proj / "package.json").write_text("{}\n", encoding="utf-8")
     (proj / "logo.png").write_bytes(b"\x89PNG")
-    out = proj / "graphify-out"
+    out = proj / "nestiy-out"
     out.mkdir()
     (out / "GRAPH_REPORT.md").write_text("# report\n", encoding="utf-8")
     (out / "graph.json").write_text(json.dumps(GRAPH), encoding="utf-8")
@@ -49,7 +49,7 @@ def _project(tmp_path):
 
 def _env(proj, **extra):
     e = dict(os.environ)
-    for k in ("GRAPHIFY_OUT", "GRAPHIFY_HOOK_STRICT", "GRAPHIFY_HOOK_NUDGE_CAP", "GRAPHIFY_HOOK_STRICT_TTL"):
+    for k in ("NESTIY_OUT", "NESTIY_HOOK_STRICT", "NESTIY_HOOK_NUDGE_CAP", "NESTIY_HOOK_STRICT_TTL"):
         e.pop(k, None)
     e["CLAUDE_PROJECT_DIR"] = str(proj)
     e.update(extra)
@@ -71,7 +71,7 @@ def _bash(command, proj, *, sid=SID, agent=None, strict=False, tool_name="Bash",
         del payload["tool_name"]
     if agent:
         payload["agent_id"] = agent
-    args = [sys.executable, "-m", "graphify", "hook-guard", "search"] + (["--strict"] if strict else [])
+    args = [sys.executable, "-m", "nestiy", "hook-guard", "search"] + (["--strict"] if strict else [])
     r = subprocess.run(args, input=json.dumps(payload), capture_output=True, text=True,
                        cwd=proj, env=env or _env(proj))
     assert r.returncode == 0, r.stderr
@@ -81,7 +81,7 @@ def _bash(command, proj, *, sid=SID, agent=None, strict=False, tool_name="Bash",
 def _read_tool(path, proj, *, sid=SID):
     payload = {"session_id": sid, "hook_event_name": "PreToolUse", "tool_name": "Read",
                "cwd": str(proj), "tool_input": {"file_path": str(path)}}
-    r = subprocess.run([sys.executable, "-m", "graphify", "hook-guard", "read"], input=json.dumps(payload),
+    r = subprocess.run([sys.executable, "-m", "nestiy", "hook-guard", "read"], input=json.dumps(payload),
                        capture_output=True, text=True, cwd=proj, env=_env(proj))
     return r.stdout
 
@@ -94,7 +94,7 @@ def _is_read_nudge(out):
 
 
 def _nudges(proj):
-    d = proj / "graphify-out" / "cache" / "hook_sessions"
+    d = proj / "nestiy-out" / "cache" / "hook_sessions"
     return {p.name: p.read_text() for p in d.glob("*.nudges")} if d.is_dir() else {}
 
 
@@ -128,7 +128,7 @@ def test_bash_reader_gets_the_read_nudge_with_the_file_hint(command, tmp_path):
     assert out.count("\n") == 1, "exactly one nudge"
     assert _is_read_nudge(out), out
     ctx = json.loads(out)["hookSpecificOutput"]["additionalContext"]
-    assert 'Start with: `graphify explain "app.py"`' in ctx
+    assert 'Start with: `nestiy explain "app.py"`' in ctx
     assert "- run() (src/app.py L3)" in ctx
     assert _nudges(proj) == {f"{SID}.nudges": "1"}
 
@@ -151,8 +151,8 @@ SILENT = [
     "# cat src/app.py",
     "cat ../elsewhere/other.py",   # outside the project (#1840)
     "cat {tmp}/elsewhere/other.py",
-    "cat graphify-out/GRAPH_REPORT.md",  # graph output (#4961)
-    "head graphify-out/graph.json",
+    "cat nestiy-out/GRAPH_REPORT.md",  # graph output (#4961)
+    "head nestiy-out/graph.json",
     "cat $HOME/src/app.py",        # shell expansion: target unknown
     "cat src/*.py",
     "python src/app.py",           # runs code, does not print it
@@ -182,18 +182,18 @@ def test_bash_reads_share_the_read_budget(tmp_path):
 @pytest.mark.parametrize("tool_name", ["Bash", None])
 def test_strict_mode_never_blocks_a_bash_read(tool_name, tmp_path):
     proj = _project(tmp_path)
-    (proj / "graphify-out" / "manifest.json").write_text(json.dumps({"src/app.py": {"mtime": 1}}),
+    (proj / "nestiy-out" / "manifest.json").write_text(json.dumps({"src/app.py": {"mtime": 1}}),
                                                          encoding="utf-8")
     os.utime(proj / "src" / "app.py", (1, 1))  # older than the graph: fresh, indexed
-    for env in (None, _env(proj, GRAPHIFY_HOOK_STRICT="1")):
+    for env in (None, _env(proj, NESTIY_HOOK_STRICT="1")):
         out = _bash("cat src/app.py", proj, sid=f"strict-{env is None}", strict=True,
                     tool_name=tool_name, env=env)
         assert _is_read_nudge(out), out
-    assert not list((proj / "graphify-out" / "cache" / "hook_sessions").glob("*.denied"))
+    assert not list((proj / "nestiy-out" / "cache" / "hook_sessions").glob("*.denied"))
     # The Read tool on the same file is still denied once.
     out = _read_tool(proj / "src" / "app.py", proj)
     assert out  # soft mode here (no --strict): the nudge
-    r = subprocess.run([sys.executable, "-m", "graphify", "hook-guard", "read", "--strict"],
+    r = subprocess.run([sys.executable, "-m", "nestiy", "hook-guard", "read", "--strict"],
                        input=json.dumps({"session_id": "r", "tool_name": "Read",
                                          "tool_input": {"file_path": str(proj / "src" / "app.py")}}),
                        capture_output=True, text=True, cwd=proj, env=_env(proj))
@@ -204,7 +204,7 @@ def test_relative_path_resolves_against_the_bash_cwd(tmp_path):
     proj = _project(tmp_path)
     payload = {"session_id": SID, "tool_name": "Bash", "cwd": str(proj / "src"),
                "tool_input": {"command": "cat app.py"}}
-    r = subprocess.run([sys.executable, "-m", "graphify", "hook-guard", "search"], input=json.dumps(payload),
+    r = subprocess.run([sys.executable, "-m", "nestiy", "hook-guard", "search"], input=json.dumps(payload),
                        capture_output=True, text=True, cwd=proj, env=_env(proj))
     assert _is_read_nudge(r.stdout)
     assert "- run() (src/app.py L3)" in r.stdout
@@ -212,7 +212,7 @@ def test_relative_path_resolves_against_the_bash_cwd(tmp_path):
 
 def test_stale_file_gets_the_stale_read_nudge(tmp_path):
     proj = _project(tmp_path)
-    (proj / "graphify-out" / "needs_update").write_text("1", encoding="utf-8")
+    (proj / "nestiy-out" / "needs_update").write_text("1", encoding="utf-8")
     out = _bash("cat src/app.py", proj)
     assert "may be STALE" in json.loads(out)["hookSpecificOutput"]["additionalContext"]
 
@@ -234,7 +234,7 @@ def test_searches_keep_the_search_nudge(command, tmp_path):
 
 def test_no_graph_no_nudge(tmp_path):
     proj = _project(tmp_path)
-    (proj / "graphify-out" / "graph.json").unlink()
+    (proj / "nestiy-out" / "graph.json").unlink()
     assert _bash("cat src/app.py", proj) == ""
-    (proj / "graphify-out" / "graph.json").write_text(json.dumps(GRAPH), encoding="utf-8")
+    (proj / "nestiy-out" / "graph.json").write_text(json.dumps(GRAPH), encoding="utf-8")
     assert _is_read_nudge(_bash("cat src/app.py", proj))

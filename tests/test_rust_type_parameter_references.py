@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 _LIB = """\
 pub trait Runtime {}
@@ -103,7 +103,7 @@ pub fn make_r() -> R {
 def _graph(tmp_path: Path):
     (tmp_path / "lib.rs").write_text(_LIB, encoding="utf-8")
     (tmp_path / "other.rs").write_text(_OTHER, encoding="utf-8")
-    result = extract(sorted(tmp_path.glob("*.rs")), cache_root=tmp_path / "graphify-out")
+    result = extract(sorted(tmp_path.glob("*.rs")), cache_root=tmp_path / "nestiy-out")
     return build_from_json(result)
 
 
@@ -155,7 +155,7 @@ def test_qualified_path_matching_a_type_parameter_is_kept(tmp_path: Path) -> Non
     # graph keeps one edge per node pair, and a leaked bare `Node` would land on
     # the same real node, so count the raw extraction edges by role instead.
     (tmp_path / "lib.rs").write_text(_LIB, encoding="utf-8")
-    result = extract([tmp_path / "lib.rs"], cache_root=tmp_path / "graphify-out")
+    result = extract([tmp_path / "lib.rs"], cache_root=tmp_path / "nestiy-out")
     labels = {node["id"]: node.get("label") for node in result["nodes"]}
     counts = Counter(
         (labels.get(edge["source"]), labels.get(edge["target"]), edge.get("context"))

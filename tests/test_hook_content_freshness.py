@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-import graphify.paths as paths
-from graphify.detect import save_manifest
+import nestiy.paths as paths
+from nestiy.detect import save_manifest
 from tests.test_hook_strict import _fixture, _invoke, _is_deny, _read
 
 
 def _project(tmp_path, *, kind="both"):
     f = _fixture(tmp_path)
-    manifest = tmp_path / "graphify-out" / "manifest.json"
+    manifest = tmp_path / "nestiy-out" / "manifest.json"
     # Use the extraction writer, not a guessed cache/hash schema.
     save_manifest({"code": [str(f)]}, str(manifest), kind=kind, root=tmp_path)
     graph = manifest.with_name("graph.json")
@@ -129,12 +129,12 @@ def test_custom_output_manifest_is_used(tmp_path, monkeypatch, absolute_out):
     custom = tmp_path / "artifacts" / "graph"
     custom.parent.mkdir()
     manifest.parent.rename(custom)
-    monkeypatch.setattr(paths, "GRAPHIFY_OUT", str(custom) if absolute_out else "artifacts/graph")
+    monkeypatch.setattr(paths, "NESTIY_OUT", str(custom) if absolute_out else "artifacts/graph")
     assert _is_deny(_invoke("read", _read(f), tmp_path, monkeypatch, strict=True))
 
 
 def test_older_file_does_not_hash(tmp_path, monkeypatch):
-    import graphify.detect as detect
+    import nestiy.detect as detect
 
     f, _ = _project(tmp_path)
     os.utime(f, (50, 50))
@@ -177,7 +177,7 @@ def test_read_errors_stay_stale(tmp_path, monkeypatch, failure):
 
 
 def test_stat_index_digest_cannot_bless_changed_extraction(tmp_path, monkeypatch):
-    from graphify.cache import file_hash
+    from nestiy.cache import file_hash
 
     f, _ = _project(tmp_path)
     f.write_text("def x():\n    return 2\n", encoding="utf-8")

@@ -1,6 +1,6 @@
 import pytest
 
-from graphify.extract import _get_extractor, extract, extract_c, extract_cpp, extract_objc
+from nestiy.extract import _get_extractor, extract, extract_c, extract_cpp, extract_objc
 
 
 @pytest.mark.parametrize("macro", ["NS_ENUM", "NS_OPTIONS", "NS_CLOSED_ENUM"])

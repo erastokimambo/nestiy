@@ -1,11 +1,11 @@
-# How graphify works
+# How nestiy works
 
 ## The three passes
 
-graphify processes your files in three passes:
+nestiy processes your files in three passes:
 
 **Pass 1 — Code structure (free, no API calls)**
-Tree-sitter parses your code files and extracts classes, functions, imports, call graphs, and inline comments. This runs locally with no LLM involved. About 40 languages are supported: 33 are parsed with tree-sitter grammars and 8 (Dart, Apex, COBOL, Razor, Blade, Liquid, Pascal and Robot Framework) use built-in parsers. A few languages need an optional extra, e.g. `pip install "graphifyy[sql]"`; graphify tells you which extra to install if one is missing. SQL files get special treatment: tables, views, foreign keys, and JOIN relationships are extracted deterministically. Inside a Shopify theme (a `layout/theme.liquid` ancestor), the JSON templates, section groups and `config/settings_data.json` are linked to the sections and theme blocks they place, and `t:` keys in schemas to `locales/*.default.schema.json`. In `.liquid` files, `presets[].blocks`, `enabled_on`/`disabled_on` and the asset filters `asset_url`, `asset_img_url` and `inline_asset_content` add edges too; a `content_for 'blocks'` in a section whose schema accepts `@theme` gets `INFERRED` edges to every public `blocks/*.liquid`.
+Tree-sitter parses your code files and extracts classes, functions, imports, call graphs, and inline comments. This runs locally with no LLM involved. About 40 languages are supported: 33 are parsed with tree-sitter grammars and 8 (Dart, Apex, COBOL, Razor, Blade, Liquid, Pascal and Robot Framework) use built-in parsers. A few languages need an optional extra, e.g. `pip install "nestiy[sql]"`; nestiy tells you which extra to install if one is missing. SQL files get special treatment: tables, views, foreign keys, and JOIN relationships are extracted deterministically. Inside a Shopify theme (a `layout/theme.liquid` ancestor), the JSON templates, section groups and `config/settings_data.json` are linked to the sections and theme blocks they place, and `t:` keys in schemas to `locales/*.default.schema.json`. In `.liquid` files, `presets[].blocks`, `enabled_on`/`disabled_on` and the asset filters `asset_url`, `asset_img_url` and `inline_asset_content` add edges too; a `content_for 'blocks'` in a section whose schema accepts `@theme` gets `INFERRED` edges to every public `blocks/*.liquid`.
 
 Code files are not sent to the LLM semantic extractor in the normal pipeline. If a corpus contains only code files, Pass 3 is skipped entirely; semantic extraction is reserved for docs, papers, images, and transcripts.
 
@@ -13,13 +13,13 @@ Code files are not sent to the LLM semantic extractor in the normal pipeline. If
 Video and audio files are transcribed with faster-whisper. To focus the transcript on your domain, the transcription prompt is seeded with your top god nodes (the most-connected concepts in your code graph so far). Transcripts are cached — re-runs skip already-processed files.
 
 **Pass 3 — Docs, papers, images (LLM subagents, costs tokens)**
-Your assistant's subagents (or, with `graphify extract --backend`, a model such as Gemini, Kimi, OpenAI, DeepSeek or a local Ollama model) run in parallel over markdown, PDFs, images, and transcripts. Each subagent reads a batch of files and outputs a JSON fragment: nodes, edges, and any group relationships. The fragments are merged into a single graph.
+Your assistant's subagents (or, with `nestiy extract --backend`, a model such as Gemini, Kimi, OpenAI, DeepSeek or a local Ollama model) run in parallel over markdown, PDFs, images, and transcripts. Each subagent reads a batch of files and outputs a JSON fragment: nodes, edges, and any group relationships. The fragments are merged into a single graph.
 
 Before Pass 3, optional converters turn supported pointer/binary formats into
-Markdown sidecars under `graphify-out/converted/`. Office files (`.docx`,
+Markdown sidecars under `nestiy-out/converted/`. Office files (`.docx`,
 `.xlsx`) use the `[office]` extra. Google Workspace shortcuts (`.gdoc`,
 `.gsheet`, `.gslides`) are opt-in with `--google-workspace` or
-`GRAPHIFY_GOOGLE_WORKSPACE=1` and require an authenticated `gws` CLI.
+`NESTIY_GOOGLE_WORKSPACE=1` and require an authenticated `gws` CLI.
 
 ---
 
@@ -59,7 +59,7 @@ On a mixed corpus (Karpathy repos + 5 papers + 4 images, 52 files): **71.5x fewe
 | Corpus | Files | Reduction |
 |--------|-------|-----------|
 | Karpathy repos + papers + images | 52 | **71.5x** |
-| graphify source + Transformer paper | 4 | **5.4x** |
+| nestiy source + Transformer paper | 4 | **5.4x** |
 | httpx (synthetic Python library) | 6 | ~1x |
 
 Token reduction scales with corpus size. Six files already fits in a context window — the graph value there is structural clarity, not compression. At 52 files the savings compound quickly.
@@ -76,7 +76,7 @@ Code files are extracted in parallel using `ProcessPoolExecutor` — bypasses Py
 
 ## SHA256 cache
 
-Every extracted file is fingerprinted by content hash. Re-runs skip unchanged files entirely — only new or modified files go through extraction again. The cache lives in `graphify-out/cache/`.
+Every extracted file is fingerprinted by content hash. Re-runs skip unchanged files entirely — only new or modified files go through extraction again. The cache lives in `nestiy-out/cache/`.
 
 ---
 
@@ -97,6 +97,6 @@ Each edge has:
 - `confidence` — `EXTRACTED`, `INFERRED`, or `AMBIGUOUS`
 - `confidence_score` — float (INFERRED only)
 - `source_file` — where the relationship was found
-- `also_seen` — optional; when the same relation between the same two nodes was found more than once, the edge keeps the highest-confidence copy and lists each other copy's `confidence`, `confidence_score`, `source_file` and `source_location` here, weakest first. `graphify path` shows their tags next to the edge's own (`[AMBIGUOUS/INFERRED]`)
+- `also_seen` — optional; when the same relation between the same two nodes was found more than once, the edge keeps the highest-confidence copy and lists each other copy's `confidence`, `confidence_score`, `source_file` and `source_location` here, weakest first. `nestiy path` shows their tags next to the edge's own (`[AMBIGUOUS/INFERRED]`)
 
 Hyperedges (group relationships connecting 3+ nodes) live in `G.graph["hyperedges"]`.

@@ -1,4 +1,4 @@
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_go_blank_function_keeps_file_node(tmp_path):

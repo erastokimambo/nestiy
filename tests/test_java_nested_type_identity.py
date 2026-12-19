@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(root: Path, sources: dict[str, str], *, reverse: bool = False) -> dict:
@@ -167,7 +167,7 @@ def test_nested_field_tables_bind_the_correct_owner(tmp_path: Path):
 
 
 def test_qualified_calls_match_full_build_after_incremental_addition(tmp_path: Path):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     sources = {
         "Item.java": _type("Item"),
@@ -189,7 +189,7 @@ def test_qualified_calls_match_full_build_after_incremental_addition(tmp_path: P
     assert _rebuild_code(full, no_cluster=True, acquire_lock=False, force=True)
 
     def targets(root: Path) -> list[str]:
-        graph = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        graph = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         graph["edges"] = graph.get("links", graph.get("edges", []))
         return [node["id"] for node in _targets(graph)]
 
@@ -223,8 +223,8 @@ def test_cached_nested_identities_survive_checkout_relocation(tmp_path: Path):
 
 
 def test_java_cache_schema_retires_flat_nested_identities(tmp_path: Path, monkeypatch):
-    from graphify import cache
-    from graphify.extract import extract_java
+    from nestiy import cache
+    from nestiy.extract import extract_java
 
     path = tmp_path / "Types.java"
     path.write_text(_type("Other") + "\n" + _type("Item"), encoding="utf-8")

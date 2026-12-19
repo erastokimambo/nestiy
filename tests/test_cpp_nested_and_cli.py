@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import (
+from nestiy.extract import (
     _normalize_cpp_cli,
     _normalize_cpp_directive_comments,
     extract,
@@ -405,7 +405,7 @@ def test_cpp_export_macros_survive(tmp_path):
         "class API FINAL Foo {};\n"
         "struct EXPORT S {};\n"
     )
-    from graphify.extract import extract_cpp
+    from nestiy.extract import extract_cpp
     result = extract_cpp(p)
     labels = [n["label"] for n in result["nodes"]]
     assert "Widget" in labels
@@ -438,7 +438,7 @@ def test_cpp_export_macro_does_not_break_variables(tmp_path):
         "    class MODULE_API v {1};\n"
         "}\n"
     )
-    from graphify.extract import extract_cpp
+    from nestiy.extract import extract_cpp
     result = extract_cpp(p)
     # The extraction should just parse normally. We don't extract local vars, but
     # we ensure there are no parse_errors.
@@ -453,7 +453,7 @@ def test_cpp_export_macro_normalization_preserves_byte_offsets(tmp_path):
         "  int x;\n"
         "};\n"
     ).encode()
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
     out = _normalize_cpp_export_macros(src)
     assert out is not None
     assert len(out) == len(src)
@@ -618,7 +618,7 @@ def test_cpp_export_macro_all_caps_class_final(tmp_path):
         "class MY_WIDGET final : public Base {};\n"
         "class MACRO Foo final : public Base {};\n"
     )
-    from graphify.extract import extract_cpp
+    from nestiy.extract import extract_cpp
     result = extract_cpp(p)
     labels = [n["label"] for n in result["nodes"]]
     assert "MY_WIDGET" in labels, "MY_WIDGET was stripped as a macro!"
@@ -635,7 +635,7 @@ def test_cpp_export_macro_on_declaration_is_not_a_syntax_error(decl):
     import tree_sitter as ts
     import tree_sitter_cpp as tscpp
 
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
 
     src = _normalize_cpp_export_macros(decl.encode())
     tree = ts.Parser(ts.Language(tscpp.language())).parse(src)
@@ -655,7 +655,7 @@ def test_cpp_export_macro_on_definition_adds_no_phantom_node(tmp_path):
 
 def test_cpp_export_decl_macro_keeps_offsets_and_defines():
     """Blanking keeps every byte offset; #define lines and lookalikes are untouched."""
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
 
     src = (b"#define MYLIB_API __declspec(dllexport)\n"
            b"MYLIB_API int f();\n"
@@ -739,7 +739,7 @@ def test_cpp_export_macro_after_directive_comment_keeps_return_type_reference(tm
     ],
 )
 def test_cpp_export_macros_inside_comments_and_literals_are_unchanged(source):
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
 
     assert _normalize_cpp_export_macros(source) == source
 
@@ -754,7 +754,7 @@ def test_cpp_export_macros_inside_comments_and_literals_are_unchanged(source):
     ids=["directive-line-comment", "multiline-directive-comment", "spliced-string"],
 )
 def test_cpp_export_macros_in_directive_tokens_are_unchanged(source):
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
 
     assert _normalize_cpp_export_macros(source) == source
 
@@ -785,7 +785,7 @@ def test_cpp_export_macros_in_directive_tokens_are_unchanged(source):
     ],
 )
 def test_cpp_export_macro_code_after_excluded_token_is_still_blanked(source, expected):
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
 
     output = _normalize_cpp_export_macros(source)
     assert output == expected
@@ -793,7 +793,7 @@ def test_cpp_export_macro_code_after_excluded_token_is_still_blanked(source, exp
 
 
 def test_cpp_export_macro_guard_and_blanking_preserve_crlf_positions():
-    from graphify.extract import _normalize_cpp_export_macros
+    from nestiy.extract import _normalize_cpp_export_macros
 
     source = (
         b"// MYLIB_API int hidden();\r\n"

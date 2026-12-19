@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _GO_MOD = "module example.com/app\n\ngo 1.22\n"
 
@@ -192,7 +192,7 @@ def test_unexported_method_is_only_implemented_in_the_same_package(tmp_path):
 
 
 def test_interface_with_too_many_implementers_is_skipped(tmp_path):
-    from graphify.go_dispatch import _MAX_IMPLICIT_IMPLEMENTERS
+    from nestiy.go_dispatch import _MAX_IMPLICIT_IMPLEMENTERS
 
     types = "".join(
         f"type T{i} struct{{}}\n\nfunc (t T{i}) Close() error {{ return nil }}\n\n"
@@ -205,7 +205,7 @@ def test_interface_with_too_many_implementers_is_skipped(tmp_path):
 
 
 def test_a_non_go_interface_is_untouched(tmp_path):
-    from graphify.go_dispatch import resolve_go_interface_dispatch
+    from nestiy.go_dispatch import resolve_go_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs",

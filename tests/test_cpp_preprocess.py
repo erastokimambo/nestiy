@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import extract
+from nestiy import extract
 
 
 def _capture_cpp_call(monkeypatch):

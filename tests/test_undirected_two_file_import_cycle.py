@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from graphify.analyze import find_import_cycles
-from graphify.build import build_from_json
-from graphify.export import to_json
-from graphify.extract import extract
+from nestiy.analyze import find_import_cycles
+from nestiy.build import build_from_json
+from nestiy.export import to_json
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str]):
@@ -134,10 +134,10 @@ def test_the_cycle_survives_a_graph_json_round_trip(tmp_path):
 # Incremental (hook) rebuilds ------------------------------------------------
 
 def _rebuild_cycles(root, changed=None):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     assert _rebuild_code(root, changed_paths=changed, acquire_lock=False, force=True)
-    data = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    data = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     G = build_from_json({"nodes": data["nodes"], "edges": data["links"], "hyperedges": []},
                         directed=bool(data.get("directed")))
     return _names(find_import_cycles(G))

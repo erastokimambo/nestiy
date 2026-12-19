@@ -9,7 +9,7 @@ base name.
 
 Extracted per file, the form's class node and its handler nodes are stubs local
 to the form file, so no path leads from a control to the code behind it.
-``graphify.dfm_resolution`` pairs the two files and links them; see its module
+``nestiy.dfm_resolution`` pairs the two files and links them; see its module
 docstring for the rationale and the limits.
 
 Static fixtures rather than tmp_path, for the reason given in
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 FIXTURES = Path(__file__).parent / "fixtures" / "delphi_form"
 UNIT = FIXTURES / "Sample.pas"

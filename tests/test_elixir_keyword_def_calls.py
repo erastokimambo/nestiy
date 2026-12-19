@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _CORPUS = {
     "lib/short.ex": (
@@ -36,7 +36,7 @@ def _calls(tmp_path: Path) -> set[tuple[str, str]]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
         paths.append(path)
-    result = extract(paths, cache_root=tmp_path / "graphify-out")
+    result = extract(paths, cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"] for n in result["nodes"]}
     return {
         (label[e["source"]], label[e["target"]])

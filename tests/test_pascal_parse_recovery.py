@@ -43,7 +43,7 @@ def _labels(result: dict) -> list[str]:
 
 @_needs_pascal
 def test_routine_after_sql_quoted_literal_survives():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
 
     result = extract_pascal(FIXTURES / "SqlBuilder.pas")
     assert "error" not in result
@@ -56,7 +56,7 @@ def test_routine_after_sql_quoted_literal_survives():
 
 @_needs_pascal
 def test_routine_after_guarded_var_block_survives():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
 
     result = extract_pascal(FIXTURES / "Guarded.pas")
     assert "error" not in result
@@ -70,7 +70,7 @@ def test_routine_after_guarded_var_block_survives():
 def test_masking_preserves_source_locations():
     """The mask is byte-length preserving, so reported lines must still be the
     user's. A mask that shifted offsets would still satisfy the tests above."""
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
 
     source = (FIXTURES / "SqlBuilder.pas").read_text(encoding="utf-8").splitlines()
     result = extract_pascal(FIXTURES / "SqlBuilder.pas")
@@ -86,7 +86,7 @@ def test_masking_preserves_source_locations():
 
 def test_normalizers_are_byte_length_preserving():
     """Both masks must keep every downstream offset identical."""
-    from graphify.extractors.pascal import (
+    from nestiy.extractors.pascal import (
         _normalize_pascal_compiler_directives,
         _normalize_pascal_escaped_string_literals,
     )
@@ -107,7 +107,7 @@ def test_normalizers_are_byte_length_preserving():
 def test_normalizers_leave_untouched_sources_alone():
     """No offending construct means no rewrite, so an already-parsing unit
     never takes the retry path."""
-    from graphify.extractors.pascal import (
+    from nestiy.extractors.pascal import (
         _normalize_pascal_compiler_directives,
         _normalize_pascal_escaped_string_literals,
     )
@@ -121,7 +121,7 @@ def test_normalizers_leave_untouched_sources_alone():
 
 def test_string_literal_mask_ignores_comments():
     """A `'''` inside a comment is not a literal and must not be rewritten."""
-    from graphify.extractors.pascal import _normalize_pascal_escaped_string_literals
+    from nestiy.extractors.pascal import _normalize_pascal_escaped_string_literals
 
     assert _normalize_pascal_escaped_string_literals(b"// why ''' is hard\n") is None
     assert _normalize_pascal_escaped_string_literals(b"{ why ''' is hard }\n") is None

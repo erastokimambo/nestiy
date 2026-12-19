@@ -5,7 +5,7 @@ imported `helper` lost its callers to an unrelated inner `helper`.
 """
 from __future__ import annotations
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _calls(tmp_path, files):

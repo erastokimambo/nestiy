@@ -5,7 +5,7 @@ call-use pass walks function bodies as subtrees. Both must hold for the
 TreeCursor walk exactly as they did for the ``.children`` stack walk.
 """
 
-from graphify.extractors.resolution import _parse_js_tree, _walk_js_tree
+from nestiy.extractors.resolution import _parse_js_tree, _walk_js_tree
 
 SOURCE = """\
 import { a, b as c } from "./dep.js";

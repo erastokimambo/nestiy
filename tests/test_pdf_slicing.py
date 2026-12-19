@@ -8,7 +8,7 @@ through `extract_pdf_text`. Slicing a PDF would therefore have indexed the
 container's bytes rather than its text, so PDFs were excluded from slicing
 altogether and simply lost everything past 20,000 characters.
 
-Papers are the longest documents anyone points graphify at, and a compressed
+Papers are the longest documents anyone points nestiy at, and a compressed
 PDF gives no hint of its text length: the fixture here is 3,094 bytes on disk
 and 55,690 characters of text (#2906).
 
@@ -22,17 +22,17 @@ from pathlib import Path
 
 import pytest
 
-from graphify.file_slice import (
+from nestiy.file_slice import (
     FileSlice,
     bisect_slice,
     expand_oversized_files,
     is_splittable_text,
     read_slice_text,
 )
-from graphify.llm import _FILE_CHAR_CAP, _file_to_text, _read_files
+from nestiy.llm import _FILE_CHAR_CAP, _file_to_text, _read_files
 
 try:  # the reader this fix introduces
-    from graphify.file_slice import unit_source_text
+    from nestiy.file_slice import unit_source_text
 except ImportError:  # pre-fix tree — describe the expected text the same way
     unit_source_text = _file_to_text  # type: ignore[assignment]
 
@@ -210,7 +210,7 @@ def test_relative_pdf_cache_is_scoped_to_its_corpus(tmp_path, monkeypatch):
 
 
 def test_relative_and_absolute_pdf_paths_share_conversion(tmp_path, monkeypatch):
-    import graphify.file_slice as slicing
+    import nestiy.file_slice as slicing
 
     pdf = tmp_path / "alias.pdf"
     _make_pdf(pdf, ["One conversion"])

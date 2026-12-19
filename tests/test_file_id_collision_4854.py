@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build
-from graphify.extract import extract
+from nestiy.build import build
+from nestiy.extract import extract
 
 
 def _corpus(tmp_path: Path, files: dict[str, str], name: str = "corpus") -> tuple[Path, Path]:
@@ -368,7 +368,7 @@ def test_fresh_and_cached_extraction_agree(tmp_path):
 
 
 def test_schema_bumped_for_the_id_change():
-    from graphify import cache
+    from nestiy import cache
 
     assert cache._AST_CACHE_SCHEMA >= 34
 

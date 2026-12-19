@@ -11,9 +11,9 @@ pytestmark = pytest.mark.serial
 @pytest.mark.parametrize("replacement", [False, True])
 def test_ignored_root_configuration_still_rebuilds_the_graph(tmp_path, monkeypatch, replacement):
     events = pytest.importorskip("watchdog.events")
-    (tmp_path / ".graphifyignore").write_text(".*\n" if replacement else ".graphifyrc\n")
+    (tmp_path / ".nestiyignore").write_text(".*\n" if replacement else ".nestiyrc\n")
     (tmp_path / "page.tpl").write_text("<?php function configured() {}\n")
-    config = tmp_path / ".graphifyrc"
+    config = tmp_path / ".nestiyrc"
 
     def change():
         if replacement:
@@ -26,4 +26,4 @@ def test_ignored_root_configuration_still_rebuilds_the_graph(tmp_path, monkeypat
 
     drive_watch(tmp_path, monkeypatch, [change])
     assert "configured()" in graph_labels(tmp_path)
-    assert (tmp_path / "graphify-out" / "needs_update").read_text() == "1"
+    assert (tmp_path / "nestiy-out" / "needs_update").read_text() == "1"

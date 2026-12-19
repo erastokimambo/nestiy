@@ -1,6 +1,6 @@
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_deprecated_enumerator_with_value_keeps_member_locations(tmp_path):

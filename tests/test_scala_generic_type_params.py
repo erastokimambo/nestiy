@@ -10,7 +10,7 @@ their type parameters; Scala now matches.
 """
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _sourceless_labels(r):

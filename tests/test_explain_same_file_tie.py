@@ -10,9 +10,9 @@ import json
 import networkx as nx
 import pytest
 
-import graphify.__main__ as mainmod
-from graphify.cli import EXIT_AMBIGUOUS
-from graphify.serve import _resolve_single_node
+import nestiy.__main__ as mainmod
+from nestiy.cli import EXIT_AMBIGUOUS
+from nestiy.serve import _resolve_single_node
 
 
 _NODES = [
@@ -59,7 +59,7 @@ def _write(tmp_path, reverse: bool = False):
 def _explain(monkeypatch, capsys, graph_path, label):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "explain", label, "--graph", str(graph_path)])
+        ["nestiy", "explain", label, "--graph", str(graph_path)])
     try:
         mainmod.main()
     except SystemExit as exc:

@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 import pytest
 
-from graphify import install as install_mod
+from nestiy import install as install_mod
 
 LF = "\n"
 CRLF = "\r\n"
@@ -52,7 +52,7 @@ def patched_home(tmp_path, monkeypatch):
     """Keep user-scope skill writes inside tmp_path."""
     home = tmp_path / "home"
     home.mkdir()
-    with patch("graphify.install.Path.home", return_value=home):
+    with patch("nestiy.install.Path.home", return_value=home):
         yield home
 
 
@@ -110,7 +110,7 @@ def test_md_writer_round_trip_preserves_line_endings(
 
     install(project)
     after_install = target.read_bytes()
-    assert marker in after_install.decode("utf-8"), "graphify block was not written"
+    assert marker in after_install.decode("utf-8"), "nestiy block was not written"
     _assert_single_ending(after_install, newline)
 
     uninstall(project)
@@ -135,25 +135,25 @@ def test_always_on_registration_round_trip_preserves_line_endings(tmp_path, newl
 
 
 @pytest.mark.parametrize("newline", NEWLINES)
-def test_strip_graphify_md_section_preserves_line_endings(tmp_path, newline):
-    """The CLAUDE.md-variant uninstall writer strips only graphify's section."""
+def test_strip_nestiy_md_section_preserves_line_endings(tmp_path, newline):
+    """The CLAUDE.md-variant uninstall writer strips only nestiy's section."""
     target = tmp_path / "CLAUDE.local.md"
     text = newline.join(
-        ["# local", "", "## graphify", "- managed line", "", "## other", "keep me"]
+        ["# local", "", "## nestiy", "- managed line", "", "## other", "keep me"]
     ) + newline
     target.write_bytes(text.encode("utf-8"))
 
-    assert install_mod._strip_graphify_md_section(target) is True
+    assert install_mod._strip_nestiy_md_section(target) is True
 
     data = target.read_bytes()
     _assert_single_ending(data, newline)
     remaining = data.decode("utf-8")
-    assert "## graphify" not in remaining
+    assert "## nestiy" not in remaining
     assert "keep me" in remaining and "local" in remaining
 
 
 def test_new_instructions_file_is_written_lf(tmp_path, patched_home):
-    """A fresh file has no convention to preserve, so graphify writes LF on every
+    """A fresh file has no convention to preserve, so nestiy writes LF on every
     host -- matching the other install writers (#4360/#3668)."""
     project = tmp_path / "proj"
     project.mkdir()

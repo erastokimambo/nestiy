@@ -4,7 +4,7 @@ from __future__ import annotations
 import gc
 from pathlib import Path
 
-from graphify.extractors import resolution
+from nestiy.extractors import resolution
 
 
 def _watch_parses(monkeypatch, parse_name: str) -> list[bytes]:

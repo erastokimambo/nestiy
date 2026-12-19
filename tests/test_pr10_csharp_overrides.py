@@ -10,7 +10,7 @@ from tests.test_language_overrides import _quiet_extract
 
 def _extract_declared(tmp_path, monkeypatch, files, suffix):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / ".graphifyrc").write_text("language.rzr=csharp\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.rzr=csharp\n", encoding="utf-8")
     paths = []
     for name, source in files.items():
         path = tmp_path / Path(name).with_suffix(suffix)

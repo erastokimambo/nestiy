@@ -7,11 +7,11 @@ handful of incidental nodes, so the graph looks populated while the shipped
 runtime is missing from it (7 nodes instead of 471 on the reporter's file).
 
 No global mapping can be right for everyone, so the project says what it
-means in `.graphifyrc`::
+means in `.nestiyrc`::
 
     language.inc=php
 
-The declaration has to reach every place graphify keys a decision on the
+The declaration has to reach every place nestiy keys a decision on the
 suffix — classification, extractor dispatch, the case-folding and interop
 rules for cross-file resolution, the language resolvers, and the AST cache
 key (same bytes parse to a different graph under a different extractor) —
@@ -26,9 +26,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify import rcfile
-from graphify.detect import FileType, classify_file, detect
-from graphify.extract import (
+from nestiy import rcfile
+from nestiy.detect import FileType, classify_file, detect
+from nestiy.extract import (
     _get_extractor,
     _lang_family,
     _lang_is_case_insensitive,
@@ -36,22 +36,22 @@ from graphify.extract import (
     extract_pascal,
     extract_php,
 )
-from graphify.extractors.ocaml import extract_ocaml
-from graphify.extractors.robot import extract_robot
+from nestiy.extractors.ocaml import extract_ocaml
+from nestiy.extractors.robot import extract_robot
 
 try:
-    from graphify.extract import _worker_init
+    from nestiy.extract import _worker_init
 except ImportError:  # pre-fix tree: the pool had no initializer
     _worker_init = None
-from graphify.rcfile import (
+from nestiy.rcfile import (
     activate_language_overrides,
     cache_salt,
     effective_suffix,
-    load_graphifyrc,
+    load_nestiyrc,
     parse_language_value,
     set_language_overrides,
 )
-from graphify.resolver_registry import LanguageResolver, run_language_resolvers
+from nestiy.resolver_registry import LanguageResolver, run_language_resolvers
 
 PHP_SOURCE = """<?php
 namespace PfBlockerNG;
@@ -83,22 +83,22 @@ def _quiet_extract(paths, **kw):
 
 
 # ---------------------------------------------------------------------------
-# The .graphifyrc parser
+# The .nestiyrc parser
 # ---------------------------------------------------------------------------
 
 def test_language_line_maps_an_extension_to_a_canonical_suffix(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.inc=php\n", encoding="utf-8")
-    assert load_graphifyrc(tmp_path) == {"languages": {".inc": ".php"}}
+    (tmp_path / ".nestiyrc").write_text("language.inc=php\n", encoding="utf-8")
+    assert load_nestiyrc(tmp_path) == {"languages": {".inc": ".php"}}
 
 
 def test_a_utf8_bom_does_not_swallow_the_first_key(tmp_path):
-    """A .graphifyrc saved with a UTF-8 BOM (Windows PowerShell 5.1, older
+    """A .nestiyrc saved with a UTF-8 BOM (Windows PowerShell 5.1, older
     Notepad) must not glue the BOM onto its first key, which then matched
     nothing and was dropped without a warning."""
-    (tmp_path / ".graphifyrc").write_bytes(
+    (tmp_path / ".nestiyrc").write_bytes(
         "\ufefflanguage.inc=php\nviz_node_limit=500\n".encode("utf-8")
     )
-    assert load_graphifyrc(tmp_path) == {
+    assert load_nestiyrc(tmp_path) == {
         "languages": {".inc": ".php"},
         "viz_node_limit": 500,
     }
@@ -106,8 +106,8 @@ def test_a_utf8_bom_does_not_swallow_the_first_key(tmp_path):
 
 @pytest.mark.parametrize("key", ["language.inc", "language..inc", "language.INC", "language. inc "])
 def test_the_extension_key_is_normalised(tmp_path, key):
-    (tmp_path / ".graphifyrc").write_text(f"{key}=php\n", encoding="utf-8")
-    assert load_graphifyrc(tmp_path)["languages"] == {".inc": ".php"}
+    (tmp_path / ".nestiyrc").write_text(f"{key}=php\n", encoding="utf-8")
+    assert load_nestiyrc(tmp_path)["languages"] == {".inc": ".php"}
 
 
 @pytest.mark.parametrize("value, expected", [
@@ -126,7 +126,7 @@ def test_an_unknown_language_is_an_error_naming_the_alternatives(value):
 
 
 def test_an_unknown_explicit_extension_warns_and_keeps_the_default(tmp_path, capsys):
-    (tmp_path / ".graphifyrc").write_text(
+    (tmp_path / ".nestiyrc").write_text(
         "language.tpl=.ts\nlanguage.inc=.phhp\n",
         encoding="utf-8",
     )
@@ -137,23 +137,23 @@ def test_an_unknown_explicit_extension_warns_and_keeps_the_default(tmp_path, cap
 
 
 def test_a_bad_language_line_reports_its_line_number(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("viz_node_limit=5\nlanguage.inc=klingon\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("viz_node_limit=5\nlanguage.inc=klingon\n", encoding="utf-8")
     with pytest.raises(ValueError, match=r"language\.inc .* line 2.*klingon"):
-        load_graphifyrc(tmp_path)
+        load_nestiyrc(tmp_path)
 
 
 def test_a_bad_language_key_is_an_error(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.=php\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.=php\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):
-        load_graphifyrc(tmp_path)
+        load_nestiyrc(tmp_path)
 
 
 def test_the_existing_option_and_unknown_keys_still_behave(tmp_path):
-    (tmp_path / ".graphifyrc").write_text(
+    (tmp_path / ".nestiyrc").write_text(
         "# comment\nviz_node_limit=0\nfuture_option=whatever\nlanguage.tpl=.ts\n",
         encoding="utf-8",
     )
-    cfg = load_graphifyrc(tmp_path)
+    cfg = load_nestiyrc(tmp_path)
     assert cfg == {"viz_node_limit": 0, "languages": {".tpl": ".ts"}}
 
 
@@ -165,8 +165,8 @@ def test_the_existing_option_and_unknown_keys_still_behave(tmp_path):
      {"query_budget": 4000, "query_depth": 3, "viz_node_limit": 0, "languages": {".tpl": ".ts"}}),
 ])
 def test_query_defaults_are_optional_strict_project_settings(tmp_path, content, expected):
-    (tmp_path / ".graphifyrc").write_text(content, encoding="utf-8")
-    assert load_graphifyrc(tmp_path) == expected
+    (tmp_path / ".nestiyrc").write_text(content, encoding="utf-8")
+    assert load_nestiyrc(tmp_path) == expected
 
 
 @pytest.mark.parametrize("key, value", [
@@ -175,10 +175,10 @@ def test_query_defaults_are_optional_strict_project_settings(tmp_path, content, 
     ("query_depth", "-1"), ("query_depth", "7"), ("query_depth", ""),
 ])
 def test_invalid_query_defaults_report_key_path_and_line(tmp_path, key, value):
-    rc = tmp_path / ".graphifyrc"
+    rc = tmp_path / ".nestiyrc"
     rc.write_text(f"# project settings\n{key}={value}\n", encoding="utf-8")
     with pytest.raises(ValueError) as error:
-        load_graphifyrc(tmp_path)
+        load_nestiyrc(tmp_path)
     assert key in str(error.value)
     assert str(rc) in str(error.value)
     assert "line 2" in str(error.value)
@@ -191,32 +191,32 @@ def test_invalid_query_defaults_report_key_path_and_line(tmp_path, key, value):
     ("demote_docs=yes\nquery_demote_docs=off\n", {"demote_docs": True, "query_demote_docs": False}),
 ])
 def test_demote_docs_is_a_project_setting(tmp_path, content, expected):
-    (tmp_path / ".graphifyrc").write_text(content, encoding="utf-8")
-    assert load_graphifyrc(tmp_path) == expected
+    (tmp_path / ".nestiyrc").write_text(content, encoding="utf-8")
+    assert load_nestiyrc(tmp_path) == expected
 
 
 @pytest.mark.parametrize("key", ["demote_docs", "query_demote_docs"])
 @pytest.mark.parametrize("value", ["maybe", ""])
 def test_invalid_demote_docs_reports_key_path_and_line(tmp_path, key, value):
-    rc = tmp_path / ".graphifyrc"
+    rc = tmp_path / ".nestiyrc"
     rc.write_text(f"# project settings\n{key}={value}\n", encoding="utf-8")
     with pytest.raises(ValueError) as error:
-        load_graphifyrc(tmp_path)
+        load_nestiyrc(tmp_path)
     assert key in str(error.value) and str(rc) in str(error.value)
     assert "line 2" in str(error.value)
 
 
 def test_hooks_still_reads_the_same_file_through_its_old_name(tmp_path):
-    from graphify.hooks import _load_graphifyrc
-    (tmp_path / ".graphifyrc").write_text("viz_node_limit=3\nlanguage.inc=php\n", encoding="utf-8")
-    assert _load_graphifyrc(tmp_path)["viz_node_limit"] == 3
-    (tmp_path / ".graphifyrc").write_text("viz_node_limit=-1\n", encoding="utf-8")
+    from nestiy.hooks import _load_nestiyrc
+    (tmp_path / ".nestiyrc").write_text("viz_node_limit=3\nlanguage.inc=php\n", encoding="utf-8")
+    assert _load_nestiyrc(tmp_path)["viz_node_limit"] == 3
+    (tmp_path / ".nestiyrc").write_text("viz_node_limit=-1\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid viz_node_limit"):
-        _load_graphifyrc(tmp_path)
+        _load_nestiyrc(tmp_path)
 
 
 def test_no_file_means_no_overrides(tmp_path):
-    assert load_graphifyrc(tmp_path) == {}
+    assert load_nestiyrc(tmp_path) == {}
     assert activate_language_overrides(tmp_path) == {}
 
 
@@ -242,7 +242,7 @@ def test_dispatch_goes_to_the_declared_extractor():
 
 def test_a_remapped_header_skips_the_content_sniff(tmp_path):
     """`.h` is normally sniffed for C++/ObjC; a declaration makes it definite."""
-    from graphify.extract import extract_cpp
+    from nestiy.extract import extract_cpp
     h = tmp_path / "plain.h"
     h.write_text("int add(int a, int b);\n", encoding="utf-8")
     set_language_overrides({".h": ".cpp"})
@@ -310,20 +310,20 @@ def test_without_a_declaration_the_inc_file_is_nearly_empty(php_pair):
 
 
 def test_with_the_declaration_the_two_files_yield_the_same_graph(php_pair):
-    (php_pair / ".graphifyrc").write_text("language.inc=php\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=php\n", encoding="utf-8")
     assert _counts(php_pair, "a.inc") == _counts(php_pair, "b.php")
 
 
 def test_a_library_caller_needs_no_setup_beyond_the_file(php_pair):
-    """extract() finds `<root>/.graphifyrc` itself — the skill runbook and the
+    """extract() finds `<root>/.nestiyrc` itself — the skill runbook and the
     MCP server call it directly, never through the CLI."""
-    (php_pair / ".graphifyrc").write_text("language.inc=php\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=php\n", encoding="utf-8")
     set_language_overrides(None)  # nothing pre-activated
     assert _counts(php_pair, "a.inc") == _counts(php_pair, "b.php")
 
 
 def test_extract_announces_the_active_overrides(php_pair):
-    (php_pair / ".graphifyrc").write_text("language.inc=php\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=php\n", encoding="utf-8")
     out = io.StringIO()
     with redirect_stdout(out):
         extract([php_pair / "a.inc"], cache_root=php_pair, root=php_pair)
@@ -334,7 +334,7 @@ def test_detect_counts_a_declared_extension_as_code(tmp_path):
     (tmp_path / "page.tpl").write_text(PHP_SOURCE, encoding="utf-8")
     with redirect_stdout(io.StringIO()):
         before = detect(tmp_path)["files"]
-    (tmp_path / ".graphifyrc").write_text("language.tpl=php\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=php\n", encoding="utf-8")
     with redirect_stdout(io.StringIO()):
         after = detect(tmp_path)["files"]
     assert not any(p.endswith("page.tpl") for p in before.get("code", []))
@@ -356,11 +356,11 @@ def test_changing_the_declaration_does_not_serve_the_stale_entry(php_pair):
     """Extract as Pascal (cached), declare PHP, extract again: the PHP graph,
     not the Pascal entry keyed by the same bytes."""
     pascal = _counts(php_pair, "a.inc")
-    (php_pair / ".graphifyrc").write_text("language.inc=php\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=php\n", encoding="utf-8")
     php = _counts(php_pair, "a.inc")
     assert php == _counts(php_pair, "b.php") != pascal
     # and back again: the PHP entry must not be served for the Pascal parse
-    (php_pair / ".graphifyrc").write_text("language.inc=pascal\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=pascal\n", encoding="utf-8")
     assert _counts(php_pair, "a.inc") == pascal
 
 
@@ -389,10 +389,10 @@ def test_the_pool_hands_its_workers_the_overrides(php_pair, monkeypatch):
     monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", RecordingPool)
     # 25 tiny files alone would run in one process (the pool is sized by work);
     # ask for a pool explicitly so the initializer is exercised.
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "2")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "2")
     for i in range(25):  # past _PARALLEL_THRESHOLD
         (php_pair / f"f{i}.inc").write_text(PHP_SOURCE, encoding="utf-8")
-    (php_pair / ".graphifyrc").write_text("language.inc=php\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=php\n", encoding="utf-8")
     files = sorted(php_pair.glob("f*.inc"))
     result = _quiet_extract(files, cache_root=php_pair, root=php_pair, parallel=True)
     assert seen["initializer"] is _worker_init
@@ -410,13 +410,13 @@ def test_the_pool_hands_its_workers_the_overrides(php_pair, monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_a_malformed_rc_warns_once_and_scans_without_overrides(php_pair):
-    (php_pair / ".graphifyrc").write_text("language.inc=klingon\n", encoding="utf-8")
+    (php_pair / ".nestiyrc").write_text("language.inc=klingon\n", encoding="utf-8")
     err = io.StringIO()
     with redirect_stderr(err):
         first = _counts(php_pair, "a.inc")
         _counts(php_pair, "a.inc")
     assert first == _counts(php_pair, "a.inc")  # Pascal, as before
-    assert err.getvalue().count("ignoring .graphifyrc") == 1
+    assert err.getvalue().count("ignoring .nestiyrc") == 1
     assert "klingon" in err.getvalue()
 
 
@@ -492,7 +492,7 @@ def test_a_declared_ts_file_keeps_its_implements_edge(tmp_path):
     declared.mkdir()
     (declared / "base.ts").write_text(base_src, encoding="utf-8")
     (declared / "consumer.tpl").write_text(consumer_src, encoding="utf-8")
-    (declared / ".graphifyrc").write_text("language.tpl=.ts\n", encoding="utf-8")
+    (declared / ".nestiyrc").write_text("language.tpl=.ts\n", encoding="utf-8")
     real = tmp_path / "real"
     real.mkdir()
     (real / "base.ts").write_text(base_src, encoding="utf-8")
@@ -521,7 +521,7 @@ def test_a_declared_java_file_disambiguates_implements_by_package(tmp_path):
     (declared / "pkg1" / "Base.java").write_text(pkg1, encoding="utf-8")
     (declared / "pkg2" / "Base.java").write_text(pkg2, encoding="utf-8")
     (declared / "Impl.jav").write_text(impl_src, encoding="utf-8")
-    (declared / ".graphifyrc").write_text("language.jav=java\n", encoding="utf-8")
+    (declared / ".nestiyrc").write_text("language.jav=java\n", encoding="utf-8")
 
     result = _quiet_extract(
         [declared / "pkg1" / "Base.java", declared / "pkg2" / "Base.java", declared / "Impl.jav"],
@@ -542,7 +542,7 @@ def test_a_declared_python_file_repoints_a_nested_package_import(tmp_path):
     (declared / "src" / "pkg" / "__init__.py").write_text("", encoding="utf-8")
     (declared / "src" / "pkg" / "mod.pyx").write_text(mod_src, encoding="utf-8")
     (declared / "src" / "app.py").write_text(caller_src, encoding="utf-8")
-    (declared / ".graphifyrc").write_text("language.pyx=python\n", encoding="utf-8")
+    (declared / ".nestiyrc").write_text("language.pyx=python\n", encoding="utf-8")
 
     result = _quiet_extract(
         [
@@ -569,7 +569,7 @@ def test_a_declared_csharp_file_disambiguates_inherits_by_namespace(tmp_path):
     (declared / "Pkg1" / "Shape.cs").write_text(ns1, encoding="utf-8")
     (declared / "Pkg2" / "Shape.cs").write_text(ns2, encoding="utf-8")
     (declared / "Main.rzr").write_text(main_src, encoding="utf-8")
-    (declared / ".graphifyrc").write_text("language.rzr=csharp\n", encoding="utf-8")
+    (declared / ".nestiyrc").write_text("language.rzr=csharp\n", encoding="utf-8")
 
     result = _quiet_extract(
         [declared / "Pkg1" / "Shape.cs", declared / "Pkg2" / "Shape.cs", declared / "Main.rzr"],
@@ -587,7 +587,7 @@ def test_a_declared_unsupported_language_still_warns_no_extractor(tmp_path, caps
     # AST extractor (unlike .r, which upstream now implements behind an
     # optional dependency and would instead warn "dependency is missing").
     (tmp_path / "a.tpl").write_text("class Foo {}\n", encoding="utf-8")
-    (tmp_path / ".graphifyrc").write_text("language.tpl=.ets\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=.ets\n", encoding="utf-8")
     _quiet_extract([tmp_path / "a.tpl"], cache_root=tmp_path, root=tmp_path)
     assert "no AST extractor" in capsys.readouterr().err
 
@@ -595,7 +595,7 @@ def test_a_declared_unsupported_language_still_warns_no_extractor(tmp_path, caps
 def test_a_declared_mli_interface_is_parsed_as_an_interface_not_ml(tmp_path):
     pytest.importorskip("tree_sitter_ocaml")
     root = tmp_path
-    (root / ".graphifyrc").write_text("language.tpl4=.mli\n", encoding="utf-8")
+    (root / ".nestiyrc").write_text("language.tpl4=.mli\n", encoding="utf-8")
     activate_language_overrides(root)
     impl_src = "let helper x =\n  x + 1\n\nlet main () =\n  helper 41\n"
     declared_path = root / "a.tpl4"
@@ -613,7 +613,7 @@ def test_a_declared_mli_interface_is_parsed_as_an_interface_not_ml(tmp_path):
 def test_a_declared_resource_file_excludes_test_cases_like_a_real_resource(tmp_path):
     pytest.importorskip("robot")
     root = tmp_path
-    (root / ".graphifyrc").write_text("language.tplr=.resource\n", encoding="utf-8")
+    (root / ".nestiyrc").write_text("language.tplr=.resource\n", encoding="utf-8")
     content = (
         "*** Test Cases ***\nMy Test\n    Log    hello\n\n"
         "*** Keywords ***\nDo Something\n    Log    hi\n"
@@ -635,7 +635,7 @@ def test_a_declared_resource_file_excludes_test_cases_like_a_real_resource(tmp_p
 
 
 def test_declared_typescript_preserves_symbols_and_original_source_paths(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.tpl=typescript\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=typescript\n", encoding="utf-8")
     source = tmp_path / "declarations.tpl"
     source.write_text("""interface Point { x: number; y: number; }
 enum Color { Red, Green, Blue }
@@ -653,7 +653,7 @@ class Shape<T> {
 def test_declared_typescript_imports_follow_changed_tsconfig_without_source_edit(tmp_path):
     import json
 
-    (tmp_path / ".graphifyrc").write_text("language.tpl=ts\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=ts\n", encoding="utf-8")
     caller, one, two = (tmp_path / name for name in ("consumer.tpl", "one.ts", "two.ts"))
     caller.write_text("import { chosen } from '@target'; export function run() { return chosen(); }\n", encoding="utf-8")
     one.write_text("export function chosen() { return 1; }\n", encoding="utf-8")
@@ -669,7 +669,7 @@ def test_declared_typescript_imports_follow_changed_tsconfig_without_source_edit
 
 
 def test_declared_go_resolves_qualified_type_among_same_named_packages(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.gox=go\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.gox=go\n", encoding="utf-8")
     (tmp_path / "go.mod").write_text("module example.com/app\ngo 1.21\n", encoding="utf-8")
     paths = []
     for package in ("pkg1", "pkg2"):

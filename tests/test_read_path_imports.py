@@ -2,10 +2,10 @@
 
 `query` (and the MCP server's graph load) call build.graph_has_legacy_ids,
 which needs only the 3-line `_file_stem`. Importing it from
-graphify.extractors.base ran graphify/extractors/__init__.py, which imports
-every language extractor: about 55 ms on each cold `graphify query` and MCP
-start, for nothing. `_file_stem` now lives in graphify.ids (re-exported from
-extractors.base), and these commands must never pull graphify.extractors in.
+nestiy.extractors.base ran nestiy/extractors/__init__.py, which imports
+every language extractor: about 55 ms on each cold `nestiy query` and MCP
+start, for nothing. `_file_stem` now lives in nestiy.ids (re-exported from
+extractors.base), and these commands must never pull nestiy.extractors in.
 """
 
 import json
@@ -46,16 +46,16 @@ _GRAPH = {
 # modules it imported. The command's own output goes to /dev/null.
 _PROBE = """
 import io, json, os, runpy, sys
-sys.argv = ["graphify", *json.loads(sys.argv[1])]
+sys.argv = ["nestiy", *json.loads(sys.argv[1])]
 real_stdout = sys.stdout
 sys.stdout = io.StringIO()
 try:
-    runpy.run_module("graphify", run_name="__main__")
+    runpy.run_module("nestiy", run_name="__main__")
 except SystemExit:
     pass
 sys.stdout = real_stdout
-print(json.dumps(sorted(m for m in sys.modules if m == "graphify.extractors"
-                        or m.startswith("graphify.extractors."))))
+print(json.dumps(sorted(m for m in sys.modules if m == "nestiy.extractors"
+                        or m.startswith("nestiy.extractors."))))
 """
 
 _COMMANDS = {
@@ -68,7 +68,7 @@ _COMMANDS = {
 
 @pytest.fixture
 def graph_dir(tmp_path):
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     (out / "graph.json").write_text(json.dumps(_GRAPH), encoding="utf-8")
     return tmp_path
@@ -86,15 +86,15 @@ def test_read_command_does_not_import_extractors(graph_dir, name):
     )
     assert proc.returncode == 0, proc.stderr
     loaded = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert loaded == [], f"`graphify {name}` imported {loaded}"
+    assert loaded == [], f"`nestiy {name}` imported {loaded}"
 
 
 def test_mcp_graph_load_does_not_import_extractors(graph_dir):
     probe = (
         "import json, sys\n"
-        "from graphify.serve import _load_graph\n"
-        f"_load_graph({str(graph_dir / 'graphify-out' / 'graph.json')!r})\n"
-        "print(json.dumps(sorted(m for m in sys.modules if m.startswith('graphify.extractors'))))\n"
+        "from nestiy.serve import _load_graph\n"
+        f"_load_graph({str(graph_dir / 'nestiy-out' / 'graph.json')!r})\n"
+        "print(json.dumps(sorted(m for m in sys.modules if m.startswith('nestiy.extractors'))))\n"
     )
     proc = subprocess.run(
         [sys.executable, "-c", probe],
@@ -110,8 +110,8 @@ def test_mcp_graph_load_does_not_import_extractors(graph_dir):
 
 def test_file_stem_is_one_function():
     """extractors.base still exports the same function the read path uses."""
-    from graphify.extractors.base import _file_stem as from_base
-    from graphify.ids import _file_stem as from_ids
+    from nestiy.extractors.base import _file_stem as from_base
+    from nestiy.ids import _file_stem as from_ids
 
     assert from_base is from_ids
     assert from_ids(Path("docs/v1/api/README.md")) == "docs/v1/api/README"
@@ -120,7 +120,7 @@ def test_file_stem_is_one_function():
 
 
 def test_legacy_id_note_still_fires():
-    from graphify.build import graph_has_legacy_ids
+    from nestiy.build import graph_has_legacy_ids
 
     legacy = [{"id": "models", "source_file": "pkg/models.py", "source_location": "L1"}]
     current = [{"id": "pkg_models", "source_file": "pkg/models.py", "source_location": "L1"}]

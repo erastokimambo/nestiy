@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-import graphify.__main__ as mainmod
-import graphify.extract as extractmod
-from graphify.build import build_merge, merge_raw_extraction
+import nestiy.__main__ as mainmod
+import nestiy.extract as extractmod
+from nestiy.build import build_merge, merge_raw_extraction
 
 
 @pytest.mark.parametrize("empty", [False, True])
@@ -30,7 +30,7 @@ def test_failed_sources_are_not_successful_extraction_provenance(tmp_path, monke
         return original(path)
 
     monkeypatch.setitem(extractmod._DISPATCH, ".py", extractor)
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     result = extractmod.extract(paths, root=tmp_path, cache_root=tmp_path / "cache")
 
     assert result["failed_sources"] == [str(paths[0])]
@@ -46,7 +46,7 @@ def _node(nid, source):
 def test_error_payload_does_not_publish_partial_ast_records(tmp_path, monkeypatch):
     path = tmp_path / "bad.py"
     path.write_text("def helper(): return 1\n")
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     monkeypatch.setitem(extractmod._DISPATCH, ".py", lambda p: {
         "nodes": [_node("partial", str(p))], "edges": [], "error": "failed after one node",
     })
@@ -114,9 +114,9 @@ def test_cli_retains_failed_records_updates_healthy_source_and_retries(
     good = root / "good.py"
     bad.write_text("def helper(): return leaf()\n\ndef leaf(): return 1\n")
     good.write_text("def old(): return 1\n")
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    argv = ["graphify", "extract", str(root), "--code-only"]
+    argv = ["nestiy", "extract", str(root), "--code-only"]
     if raw:
         argv.append("--no-cluster")
     if no_dedup:
@@ -129,7 +129,7 @@ def test_cli_retains_failed_records_updates_healthy_source_and_retries(
         except SystemExit as exc:
             assert exc.code in (None, 0)
 
-    graph_path = root / "graphify-out/graph.json"
+    graph_path = root / "nestiy-out/graph.json"
     run()
     before = json.loads(graph_path.read_text())
     old_bad = {n["id"]: n for n in before["nodes"] if n.get("source_file") == "bad.py"}
@@ -159,7 +159,7 @@ def test_cli_retains_failed_records_updates_healthy_source_and_retries(
     edges = after.get("edges", after.get("links", []))
     assert any(e.get("source_file") == "bad.py" and e.get("relation") == "calls" for e in edges)
     assert "incomplete" in (output.out + output.err).lower()
-    manifest = json.loads((root / "graphify-out/manifest.json").read_text())
+    manifest = json.loads((root / "nestiy-out/manifest.json").read_text())
     assert not manifest["bad.py"]["ast_hash"]
     assert manifest["good.py"]["ast_hash"]
 
@@ -168,7 +168,7 @@ def test_cli_retains_failed_records_updates_healthy_source_and_retries(
     recovered = json.loads(graph_path.read_text())
     labels = {n["label"] for n in recovered["nodes"] if n.get("source_file") == "bad.py"}
     assert "added()" in labels and "leaf()" not in labels
-    manifest = json.loads((root / "graphify-out/manifest.json").read_text())
+    manifest = json.loads((root / "nestiy-out/manifest.json").read_text())
     assert manifest["bad.py"]["ast_hash"]
 
 
@@ -193,9 +193,9 @@ def test_never_succeeded_failed_source_does_not_arm_the_shrink_guard(
     )
     broken.write_text("def never_parses(): return 1\n")
 
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    argv = ["graphify", "extract", str(root), "--code-only"]
+    argv = ["nestiy", "extract", str(root), "--code-only"]
     if raw:
         argv.append("--no-cluster")
 
@@ -216,7 +216,7 @@ def test_never_succeeded_failed_source_does_not_arm_the_shrink_guard(
             return exc.code
         return 0
 
-    graph_path = root / "graphify-out/graph.json"
+    graph_path = root / "nestiy-out/graph.json"
     assert run() == 0
     before = json.loads(graph_path.read_text())
     assert len(before["nodes"]) > 0
@@ -244,9 +244,9 @@ def test_a_failed_source_with_saved_records_still_arms_the_shrink_guard(tmp_path
     good.write_text("def alpha(): return beta()\n\ndef beta(): return 1\n")
     regressed.write_text("def one(): return 1\n\ndef two(): return 2\n")
 
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    argv = ["graphify", "extract", str(root), "--code-only"]
+    argv = ["nestiy", "extract", str(root), "--code-only"]
 
     def run():
         monkeypatch.setattr(mainmod.sys, "argv", argv)
@@ -256,7 +256,7 @@ def test_a_failed_source_with_saved_records_still_arms_the_shrink_guard(tmp_path
             return exc.code
         return 0
 
-    graph_path = root / "graphify-out/graph.json"
+    graph_path = root / "nestiy-out/graph.json"
     assert run() == 0
     before = json.loads(graph_path.read_text())
     assert any(n.get("source_file") == "regressed.py" for n in before["nodes"])

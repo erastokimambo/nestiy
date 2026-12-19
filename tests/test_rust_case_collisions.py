@@ -7,7 +7,7 @@ minted one id and walk() dropped whichever came second.
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _IGNORE_RS = (
     "pub struct Ignore {\n"

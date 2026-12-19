@@ -9,7 +9,7 @@ class's fields and their own locals typing member-call receivers.
 """
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytest.importorskip("tree_sitter_java")
 

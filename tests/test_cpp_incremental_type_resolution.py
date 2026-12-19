@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import graphify.extract as extract_mod
-from graphify.watch import _rebuild_code
+import nestiy.extract as extract_mod
+from nestiy.watch import _rebuild_code
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_cpp") is None,
@@ -28,7 +28,7 @@ def _corpus(tmp_path):
 
 
 def _assert_call(tmp_path):
-    graph = json.loads((tmp_path / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {n["id"]: n for n in graph["nodes"]}
     assert any(nodes[e["source"]]["label"] == "Run()"
                and nodes[e["target"]]["label"] == ".Work()"
@@ -59,7 +59,7 @@ def test_cli_extract_retains_unchanged_cpp_type_facts(tmp_path):
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
 
     def run():
-        result = subprocess.run([sys.executable, "-m", "graphify", "extract", ".", "--code-only"],
+        result = subprocess.run([sys.executable, "-m", "nestiy", "extract", ".", "--code-only"],
                                 cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
         assert result.returncode == 0, result.stdout + result.stderr
 

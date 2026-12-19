@@ -1,6 +1,6 @@
 """The same source tree must give the same graph.json, however it is built.
 
-Each test builds the whole ``tests/fixtures`` corpus (every language graphify
+Each test builds the whole ``tests/fixtures`` corpus (every language nestiy
 ships an extractor for) two ways that must not matter, through the real CLI,
 and compares every node and edge with all attributes:
 
@@ -33,7 +33,7 @@ _UNSTABLE_KEYS = frozenset({"community", "community_name"})
 
 
 def _copy(src: Path, dst: Path, *, crlf: bool = False) -> Path:
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("graphify-out"))
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("nestiy-out"))
     if crlf:
         for path in dst.rglob("*"):
             if not path.is_file():
@@ -51,13 +51,13 @@ def _copy(src: Path, dst: Path, *, crlf: bool = False) -> Path:
 
 def _build(root: Path, *, cluster: bool) -> dict:
     """Build ``root`` with the CLI and return graph.json, parsed, plus its raw text under ``"__text__"``."""
-    args = [sys.executable, "-m", "graphify", "update", str(root), "--force"]
+    args = [sys.executable, "-m", "nestiy", "update", str(root), "--force"]
     if not cluster:
         args.append("--no-cluster")
     env = dict(os.environ, PYTHONHASHSEED="0", PYTHONIOENCODING="utf-8")
     result = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr[-2000:]
-    text = (root / "graphify-out" / "graph.json").read_text(encoding="utf-8")
+    text = (root / "nestiy-out" / "graph.json").read_text(encoding="utf-8")
     graph = json.loads(text)
     graph["__text__"] = text
     return graph

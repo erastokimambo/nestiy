@@ -5,9 +5,9 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.build import build_from_json
-from graphify.extract import extract
-from graphify.extractors.resolution import (
+from nestiy.build import build_from_json
+from nestiy.extract import extract
+from nestiy.extractors.resolution import (
     _resolve_js_import_path,
     _resolve_workspace_import,
 )
@@ -60,19 +60,19 @@ def test_issue_alias_and_relative_imports_reach_affected_cli(
         graph_edges = graph.get_edge_data(source_id, target)
         assert graph_edges is not None
         assert graph_edges.get("relation") == "imports_from"
-    graph_path = tmp_path / "graphify-out/graph.json"
+    graph_path = tmp_path / "nestiy-out/graph.json"
     graph_path.parent.mkdir()
     graph_path.write_text(
         json.dumps(nx.node_link_data(graph, edges="links")), encoding="utf-8"
     )
-    import graphify.__main__ as cli
+    import nestiy.__main__ as cli
 
     monkeypatch.setattr(cli, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(
         cli.sys,
         "argv",
         [
-            "graphify",
+            "nestiy",
             "affected",
             "src/types/api.d.ts",
             "--relation",
@@ -225,8 +225,8 @@ def test_workspace_explicit_declaration_entry_keeps_base_target(tmp_path):
 
 
 def test_cache_from_before_the_fix_is_not_reused(tmp_path, monkeypatch):
-    import graphify.cache as cache
-    from graphify.cache import load_cached, save_cached
+    import nestiy.cache as cache
+    from nestiy.cache import load_cached, save_cached
 
     assert cache._AST_CACHE_SCHEMA >= 56
     importer = tmp_path / "src/entry.ts"

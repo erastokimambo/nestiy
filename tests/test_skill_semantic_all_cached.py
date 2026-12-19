@@ -1,11 +1,11 @@
 """A semantic run where every doc/paper/image hits the cache must still reach
 Part C with its cached nodes.
 
-Part C reads ``graphify-out/.graphify_semantic.json`` unconditionally, and the
+Part C reads ``nestiy-out/.nestiy_semantic.json`` unconditionally, and the
 only Part B step that writes it is the Step B3 merge. A body that routes the
 all-cached case straight to Part C crashes there with ``FileNotFoundError``;
 working around that with an empty file drops every cached node. Running B3 with
-no new chunks also means a ``.graphify_chunk_*.json`` left by an interrupted run
+no new chunks also means a ``.nestiy_chunk_*.json`` left by an interrupted run
 would be merged as if it were fresh, so Step B0 must clear those before dispatch.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from graphify.cache import save_semantic_cache  # noqa: E402
+from nestiy.cache import save_semantic_cache  # noqa: E402
 from tools.skillgen import gen  # noqa: E402
 
 _ROUTING_PREFIX = "Only dispatch subagents for files listed in"
@@ -55,7 +55,7 @@ def _python_blocks(body: str, start: str, end: str) -> list[str]:
 def test_all_cached_run_reaches_part_c_with_cached_nodes_and_no_stale_chunks(tmp_path):
     platforms = gen.load_platforms()
     body = next(a.content for a in gen.render_all(platforms, only="claude")
-                if a.path == "graphify/skill.md")
+                if a.path == "nestiy/skill.md")
     b0 = _python_blocks(body, "**Step B0", "**Step B1")
     b3 = _python_blocks(body, "**Step B3", "#### Part C")
     part_c = _python_blocks(body, "#### Part C", "\n### ")[:1]
@@ -69,29 +69,29 @@ def test_all_cached_run_reaches_part_c_with_cached_nodes_and_no_stale_chunks(tmp
     doc.write_text("# Notes\nCached content.\n", encoding="utf-8")
     spec = tmp_path / "extraction-spec.md"
     spec.write_text("# spec\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
-    (out / ".graphify_detect.json").write_text(
+    (out / ".nestiy_detect.json").write_text(
         json.dumps({"files": {"document": [doc.as_posix()]}}), encoding="utf-8")
-    (out / ".graphify_ast.json").write_text(
+    (out / ".nestiy_ast.json").write_text(
         json.dumps({"nodes": [{"id": "ast_node", "label": "a", "source_file": "a.py"}],
                     "edges": []}), encoding="utf-8")
     save_semantic_cache(
         [{"id": "cached_node", "label": "Notes", "source_file": doc.as_posix()}], [], [],
         root=corpus, prompt_file=spec)
-    (out / ".graphify_chunk_01.json").write_text(
+    (out / ".nestiy_chunk_01.json").write_text(
         json.dumps({"nodes": [{"id": "stale_node", "label": "old", "source_file": "x.md"}],
                     "edges": []}), encoding="utf-8")
 
-    # Since #4762 the blocks read the scan root from the trusted .graphify_root
+    # Since #4762 the blocks read the scan root from the trusted .nestiy_root
     # sidecar instead of a substituted INPUT_PATH literal; simulate Step 1's write.
-    (out / ".graphify_root").write_text(corpus.as_posix(), encoding="utf-8")
+    (out / ".nestiy_root").write_text(corpus.as_posix(), encoding="utf-8")
     for src in b0 + b3 + part_c:
         src = src.replace("SPEC_PATH", spec.as_posix())
         subprocess.run([sys.executable, "-c", src], cwd=tmp_path, check=True,
                        capture_output=True, text=True)
 
-    extract = json.loads((out / ".graphify_extract.json").read_text(encoding="utf-8"))
+    extract = json.loads((out / ".nestiy_extract.json").read_text(encoding="utf-8"))
     ids = {n["id"] for n in extract["nodes"]}
     assert {"ast_node", "cached_node"} <= ids
     assert "stale_node" not in ids

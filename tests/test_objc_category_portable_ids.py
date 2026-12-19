@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
-from graphify.extractors.base import _make_id
+from nestiy.extract import extract
+from nestiy.extractors.base import _make_id
 
 _FILES = {
     "Lib/Foo.h": "#import <Foundation/Foundation.h>\n@interface Foo : NSObject\n- (void)base;\n@end\n",

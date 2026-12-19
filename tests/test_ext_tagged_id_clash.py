@@ -5,7 +5,7 @@
 another file can spell the same string: ``const sql`` in ``x.mjs`` is minted
 ``{stem}_{name}`` = ``esquema_x_sql``. The rename used to hit it too, so the symbol took
 the file node's id, was salted next to it, and dedup kept one of the two: the file node
-of ``x.mjs`` ended up labelled ``sql`` and ``graphify explain "x.mjs"`` found nothing.
+of ``x.mjs`` ended up labelled ``sql`` and ``nestiy explain "x.mjs"`` found nothing.
 Edges and calls that named the symbol followed the wrong rename.
 
 These tests pin the cause (a key is renamed only for the file that minted it, wherever
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build
-from graphify.extract import extract, extract_js
+from nestiy.build import build
+from nestiy.extract import extract, extract_js
 
 ISSUE_MJS = (
     'import postgres from "postgres";\n'
@@ -74,7 +74,7 @@ def test_variable_named_like_the_sibling_extension_keeps_its_own_node(tmp_path, 
 
 
 def test_the_file_node_is_still_found_by_label_after_build(tmp_path, monkeypatch):
-    """What ``graphify explain "x.mjs"`` needs: build() must not drop the file node."""
+    """What ``nestiy explain "x.mjs"`` needs: build() must not drop the file node."""
     pytest.importorskip("tree_sitter_sql")
     result = _run(tmp_path, {"esquema/x.mjs": ISSUE_MJS, "esquema/x.sql": SQL}, monkeypatch)
     labels = {d.get("label") for _, d in build([result]).nodes(data=True)}

@@ -1,23 +1,23 @@
 {
-  "name": "graphify",
-  "version": "0.9.131",
+  "name": "nestiy",
+  "version": "0.1.0",
   "description": "Turn any folder of code, docs, papers, images, or videos into a queryable knowledge graph with AST parsing, Leiden community detection, and local MCP tools.",
   "author": {
-    "name": "Graphify Labs",
-    "url": "https://github.com/Graphify-Labs/graphify"
+    "name": "Era (erastokimambo)",
+    "url": "https://github.com/erastokimambo/nestiy"
   },
-  "repository": "https://github.com/Graphify-Labs/graphify",
+  "repository": "https://github.com/erastokimambo/nestiy",
   "license": "Apache-2.0",
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",
   "mcpServers": {
-    "graphify": {
+    "nestiy": {
       "type": "stdio",
       "command": "uvx",
       "args": [
         "--from",
-        "graphifyy[sql,mcp]==0.9.131",
-        "graphify-mcp"
+        "nestiy[sql,mcp]==0.1.0",
+        "nestiy-mcp"
       ]
     }
   }

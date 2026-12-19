@@ -1,4 +1,4 @@
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_local_messages_use_receiver_and_exact_selector(tmp_path):

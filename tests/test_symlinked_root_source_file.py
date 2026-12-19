@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json, build_merge
-from graphify.cluster import cluster
-from graphify.export import to_json
-from graphify.extract import extract
+from nestiy.build import build_from_json, build_merge
+from nestiy.cluster import cluster
+from nestiy.export import to_json
+from nestiy.extract import extract
 
 PAGE = "export default function ListPage() {\n  return helper();\n}\nfunction helper() { return 1; }\n"
 
@@ -72,7 +72,7 @@ def test_pruning_a_deleted_page_keeps_the_reextracted_one(tmp_path):
     old.parent.mkdir(parents=True)
     old.write_text(PAGE, encoding="utf-8")
     G = build_from_json(_extract([old], root), root=str(root))
-    out = root / "graphify-out"
+    out = root / "nestiy-out"
     out.mkdir()
     with redirect_stdout(io.StringIO()):
         assert to_json(G, cluster(G), str(out / "graph.json"))

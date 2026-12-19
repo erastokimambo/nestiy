@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json
-from graphify.export import to_json
-from graphify.extract import _file_node_id, _file_stem, _make_id, extract
+from nestiy.build import build_from_json
+from nestiy.export import to_json
+from nestiy.extract import _file_node_id, _file_stem, _make_id, extract
 
 
 def _write(path: Path, text: str) -> Path:
@@ -648,7 +648,7 @@ def test_ts_dynamic_import_does_not_create_phantom_cycle(tmp_path: Path):
     # Regression test for #1241.
     import networkx as nx
 
-    from graphify.analyze import find_import_cycles
+    from nestiy.analyze import find_import_cycles
 
     actions = _write(
         tmp_path / "actions.ts",
@@ -1143,7 +1143,7 @@ def test_tsconfig_alias_with_existing_target_still_beats_workspace_package(tmp_p
 
 
 def test_tsconfig_alias_with_missing_target_and_no_workspace_match_keeps_phantom(tmp_path: Path):
-    from graphify.extractors.resolution import _resolve_js_module_path
+    from nestiy.extractors.resolution import _resolve_js_module_path
 
     _write(
         tmp_path / "apps/web/tsconfig.json",

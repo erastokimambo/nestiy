@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from graphify import llm
+from nestiy import llm
 
 
 class _StatusError(Exception):
@@ -63,9 +63,9 @@ def _install(monkeypatch, *, post_error=None, reply=None):
     mod.APIStatusError = _StatusError
     monkeypatch.setitem(sys.modules, "openai", mod)
     monkeypatch.setattr(llm, "_OLLAMA_NO_NATIVE", set(), raising=False)
-    monkeypatch.delenv("GRAPHIFY_OLLAMA_NUM_CTX", raising=False)
-    monkeypatch.delenv("GRAPHIFY_OLLAMA_KEEP_ALIVE", raising=False)
-    monkeypatch.delenv("GRAPHIFY_DISABLE_THINKING", raising=False)
+    monkeypatch.delenv("NESTIY_OLLAMA_NUM_CTX", raising=False)
+    monkeypatch.delenv("NESTIY_OLLAMA_KEEP_ALIVE", raising=False)
+    monkeypatch.delenv("NESTIY_DISABLE_THINKING", raising=False)
     return calls
 
 

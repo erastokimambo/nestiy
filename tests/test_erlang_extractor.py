@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 # tree-sitter-language-pack is an optional extra, not installed by a default
 # `uv sync`. Skip the grammar tests when it is absent; the missing-parser
@@ -211,4 +211,4 @@ def test_erlang_missing_parser_reports_install_hint(tmp_path, monkeypatch, capsy
     result = extract([source], cache_root=tmp_path)
 
     assert result["nodes"] == []
-    assert 'pip install "graphifyy[erlang]"' in capsys.readouterr().err
+    assert 'pip install "nestiy[erlang]"' in capsys.readouterr().err

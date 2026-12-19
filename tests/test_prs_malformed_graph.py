@@ -1,4 +1,4 @@
-"""Regression tests for malformed graph attributes in graphify.prs."""
+"""Regression tests for malformed graph attributes in nestiy.prs."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify import prs
+from nestiy import prs
 
 
 def test_compute_pr_impact_skips_invalid_communities_and_non_str_paths() -> None:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import networkx as nx
 
-from graphify.serve import (
+from nestiy.serve import (
     _QUERY_DEMOTE_WEIGHT,
     _query_graph_text,
     _query_path_weight,

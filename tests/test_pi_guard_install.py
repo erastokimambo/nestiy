@@ -1,4 +1,4 @@
-"""Pi owns registration; Graphify supplies a wheel-contained native package."""
+"""Pi owns registration; Nestiy supplies a wheel-contained native package."""
 import json
 from pathlib import Path
 import sys
@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from graphify.install import dispatch_install_cli
+from nestiy.install import dispatch_install_cli
 
 try:
     import tomllib
@@ -15,14 +15,14 @@ except ModuleNotFoundError:  # Python 3.10
 
 
 def test_pi_guard_path_is_a_complete_packaged_extension(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["graphify", "pi", "guard", "path"])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "pi", "guard", "path"])
     assert dispatch_install_cli("pi")
     package = Path(capsys.readouterr().out.strip())
     manifest = json.loads((package / "package.json").read_text(encoding="utf-8"))
     entries = manifest["pi"]["extensions"]
     assert entries
     pyproject = tomllib.loads((package.parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
-    package_data = pyproject["tool"]["setuptools"]["package-data"]["graphify"]
+    package_data = pyproject["tool"]["setuptools"]["package-data"]["nestiy"]
     assert "pi/package.json" in package_data
     for entry in entries:
         assert (package / entry).is_file()
@@ -32,8 +32,8 @@ def test_pi_guard_path_is_a_complete_packaged_extension(monkeypatch, capsys):
 
 @pytest.mark.parametrize(("action", "verb"), [("install", "install"), ("uninstall", "remove")])
 def test_pi_guard_delegates_to_host_and_propagates_failure(monkeypatch, action, verb):
-    monkeypatch.setattr(sys, "argv", ["graphify", "pi", "guard", action])
-    monkeypatch.setattr("graphify.install.shutil.which", lambda name: "/usr/bin/pi")
+    monkeypatch.setattr(sys, "argv", ["nestiy", "pi", "guard", action])
+    monkeypatch.setattr("nestiy.install.shutil.which", lambda name: "/usr/bin/pi")
 
     def host(argv, *, check):
         assert argv[:2] == ["/usr/bin/pi", verb]
@@ -48,8 +48,8 @@ def test_pi_guard_delegates_to_host_and_propagates_failure(monkeypatch, action, 
 
 def test_pi_guard_without_host_does_not_create_configuration(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["graphify", "pi", "guard", "install"])
-    monkeypatch.setattr("graphify.install.shutil.which", lambda name: None)
+    monkeypatch.setattr(sys, "argv", ["nestiy", "pi", "guard", "install"])
+    monkeypatch.setattr("nestiy.install.shutil.which", lambda name: None)
     with pytest.raises(SystemExit) as error:
         dispatch_install_cli("pi")
     assert error.value.code == 1

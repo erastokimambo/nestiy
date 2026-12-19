@@ -7,7 +7,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _const_refs(tmp_path, php: str) -> set[tuple[str, str]]:

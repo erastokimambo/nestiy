@@ -2,8 +2,8 @@
 
 import pytest
 
-from graphify.extractors import resolution
-from graphify.rcfile import activate_language_overrides, set_language_overrides
+from nestiy.extractors import resolution
+from nestiy.rcfile import activate_language_overrides, set_language_overrides
 from tests.test_language_overrides import _quiet_extract
 
 
@@ -22,7 +22,7 @@ def test_js_inferred_candidates_respect_language_and_native_precedence(
     config = "language.tpl=typescript\n"
     if remap_native:
         config += "language.ts=php\n"
-    (tmp_path / ".graphifyrc").write_text(config, encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text(config, encoding="utf-8")
     activate_language_overrides(tmp_path)
     candidate = tmp_path / ("dep.js" if layout == "esm" else "dep")
     if layout == "index":
@@ -49,7 +49,7 @@ def test_python_inferred_candidates_respect_language_and_native_precedence(
     config = "language.pyx=python\n"
     if remap_native:
         config += "language.py=javascript\n"
-    (tmp_path / ".graphifyrc").write_text(config, encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text(config, encoding="utf-8")
     activate_language_overrides(tmp_path)
     if layout == "package":
         package = tmp_path / "dep"
@@ -77,7 +77,7 @@ def test_python_inferred_candidates_respect_language_and_native_precedence(
     ],
 )
 def test_python_package_marker_must_be_python(tmp_path, config, marker, expected):
-    (tmp_path / ".graphifyrc").write_text(config, encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text(config, encoding="utf-8")
     (tmp_path / marker).write_text("", encoding="utf-8")
     activate_language_overrides(tmp_path)
 
@@ -87,7 +87,7 @@ def test_python_package_marker_must_be_python(tmp_path, config, marker, expected
 @pytest.mark.parametrize("caller_suffix", [".ts", ".tpl"])
 @pytest.mark.parametrize("has_import", [False, True])
 def test_js_cross_file_call_requires_an_import(tmp_path, caller_suffix, has_import):
-    (tmp_path / ".graphifyrc").write_text("language.tpl=typescript\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=typescript\n", encoding="utf-8")
     provider = tmp_path / "provider.ts"
     caller = tmp_path / f"caller{caller_suffix}"
     provider.write_text("export function hidden() {}\n", encoding="utf-8")

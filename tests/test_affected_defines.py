@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import networkx as nx
 
-from graphify.affected import DEFAULT_AFFECTED_RELATIONS, affected_nodes, resolve_seed
+from nestiy.affected import DEFAULT_AFFECTED_RELATIONS, affected_nodes, resolve_seed
 
 
 # ── Fixture: Dart-style graph ──────────────────────────────────────────────

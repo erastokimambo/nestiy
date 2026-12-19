@@ -1,8 +1,8 @@
 """The extraction pool sizes itself by the amount of uncached work.
 
-With no --max-workers / GRAPHIFY_MAX_WORKERS, v8 started min(cpu_count, files)
+With no --max-workers / NESTIY_MAX_WORKERS, v8 started min(cpu_count, files)
 workers, so a small repo on a 12-core laptop started 12 processes that each
-loaded graphify and the grammars (click: 701 MB peak vs 183 MB in one
+loaded nestiy and the grammars (click: 701 MB peak vs 183 MB in one
 process, at the same speed). Now one worker is started per
 _BYTES_PER_WORKER of uncached source, capped at the CPU count, so a big job
 still gets every core (#792). An explicit number still wins.
@@ -12,8 +12,8 @@ import concurrent.futures
 
 import pytest
 
-import graphify.extract as extract_mod
-from graphify.extract import _BYTES_PER_WORKER, _default_max_workers
+import nestiy.extract as extract_mod
+from nestiy.extract import _BYTES_PER_WORKER, _default_max_workers
 
 
 def _work(tmp_path, sizes):
@@ -27,7 +27,7 @@ def _work(tmp_path, sizes):
 
 @pytest.fixture
 def twelve_cores(monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_MAX_WORKERS", raising=False)
+    monkeypatch.delenv("NESTIY_MAX_WORKERS", raising=False)
     monkeypatch.setattr(extract_mod.os, "cpu_count", lambda: 12)
 
 
@@ -60,7 +60,7 @@ def test_unreadable_file_counts_as_empty(tmp_path, twelve_cores):
 @pytest.mark.parametrize("env, expected", [("3", 3), ("12", 12), ("100", 40)])
 def test_env_override_wins(tmp_path, monkeypatch, env, expected):
     monkeypatch.setattr(extract_mod.os, "cpu_count", lambda: 4)
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", env)
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", env)
     work = _work(tmp_path, [10] * 40)  # tiny job: the size rule alone says 1
     assert _default_max_workers(work) == expected
 
@@ -68,7 +68,7 @@ def test_env_override_wins(tmp_path, monkeypatch, env, expected):
 @pytest.mark.parametrize("env", ["0", "-2", "lots", ""])
 def test_invalid_env_falls_back_to_size(tmp_path, monkeypatch, env):
     monkeypatch.setattr(extract_mod.os, "cpu_count", lambda: 12)
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", env)
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", env)
     assert _default_max_workers(_work(tmp_path, [10] * 40)) == 1
 
 
@@ -112,5 +112,5 @@ def test_extract_honours_max_workers_argument(tmp_path, monkeypatch, twelve_core
 
 def test_extract_honours_env(tmp_path, monkeypatch):
     monkeypatch.setattr(extract_mod.os, "cpu_count", lambda: 12)
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "6")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "6")
     assert _run_extract(tmp_path, monkeypatch) == [6]

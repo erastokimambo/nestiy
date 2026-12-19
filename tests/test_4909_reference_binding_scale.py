@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extractors import resolution
-from graphify.extractors.base import _make_id
-from graphify.extractors.models import _SymbolImportFact, _SymbolResolutionFacts
+from nestiy.extractors import resolution
+from nestiy.extractors.base import _make_id
+from nestiy.extractors.models import _SymbolImportFact, _SymbolResolutionFacts
 
 
 def test_reference_binding_scales_with_edges_not_imports(

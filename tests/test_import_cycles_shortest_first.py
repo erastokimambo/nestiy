@@ -12,7 +12,7 @@ from __future__ import annotations
 import networkx as nx
 import pytest
 
-from graphify.analyze import find_import_cycles
+from nestiy.analyze import find_import_cycles
 
 
 def _imp(G: nx.DiGraph, a: str, b: str) -> None:

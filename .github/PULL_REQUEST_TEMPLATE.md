@@ -30,7 +30,7 @@
 
 ```
 
-## Graphify-specific checklist
+## Nestiy-specific checklist
 
 - [ ] I updated generated skill artifacts (`uv run python -m tools.skillgen --bless`) when changing their source fragments.
 - [ ] I confirmed that AST/structural extraction remains deterministic (no ambient state dependencies like ENV variables).

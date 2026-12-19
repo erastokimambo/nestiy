@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 # tree-sitter-solidity is an optional extra, not installed by a default
 # `uv sync`. Skip the grammar tests when it is absent; the missing-parser
@@ -1034,4 +1034,4 @@ def test_solidity_missing_parser_reports_install_hint(tmp_path, monkeypatch, cap
     result = extract([source], cache_root=tmp_path)
 
     assert result["nodes"] == []
-    assert 'pip install "graphifyy[solidity]"' in capsys.readouterr().err
+    assert 'pip install "nestiy[solidity]"' in capsys.readouterr().err

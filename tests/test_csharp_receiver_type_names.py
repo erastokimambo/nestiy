@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str]):
@@ -126,7 +126,7 @@ def test_untyped_value_named_like_a_type_is_not_a_static_call(tmp_path):
 
 
 def test_prior_ast_cache_is_not_reused(tmp_path, monkeypatch):
-    import graphify.cache as cache
+    import nestiy.cache as cache
     assert cache._AST_CACHE_SCHEMA > 44
     files = _host("        public void UseStatic() { pair.Create(); }\n")
     with monkeypatch.context() as old:

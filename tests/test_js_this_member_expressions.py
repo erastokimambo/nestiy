@@ -7,7 +7,7 @@ silently dropped every member, leaving e.g. an AngularJS frontend opaque
 below file level.
 """
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _labels(tmp_path, monkeypatch, source):

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_imported_type_ignores_same_named_non_go_key(tmp_path: Path) -> None:

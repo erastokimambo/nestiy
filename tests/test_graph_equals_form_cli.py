@@ -2,7 +2,7 @@
 
 Several commands parsed only the space-separated `--graph PATH` form. The `=`
 form fell through their flag loops, so the explicitly selected graph was
-ignored and the command used the default graphify-out/graph.json with no
+ignored and the command used the default nestiy-out/graph.json with no
 warning (`diagnose multigraph` rejected it as an unknown option instead).
 `query`, `path` and `explain` were fixed first; `section`, `diagnose`, `tree`,
 `export` and `cluster-only`/`label` follow here. `affected`, `god-nodes` and
@@ -16,12 +16,12 @@ import networkx as nx
 import pytest
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
+import nestiy.__main__ as mainmod
 
 
 def _write_graph(tmp_path):
     """A graph outside the default location. The cwd has no
-    graphify-out/graph.json, so these labels can only appear in output if the
+    nestiy-out/graph.json, so these labels can only appear in output if the
     explicitly selected graph was the one loaded."""
     graph = nx.DiGraph()
     graph.add_node("alpha", label="AlphaFn", source_file="alpha.py", source_location="L1")
@@ -45,10 +45,10 @@ _COMMANDS = {
 
 
 def _run(monkeypatch, tmp_path, argv):
-    monkeypatch.chdir(tmp_path)  # no default graphify-out/graph.json here
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.chdir(tmp_path)  # no default nestiy-out/graph.json here
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", *argv])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", *argv])
     mainmod.main()
 
 
@@ -117,5 +117,5 @@ def test_cluster_only_reads_the_selected_graph(form, monkeypatch, tmp_path):
     graph_path = _write_graph(tmp_path)
     _run_ok(monkeypatch, tmp_path,
             ["cluster-only", "--no-viz", "--no-label", *_graph_arg(form, graph_path)])
-    rewritten = json.loads((tmp_path / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    rewritten = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     assert {n["label"] for n in rewritten["nodes"]} >= {"AlphaFn", "BetaFn"}

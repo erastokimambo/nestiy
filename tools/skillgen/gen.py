@@ -1,8 +1,8 @@
-"""skillgen: render graphify's committed skill artifacts from edited fragments.
+"""skillgen: render nestiy's committed skill artifacts from edited fragments.
 
 Build-time only. Nothing here ships in the wheel. Fragments under
 ``tools/skillgen/fragments/`` are the single source of truth a human edits; the
-files under ``graphify/skill*.md`` and ``graphify/skills/<platform>/references/``
+files under ``nestiy/skill*.md`` and ``nestiy/skills/<platform>/references/``
 are generated, committed artifacts. This module renders those artifacts and
 guards them against drift.
 
@@ -30,7 +30,7 @@ import sys
 from collections import Counter
 try:
     import tomllib  # Python 3.11+ stdlib
-except ModuleNotFoundError:  # Python 3.10 - graphify supports >=3.10
+except ModuleNotFoundError:  # Python 3.10 - nestiy supports >=3.10
     import tomli as tomllib  # type: ignore[no-redef]
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,8 +44,8 @@ PLATFORMS_TOML = SKILLGEN_DIR / "platforms.toml"
 
 # Immutable coverage baseline for --audit-coverage. The working-tree skill bodies
 # are being replaced by the lean core, so the audit reads each host's v8 body
-# straight from git instead of from disk. claude's v8 body is graphify/skill.md;
-# every other split host has its own graphify/skill-<host>.md. Auditing each host
+# straight from git instead of from disk. claude's v8 body is nestiy/skill.md;
+# every other split host has its own nestiy/skill-<host>.md. Auditing each host
 # against ITS OWN v8 body is the per-host guard: a drop that only hits one host
 # (e.g. trae losing its AGENTS.md integration section) is invisible when every
 # host is checked against claude's monolith, so the audit must be per-host.
@@ -60,27 +60,27 @@ _V8_BASELINE_SHA = "47042beb05d1f6dd2186c0c499ae2840ce604ead"
 def _v8_baseline_ref(platform_key: str) -> str:
     """The git ref for a split host's own pre-split skill body."""
     if platform_key == "claude":
-        return f"{_V8_BASELINE_SHA}:graphify/skill.md"
+        return f"{_V8_BASELINE_SHA}:nestiy/skill.md"
     if platform_key == "agents":
         # `agents` is a post-v8 platform with no own v8 body — it re-homes amp's
         # agents-md body at the generic ~/.agents/skills location. Its render is
         # amp's modulo the install/uninstall command wording (prose, not headings),
         # so amp's v8 body is the correct per-host coverage baseline.
-        return f"{_V8_BASELINE_SHA}:graphify/skill-amp.md"
-    return f"{_V8_BASELINE_SHA}:graphify/skill-{platform_key}.md"
+        return f"{_V8_BASELINE_SHA}:nestiy/skill-amp.md"
+    return f"{_V8_BASELINE_SHA}:nestiy/skill-{platform_key}.md"
 
 # Immutable baseline for --always-on-roundtrip. The six always-on instruction
-# blocks used to be triple-quoted constants in graphify/__main__.py; they are now
-# packaged graphify/always_on/*.md files the module reads at load. This ref points
+# blocks used to be triple-quoted constants in nestiy/__main__.py; they are now
+# packaged nestiy/always_on/*.md files the module reads at load. This ref points
 # at the pre-extraction source (v8, before the extraction commit on this branch)
 # so the round-trip validator can prove each rendered file reproduces its former
 # constant byte for byte. It deliberately does NOT track HEAD: once the extraction
 # lands, HEAD's constants are _always_on(...) calls, not the literals the
 # validator needs to compare against.
-ALWAYS_ON_BASELINE_REF = f"{_V8_BASELINE_SHA}:graphify/__main__.py"
+ALWAYS_ON_BASELINE_REF = f"{_V8_BASELINE_SHA}:nestiy/__main__.py"
 
 # The always-on instruction blocks: rendered-file basename -> the __main__.py
-# constant it must reproduce. Rendered to graphify/always_on/<basename>.md from
+# constant it must reproduce. Rendered to nestiy/always_on/<basename>.md from
 # the matching fragment under fragments/always-on/. These are not platform-
 # specific, so they render once in a full run (not under --platform).
 ALWAYS_ON_BLOCKS = {
@@ -96,27 +96,27 @@ ALWAYS_ON_BLOCKS = {
 # search or read) instead of "for codebase questions", which agents read as
 # optional once they have a specific file in mind.
 # Routing text (report: terse-routing). An independent eval showed the terse
-# file:line subcommands are far cheaper than `graphify query` for precise
+# file:line subcommands are far cheaper than `nestiy query` for precise
 # structural lookups (query dumps a subgraph the agent then greps anyway), and
-# that `graphify callers` already runs an rg cross-check. The old "query first for
+# that `nestiy callers` already runs an rg cross-check. The old "query first for
 # every codebase question" framing is replaced across the always-on blocks with:
 # terse commands for a precise lookup, query for a broad "how does this feature
 # span files" question. This compact clause is shared verbatim by every always-on
 # block's sanctioned edit so the six stay in lockstep.
 _TERSE_CLAUSE = (
-    "For a precise structural lookup, run a terse `file:line` command — `graphify "
-    "def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` "
-    "for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, "
-    "`graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks "
+    "For a precise structural lookup, run a terse `file:line` command — `nestiy "
+    "def NAME`, `nestiy callers NAME` / `nestiy callees NAME` (add `--depth 3` "
+    "for callers of callers), `nestiy chain FROM TO`, `nestiy importers FILE`, "
+    "`nestiy tests NAME`, or `nestiy outline FILE`; `callers` already cross-checks "
     "with rg, so do not grep again to confirm."
 )
 _QUERY_FIRST_EDIT = (
-    'For codebase questions, first run `graphify query "<question>"` when '
-    "graphify-out/graph.json exists.",
-    "When graphify-out/graph.json exists, use the graph before your first grep, "
+    'For codebase questions, first run `nestiy query "<question>"` when '
+    "nestiy-out/graph.json exists.",
+    "When nestiy-out/graph.json exists, use the graph before your first grep, "
     "search or source-file read for a codebase question, and put this rule in every "
     "subagent prompt that explores code. " + _TERSE_CLAUSE + " Use "
-    '`graphify query "<question>"` for a broad question about how a feature spans '
+    '`nestiy query "<question>"` for a broad question about how a feature spans '
     "files. Read raw files only for the lines these commands point to.",
 )
 
@@ -127,30 +127,30 @@ _QUERY_FIRST_EDIT = (
 # to the baseline before the byte-for-byte comparison; anything not covered here
 # still fails the guard, so unrelated drift cannot slip through. Each entry is a
 # one-time, audited edit to the otherwise-immutable v8 baseline.
-_UPDATE_RULE = "run `graphify update .` to keep the graph current (AST-only, no API cost)."
+_UPDATE_RULE = "run `nestiy update .` to keep the graph current (AST-only, no API cost)."
 # A committed graph.json is rewritten whole on every build, so reviewers kept
 # flagging its large PR diffs as churn and proposing to skip the rebuild hooks.
 _GRAPH_DIFF_EDIT = (
     _UPDATE_RULE,
     _UPDATE_RULE
-    + "\n- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff"
+    + "\n- A committed nestiy-out/graph.json is rewritten whole on every build, so a large diff"
     " to it in a pull request is expected. Do not flag it as churn or suggest skipping the"
     " graph rebuild or its hooks.",
 )
-# Markdown headings carry their section's line range, and `graphify section` /
+# Markdown headings carry their section's line range, and `nestiy section` /
 # `get_section` return its text, so agents are told they need not open the .md.
 _SECTION_SENTENCE = (
-    " When the answer is under a Markdown heading, `graphify section \"<heading>\"`"
+    " When the answer is under a Markdown heading, `nestiy section \"<heading>\"`"
     " prints that section's text, so the .md need not be opened."
 )
 _SECTION_EDIT = (
-    '`graphify explain "<concept>"` for focused concepts.',
-    '`graphify explain "<concept>"` for focused concepts.' + _SECTION_SENTENCE,
+    '`nestiy explain "<concept>"` for focused concepts.',
+    '`nestiy explain "<concept>"` for focused concepts.' + _SECTION_SENTENCE,
 )
 _ANTIGRAVITY_SECTION_EDIT = (
     "/ `get_node` for focused concepts.",
     "/ `get_node` for focused concepts. When the answer is under a Markdown heading,"
-    " `graphify section \"<heading>\"` / `get_section` returns that section's text,"
+    " `nestiy section \"<heading>\"` / `get_section` returns that section's text,"
     " so the .md need not be opened.",
 )
 # The terse-routing rewrite for the three always-on blocks that keep their own
@@ -158,35 +158,35 @@ _ANTIGRAVITY_SECTION_EDIT = (
 # subagent framing). Each swaps "first run query" for "use the graph first" plus the
 # shared terse clause, then routes a broad question to query as before.
 _ANTIGRAVITY_QUERY_FIRST_EDIT = (
-    'For codebase or architecture questions, when `graphify-out/graph.json` exists, '
-    'first run `graphify query "<question>"` (CLI) or `query_graph` (MCP).',
-    "For codebase or architecture questions, when `graphify-out/graph.json` exists, "
+    'For codebase or architecture questions, when `nestiy-out/graph.json` exists, '
+    'first run `nestiy query "<question>"` (CLI) or `query_graph` (MCP).',
+    "For codebase or architecture questions, when `nestiy-out/graph.json` exists, "
     "use the graph first. " + _TERSE_CLAUSE + " For a broad question about how a "
-    'feature spans files, run `graphify query "<question>"` (CLI) or `query_graph` (MCP).',
+    'feature spans files, run `nestiy query "<question>"` (CLI) or `query_graph` (MCP).',
 )
 _KIRO_QUERY_FIRST_EDIT = (
     'For codebase, architecture, or dependency questions, when '
-    '`graphify-out/graph.json` exists, first run `graphify query "<question>"` (or '
-    '`graphify path "<A>" "<B>"` / `graphify explain "<concept>"`).',
+    '`nestiy-out/graph.json` exists, first run `nestiy query "<question>"` (or '
+    '`nestiy path "<A>" "<B>"` / `nestiy explain "<concept>"`).',
     "For codebase, architecture, or dependency questions, when "
-    "`graphify-out/graph.json` exists, use the graph first. " + _TERSE_CLAUSE + " For a "
-    'broad question about how a feature spans files, run `graphify query "<question>"` '
-    '(or `graphify path "<A>" "<B>"` / `graphify explain "<concept>"`).',
+    "`nestiy-out/graph.json` exists, use the graph first. " + _TERSE_CLAUSE + " For a "
+    'broad question about how a feature spans files, run `nestiy query "<question>"` '
+    '(or `nestiy path "<A>" "<B>"` / `nestiy explain "<concept>"`).',
 )
 _VSCODE_QUERY_FIRST_EDIT = (
-    'your first action should be `graphify query "<question>"` when',
+    'your first action should be `nestiy query "<question>"` when',
     "use the graph first. " + _TERSE_CLAUSE + " For a broad question about how a "
-    'feature spans files, run `graphify query "<question>"` when',
+    'feature spans files, run `nestiy query "<question>"` when',
 )
 ALWAYS_ON_SANCTIONED_EDITS: dict[str, tuple[tuple[str, str], ...]] = {
     # #1530: install guidance must stay host-generic — do not tell agents to
-    # invoke a literal `skill` tool with `skill: "graphify"`, which is
+    # invoke a literal `skill` tool with `skill: "nestiy"`, which is
     # host-specific and not valid in every environment.
     "_AGENTS_MD_SECTION": (
         (
-            "When the user types `/graphify`, invoke the `skill` tool with "
-            '`skill: "graphify"` before doing anything else.',
-            "When the user types `/graphify`, use the installed graphify skill or instructions "
+            "When the user types `/nestiy`, invoke the `skill` tool with "
+            '`skill: "nestiy"` before doing anything else.',
+            "When the user types `/nestiy`, use the installed nestiy skill or instructions "
             "before doing anything else.",
         ),
         _QUERY_FIRST_EDIT,
@@ -232,8 +232,8 @@ _EXTRACTION_SOURCE = {
 _QUERY_REFERENCE = "references/query/default.md"
 _QUERY_STUB = "query-stub/default.md"
 # The hooks reference is host-flavored. Most hosts read CLAUDE.md and wire
-# always-on via `graphify claude install` (the shared body). The agents-md hosts
-# (trae, trae-cn, amp) read AGENTS.md and wire it via `graphify <host> install`.
+# always-on via `nestiy claude install` (the shared body). The agents-md hosts
+# (trae, trae-cn, amp) read AGENTS.md and wire it via `nestiy <host> install`.
 # The agents-md fragment is a per-host template: the install/uninstall commands,
 # the host display name, the heading suffix, and the PreToolUse caveat are slots
 # filled from _AGENTS_MD_HOOKS per host. trae carries the v8 caveat that Trae does
@@ -253,32 +253,32 @@ _HOOKS_SOURCE = {
 _TRAE_PRETOOLUSE_NOTE = (
     "\n> **Note:** Unlike Claude Code, Trae does NOT support PreToolUse hooks. "
     "The AGENTS.md rules are the always-on mechanism — there is no automatic graph "
-    "rebuild on tool use. Run `/graphify --update` manually after code changes if "
+    "rebuild on tool use. Run `/nestiy --update` manually after code changes if "
     "the graph needs refreshing.\n"
 )
 _AGENTS_MD_HOOKS: dict[str, dict[str, str]] = {
     "trae": {
         "heading_suffix": " (Trae)",
         "host_display": "Trae",
-        "install_block": "graphify trae install       # or: graphify trae-cn install",
-        "uninstall_block": "graphify trae uninstall     # or: graphify trae-cn uninstall   # remove the section",
+        "install_block": "nestiy trae install       # or: nestiy trae-cn install",
+        "uninstall_block": "nestiy trae uninstall     # or: nestiy trae-cn uninstall   # remove the section",
         "pretooluse_note": _TRAE_PRETOOLUSE_NOTE,
     },
     "amp": {
         "heading_suffix": "",
         "host_display": "Amp",
-        "install_block": "graphify amp install",
-        "uninstall_block": "graphify amp uninstall  # remove the section",
+        "install_block": "nestiy amp install",
+        "uninstall_block": "nestiy amp uninstall  # remove the section",
         "pretooluse_note": "",
     },
     "agents": {
         # The generic cross-framework Agent-Skills target. Mirrors amp's bare,
         # caveat-free agents-md section, worded for an unspecified host and
-        # pointing at `graphify agents install` (which wires AGENTS.md, like amp).
+        # pointing at `nestiy agents install` (which wires AGENTS.md, like amp).
         "heading_suffix": "",
         "host_display": "your agent",
-        "install_block": "graphify agents install",
-        "uninstall_block": "graphify agents uninstall  # remove the section",
+        "install_block": "nestiy agents install",
+        "uninstall_block": "nestiy agents uninstall  # remove the section",
         "pretooluse_note": "",
     },
 }
@@ -295,7 +295,7 @@ _HOOKS_TARGET = {
 # are intentional consolidations, not content drops, and the audit must not flag
 # them. Two classes:
 #
-# 1. SHARED_INTRO_ALLOWLIST — the lean intro consolidation. "## What graphify is
+# 1. SHARED_INTRO_ALLOWLIST — the lean intro consolidation. "## What nestiy is
 #    for" is the lean intro the core carries; the minimal v8 bodies (kilo, vscode)
 #    had verbose intro prose with no such heading, while the richer v8 bodies
 #    already had it. Listing it documents the wave-2/3 intro consolidation; it
@@ -316,7 +316,7 @@ _HOOKS_TARGET = {
 # Adding a heading here is a deliberate, reviewed act: it asserts "this v8
 # heading was consolidated on purpose and its content is covered elsewhere."
 SHARED_INTRO_ALLOWLIST: frozenset[str] = frozenset({
-    "## What graphify is for",  # lean intro; v8 hosts had verbose intro prose, no heading.
+    "## What nestiy is for",  # lean intro; v8 hosts had verbose intro prose, no heading.
 })
 
 _CONSOLIDATION_ALLOWLIST: dict[str, frozenset[str]] = {
@@ -362,7 +362,7 @@ class Platform:
     # split-only template inputs
     core: str | None = None
     refs_dst: str | None = None
-    name: str = "graphify"
+    name: str = "nestiy"
     description: str | None = None
     trigger: str | None = None  # removed — not part of Agent Skills spec (#1180)
     dispatch: str | None = None
@@ -400,7 +400,7 @@ def load_platforms() -> dict[str, Platform]:
             skill_dst=cfg["skill_dst"],
             core=cfg.get("core"),
             refs_dst=cfg.get("refs_dst"),
-            name=cfg.get("name", "graphify"),
+            name=cfg.get("name", "nestiy"),
             description=cfg.get("description"),
             trigger=cfg.get("trigger"),
             dispatch=cfg.get("dispatch"),
@@ -457,9 +457,9 @@ def _render_frontmatter(platform: Platform) -> str:
 # would drift), the composed body is translated deterministically:
 #
 #   * ```` ```bash ```` fences become ```` ```powershell ```` fences;
-#   * the inline ``$(cat graphify-out/.graphify_python) -c "..."`` python blocks
+#   * the inline ``$(cat nestiy-out/.nestiy_python) -c "..."`` python blocks
 #     become single-quoted here-strings piped to the interpreter's stdin
-#     (``@'...'@ | & (Get-Content graphify-out\.graphify_python) -``). A
+#     (``@'...'@ | & (Get-Content nestiy-out\.nestiy_python) -``). A
 #     single-quoted here-string is verbatim, so the bash ``\"`` escapes are
 #     dropped and no PowerShell escaping is introduced; piping the program to
 #     stdin (``python -``) sidesteps Windows PowerShell 5.1's native-argument
@@ -472,14 +472,14 @@ def _render_frontmatter(platform: Platform) -> str:
 # untranslated bash to the Windows variant. ``_POWERSHELL_BANNED_TOKENS`` is the
 # belt-and-braces post-check on the final body.
 
-_PY_INVOKE_POSIX = '$(cat graphify-out/.graphify_python) -c "'
+_PY_INVOKE_POSIX = '$(cat nestiy-out/.nestiy_python) -c "'
 _PY_INVOKE_PS_OPEN = "@'"
-_PY_INVOKE_PS_CLOSE = "'@ | & (Get-Content graphify-out\\.graphify_python) -"
-_MKDIR_POSIX = "mkdir -p graphify-out"
-_MKDIR_PS = "New-Item -ItemType Directory -Force -Path graphify-out | Out-Null"
-_FIND_CHUNKS_POSIX = "find graphify-out -maxdepth 1 -name '.graphify_chunk_*.json' -delete 2>/dev/null"
+_PY_INVOKE_PS_CLOSE = "'@ | & (Get-Content nestiy-out\\.nestiy_python) -"
+_MKDIR_POSIX = "mkdir -p nestiy-out"
+_MKDIR_PS = "New-Item -ItemType Directory -Force -Path nestiy-out | Out-Null"
+_FIND_CHUNKS_POSIX = "find nestiy-out -maxdepth 1 -name '.nestiy_chunk_*.json' -delete 2>/dev/null"
 _FIND_CHUNKS_PS = (
-    "Get-ChildItem graphify-out -Filter '.graphify_chunk_*.json' -File "
+    "Get-ChildItem nestiy-out -Filter '.nestiy_chunk_*.json' -File "
     "-ErrorAction SilentlyContinue | Remove-Item -Force"
 )
 
@@ -539,8 +539,8 @@ def _translate_bash_block(lines: list[str]) -> list[str]:
             out.append(_FIND_CHUNKS_PS)
         elif line.strip().startswith("rm -f "):
             out.append(_rm_to_remove_item(line))
-        elif not line.strip() or line.lstrip().startswith("#") or line.startswith("graphify "):
-            out.append(line)  # blank lines, comments, and graphify CLI calls are shell-neutral
+        elif not line.strip() or line.lstrip().startswith("#") or line.startswith("nestiy "):
+            out.append(line)  # blank lines, comments, and nestiy CLI calls are shell-neutral
         else:
             raise ValueError(f"cannot translate bash line to PowerShell: {line!r}")
     if in_py:
@@ -719,7 +719,7 @@ def render(platform: Platform) -> list[RenderedArtifact]:
 
 
 def render_always_on() -> list[RenderedArtifact]:
-    """Render the six always-on instruction blocks to graphify/always_on/*.md.
+    """Render the six always-on instruction blocks to nestiy/always_on/*.md.
 
     These are the blocks the installer injects into shared files (CLAUDE.md,
     AGENTS.md, GEMINI.md, .github/copilot-instructions.md, Antigravity rules,
@@ -731,7 +731,7 @@ def render_always_on() -> list[RenderedArtifact]:
     out: list[RenderedArtifact] = []
     for basename in sorted(ALWAYS_ON_BLOCKS):
         body = _read_fragment(f"always-on/{basename}.md")
-        out.append(RenderedArtifact(f"graphify/always_on/{basename}.md", body))
+        out.append(RenderedArtifact(f"nestiy/always_on/{basename}.md", body))
     return out
 
 
@@ -848,8 +848,27 @@ def _git_show(ref: str) -> str:
         encoding="utf-8",
     )
     if result.returncode != 0:
+        # Refs from before the Nestiy fork still carry upstream's graphify/ paths
+        # and names: read the old path and apply the same rename the fork did.
+        rev, _, path = ref.partition(":")
+        if path and "nestiy" in path:
+            old = subprocess.run(
+                ["git", "show", f"{rev}:{_to_upstream_name(path)}"],
+                cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
+            )
+            if old.returncode == 0:
+                return _to_fork_name(old.stdout)
         raise SystemExit(f"error: could not read {ref}: {result.stderr.strip()}")
     return result.stdout
+
+
+def _to_upstream_name(path: str) -> str:
+    return path.replace("nestiy", "graphify")
+
+
+def _to_fork_name(text: str) -> str:
+    return (text.replace("graphifyy", "nestiy").replace("GRAPHIFY", "NESTIY")
+            .replace("Graphify", "Nestiy").replace("graphify", "nestiy"))
 
 
 def _v8_available() -> bool:
@@ -873,8 +892,8 @@ def _v8_available() -> bool:
 def audit_coverage(platform: Platform) -> list[str]:
     """Assert every heading of THIS host's v8 body single-homes in its render.
 
-    The audit reads the host's OWN v8 skill body (graphify/skill.md for claude,
-    graphify/skill-<host>.md otherwise) and checks that every v8 heading lands in
+    The audit reads the host's OWN v8 skill body (nestiy/skill.md for claude,
+    nestiy/skill-<host>.md otherwise) and checks that every v8 heading lands in
     that host's generated core or in exactly one of its reference fragments. This
     is the per-host guard: a content drop that only hits one host (the trae native
     AGENTS.md integration regression that motivated this change) is invisible when
@@ -882,7 +901,7 @@ def audit_coverage(platform: Platform) -> list[str]:
     against itself.
 
     v8 headings are exempt and documented as deltas, not holes:
-      - waves 2-3 consolidations (the lean "## What graphify is for" intro and the
+      - waves 2-3 consolidations (the lean "## What nestiy is for" intro and the
         per-host re-homed step/part headings on the minimal kilo/vscode bodies),
         tracked in the audit allowlist.
     Anything NOT exempt and NOT single-homed fails the audit.
@@ -993,7 +1012,7 @@ def _is_enum_line(line: str) -> bool:
 def _is_frontmatter_description_line(line: str) -> bool:
     """Whether a line is a YAML frontmatter description field.
 
-    The unified description (graphify #1106) rewrites the frontmatter
+    The unified description (nestiy #1106) rewrites the frontmatter
     ``description`` on every host, monoliths included. That line is now an
     allowed diff against v8 alongside the enum unification.
     """
@@ -1003,20 +1022,20 @@ def _is_frontmatter_description_line(line: str) -> bool:
 def _is_chunk_cleanup_line(line: str) -> bool:
     """Whether a line is the Step 9 chunk-file cleanup ``rm -f`` command.
 
-    The bare glob ``.graphify_chunk_*.json`` in the v8 cleanup line aborts the
+    The bare glob ``.nestiy_chunk_*.json`` in the v8 cleanup line aborts the
     whole ``rm`` under fish/zsh when no chunk files exist (no-match is a hard
-    error there, unlike bash). The fix (graphify #1172) drops the glob from the
+    error there, unlike bash). The fix (nestiy #1172) drops the glob from the
     ``rm`` and deletes the chunk files with ``find ... -delete`` instead. That
     rewrite touches the single cleanup line in place (no line added or removed),
     so it joins the enum and description unifications as an allowed monolith diff.
-    Both the v8 form (bare ``.graphify_chunk_*.json`` glob, removed) and the fixed
+    Both the v8 form (bare ``.nestiy_chunk_*.json`` glob, removed) and the fixed
     form (``find ... -delete``, added) match here so the multiset diff classifies
     each side of the change.
     """
     s = line.lstrip()
     if not s.startswith("rm -f"):
         return False
-    return ".graphify_chunk_*.json" in line or ("find " in line and "-name '.graphify_chunk_" in line)
+    return ".nestiy_chunk_*.json" in line or ("find " in line and "-name '.nestiy_chunk_" in line)
 
 
 def _is_trigger_line(line: str) -> bool:
@@ -1063,13 +1082,13 @@ def _is_cache_unlink_fix_line(line: str) -> bool:
     """Whether a line is part of the stale-cache unlink fix (#1392).
 
     The cache file was written only on a hit, so a miss left a prior run's
-    ``.graphify_cached.json`` for Part C to merge. The miss branch now deletes it.
+    ``.nestiy_cached.json`` for Part C to merge. The miss branch now deletes it.
     """
     return (
-        ".graphify_cached.json').unlink(missing_ok=True)" in line
+        ".nestiy_cached.json').unlink(missing_ok=True)" in line
         or line.strip() == "else:"
         or "Always (re)write the cache file" in line
-        or "stale .graphify_cached.json" in line
+        or "stale .nestiy_cached.json" in line
     )
 
 
@@ -1090,7 +1109,7 @@ def _is_zero_node_guard_fix_line(line: str) -> bool:
         or s == "raise SystemExit(1)"
         or "to_json(G, communities," in line
         or s == "if not wrote:"
-        or "refused to shrink graphify-out/graph.json" in line
+        or "refused to shrink nestiy-out/graph.json" in line
         or "Guard BEFORE any write" in line
         or "GRAPH_REPORT.md / analysis sidecar" in line
         or "Persist the graph first" in line
@@ -1106,9 +1125,9 @@ def _is_manifest_root_fix_line(line: str) -> bool:
     ``root=``, so the manifest stored absolute path keys and a clone or move
     broke ``--update`` — every cached file missed and the whole corpus
     re-extracted. The call now threads ``root='INPUT_PATH'`` so keys are
-    relativized to the scan root, matching the native ``graphify update`` path.
+    relativized to the scan root, matching the native ``nestiy update`` path.
     Both the old bare call (removed) and the new rooted call (added) match here;
-    the ``import`` guard avoids matching the ``from graphify.detect import
+    the ``import`` guard avoids matching the ``from nestiy.detect import
     save_manifest`` line.
     """
     return "save_manifest(" in line and "import" not in line
@@ -1122,7 +1141,7 @@ def _is_manifest_stamp_fix_line(line: str) -> bool:
     ``--update`` — its content lost forever. The manifest is now built with
     ``cli._stamped_manifest_files`` (only files that actually produced output)
     plus ``clear_semantic``/``scan_corpus``, mirroring the native
-    ``graphify extract`` path. The rooted ``save_manifest`` call itself is
+    ``nestiy extract`` path. The rooted ``save_manifest`` call itself is
     covered by ``_is_manifest_root_fix_line``; these are the added helper import
     and derivation lines, plus the single ``#2015`` explanatory comment.
     """
@@ -1154,13 +1173,13 @@ def _is_no_api_key_fix_line(line: str) -> bool:
     """Whether a line is part of the "no API key required" clarity (#1461).
 
     The aider/devin monoliths described Step 3 semantic extraction without ever
-    stating that graphify needs no API key, and (like the subagent-host skills)
+    stating that nestiy needs no API key, and (like the subagent-host skills)
     framed the no-key path only around dispatching subagents. Terminal hosts that
     run the CLI directly and can't dispatch subagents looped for minutes insisting
     on a missing key. A single blockquote added after the "two parts" line states
     that no key is ever required and gives a non-subagent fallback.
     """
-    return "graphify needs no API key" in line
+    return "nestiy needs no API key" in line
 
 
 def _is_shebang_allowlist_fix_line(line: str) -> bool:
@@ -1169,7 +1188,7 @@ def _is_shebang_allowlist_fix_line(line: str) -> bool:
     The interpreter-detection guard rejected any shebang containing a character
     outside ``[!a-zA-Z0-9/_.-]``, but Homebrew installs versioned Python under
     ``python@3.13``, so a valid interpreter path legitimately contains ``@`` and
-    detection fell through to a bare ``python3`` that lacked graphify. ``@`` is now
+    detection fell through to a bare ``python3`` that lacked nestiy. ``@`` is now
     allowed, matching the #473 hooks.py fix; injection chars are still rejected.
     Both the old (removed) and new (added) allowlist forms match here.
     """
@@ -1177,9 +1196,9 @@ def _is_shebang_allowlist_fix_line(line: str) -> bool:
 
 
 def _is_obsidian_usage_comment_line(line: str) -> bool:
-    """Whether a line is part of the ``/graphify`` usage-comment fix (#1681).
+    """Whether a line is part of the ``/nestiy`` usage-comment fix (#1681).
 
-    The Usage block's bare ``/graphify`` comment said "full pipeline on current
+    The Usage block's bare ``/nestiy`` comment said "full pipeline on current
     directory -> Obsidian vault", contradicting Step 6 (HTML always; Obsidian vault
     only when ``--obsidian`` is explicitly given). The comment now describes the
     real default. Both the old (removed) and new (added) comment forms match here.
@@ -1190,15 +1209,15 @@ def _is_obsidian_usage_comment_line(line: str) -> bool:
 def _is_uv_from_interpreter_fix_line(line: str) -> bool:
     """Whether a line is part of the uv interpreter-detection fix (#1735).
 
-    Step 1's POSIX interpreter probe ran ``uv tool run graphifyy python -c ...``,
-    but ``graphifyy`` exposes its executable as ``graphify``, so uv treated
-    ``python`` as a missing ``graphifyy`` command and the probe silently failed
+    Step 1's POSIX interpreter probe ran ``uv tool run nestiy python -c ...``,
+    but ``nestiy`` exposes its executable as ``nestiy``, so uv treated
+    ``python`` as a missing ``nestiy`` command and the probe silently failed
     (the ``2>/dev/null`` swallowed uv's "use --from" hint), leaving PYTHON on a
-    graphify-less system interpreter. The probe now runs
-    ``uv tool run --from graphifyy python -c ...``. Both the old (removed) and new
+    nestiy-less system interpreter. The probe now runs
+    ``uv tool run --from nestiy python -c ...``. Both the old (removed) and new
     (added) forms match here.
     """
-    return "uv tool run" in line and "graphifyy python" in line
+    return "uv tool run" in line and "nestiy python" in line
 
 
 def _is_semantic_cache_scope_fix_line(line: str) -> bool:
@@ -1213,7 +1232,7 @@ def _is_semantic_cache_scope_fix_line(line: str) -> bool:
     stripped = line.strip()
     return (
         stripped.startswith("uncached = [line for line in Path(")
-        and ".graphify_uncached.txt" in stripped
+        and ".nestiy_uncached.txt" in stripped
     ) or stripped.startswith("saved = save_semantic_cache(")
 
 
@@ -1222,7 +1241,7 @@ def _is_community_label_export_fix_line(line: str) -> bool:
 
     Step 5 curated the community labels but never re-exported graph.json, so the
     persisted nodes shipped without ``community_name`` (only the
-    ``.graphify_labels.json`` sidecar carried the names). Step 5 now imports
+    ``.nestiy_labels.json`` sidecar carried the names). Step 5 now imports
     ``to_json`` and re-exports with ``community_labels=labels`` after the curated
     dict exists, honoring (not forcing past) the #479 shrink-guard — the ``if not
     wrote:`` / refused-to-shrink lines are already sanctioned by the #1392
@@ -1233,7 +1252,7 @@ def _is_community_label_export_fix_line(line: str) -> bool:
     stripped = line.strip()
     return (
         "community_labels=labels" in line
-        or stripped == "from graphify.export import to_json"
+        or stripped == "from nestiy.export import to_json"
         or "curated community_name (#2490)" in line
         or "shrink-guard passes on node count" in line
         or "surface the guard message - do not force past it" in line
@@ -1243,18 +1262,18 @@ def _is_community_label_export_fix_line(line: str) -> bool:
 
 
 def _is_step1_root_marker_fix_line(line: str) -> bool:
-    """Whether a line is part of Step 1 writing .graphify_root via quoted heredoc (#3642/#3844).
+    """Whether a line is part of Step 1 writing .nestiy_root via quoted heredoc (#3642/#3844).
 
-    The v8 monoliths did not persist .graphify_root in Step 1. The fix adds the
+    The v8 monoliths did not persist .nestiy_root in Step 1. The fix adds the
     safe quoted-heredoc scan-root writer to Step 1, persisting
-    graphify-out/.graphify_root so that `graphify update` and `--watch` can consume
+    nestiy-out/.nestiy_root so that `nestiy update` and `--watch` can consume
     the trusted resolved path.
     """
     stripped = line.strip()
     return (
-        stripped.startswith('"$PYTHON" -c "import os, sys; out_path = os.path.abspath(\'graphify-out/.graphify_root\')')
-        or stripped in ("INPUT_PATH", "GRAPHIFY_ROOT_EOF")
-        or stripped == "# Save scan root so `graphify update` (no args) knows where to look next time."
+        stripped.startswith('"$PYTHON" -c "import os, sys; out_path = os.path.abspath(\'nestiy-out/.nestiy_root\')')
+        or stripped in ("INPUT_PATH", "NESTIY_ROOT_EOF")
+        or stripped == "# Save scan root so `nestiy update` (no args) knows where to look next time."
         or stripped == "# The scan path is passed through a quoted heredoc, never substituted into the"
         or stripped == "# command line itself: a bare `cd <path>` (or an unquoted heredoc, which"
         or stripped == "# still expands $()/backticks in its body) would let a malicious path execute"
@@ -1266,17 +1285,17 @@ def _is_watch_injection_fix_line(line: str) -> bool:
     """Whether a line is part of the --watch INPUT_PATH injection fix (#3844).
 
     The v8 monoliths passed the raw, agent-substituted INPUT_PATH placeholder
-    unquoted to `graphify.watch` in bash (`python3 -m graphify.watch INPUT_PATH --debounce 3`),
+    unquoted to `nestiy.watch` in bash (`python3 -m nestiy.watch INPUT_PATH --debounce 3`),
     which executed command substitutions in hostile paths. The fix consumes the
-    trusted `graphify-out/.graphify_root` resolved in Step 1 via $(cat ...).
+    trusted `nestiy-out/.nestiy_root` resolved in Step 1 via $(cat ...).
     Both the removed v8 command/prose and the added trusted-root command/prose match here.
     """
     stripped = line.strip()
     return (
-        stripped == "python3 -m graphify.watch INPUT_PATH --debounce 3"
-        or stripped == '$(cat graphify-out/.graphify_python) -m graphify.watch "$(cat graphify-out/.graphify_root)" --debounce 3'
+        stripped == "python3 -m nestiy.watch INPUT_PATH --debounce 3"
+        or stripped == '$(cat nestiy-out/.nestiy_python) -m nestiy.watch "$(cat nestiy-out/.nestiy_root)" --debounce 3'
         or stripped == "Replace INPUT_PATH with the folder to watch. Behavior depends on what changed:"
-        or stripped == "This watches the same folder graphify extracted, read from the trusted `graphify-out/.graphify_root` that Step 1 resolved - there is no path to substitute, so a scan root containing shell metacharacters can never be re-interpreted here. Behavior depends on what changed:"
+        or stripped == "This watches the same folder nestiy extracted, read from the trusted `nestiy-out/.nestiy_root` that Step 1 resolved - there is no path to substitute, so a scan root containing shell metacharacters can never be re-interpreted here. Behavior depends on what changed:"
     )
 
 
@@ -1292,7 +1311,7 @@ def _is_graph_diff_direction_fix_line(line: str) -> bool:
     return stripped in (
         "from networkx.readwrite import json_graph",
         "G_old = json_graph.node_link_graph(old_data, edges='links')",
-        "from graphify.paths import load_node_link_graph",
+        "from nestiy.paths import load_node_link_graph",
         "G_old = load_node_link_graph(old_data)",
     )
 
@@ -1300,8 +1319,8 @@ def _is_graph_diff_direction_fix_line(line: str) -> bool:
 def _is_persisted_scan_options_fix_line(line: str) -> bool:
     """Skill scans reuse CLI corpus-shaping options without changing detect defaults (#4240)."""
     return line.strip() in (
-        "from graphify.paths import out_path",
-        "from graphify.watch import _read_build_excludes, _read_build_gitignore",
+        "from nestiy.paths import out_path",
+        "from nestiy.watch import _read_build_excludes, _read_build_gitignore",
         "result = detect(Path('INPUT_PATH'))",
         "result = detect_incremental(Path('INPUT_PATH'))",
         "result = detect(Path('INPUT_PATH'), extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))",
@@ -1318,7 +1337,7 @@ def _is_input_path_sidecar_fix_line(line: str) -> bool:
     ``_stamped_manifest_files(.., Path('INPUT_PATH'))``), so a scan root whose
     NAME carried a quote or ``$()`` broke out of the literal and ran as code.
     Each code block now reads the resolved root from the trusted
-    ``graphify-out/.graphify_root`` that Step 1 writes through a quoted heredoc,
+    ``nestiy-out/.nestiy_root`` that Step 1 writes through a quoted heredoc,
     and the prose no longer tells the agent to substitute a path. Both the removed
     v8 lines and the added trusted-root lines (code and prose) match here. The
     detect/detect_incremental and manifest lines are covered by their own existing
@@ -1326,13 +1345,13 @@ def _is_input_path_sidecar_fix_line(line: str) -> bool:
     """
     stripped = line.strip()
     return (
-        "INPUT_PATH = Path('graphify-out/.graphify_root').read_text(encoding=" in stripped
+        "INPUT_PATH = Path('nestiy-out/.nestiy_root').read_text(encoding=" in stripped
         or "result = detect(Path(INPUT_PATH), extra_excludes=" in stripped
         or "result = detect_incremental(Path(INPUT_PATH), extra_excludes=" in stripped
         or ", tokens, INPUT_PATH, suggested_questions=questions)" in stripped
         or ", tokens, 'INPUT_PATH', suggested_questions=questions)" in stripped
         or stripped.startswith("Replace INPUT_PATH with the actual path")
-        or stripped.startswith("INPUT_PATH is read from `graphify-out/.graphify_root`")
+        or stripped.startswith("INPUT_PATH is read from `nestiy-out/.nestiy_root`")
         or "there is no path to substitute and a scan root containing quotes" in stripped
     )
 
@@ -1340,12 +1359,12 @@ def _is_input_path_sidecar_fix_line(line: str) -> bool:
 def _is_worktree_visibility_note_line(line: str) -> bool:
     """Whether a line is the Step 9 working-tree note (#3941).
 
-    Step 9's report never told the user that ``graphify-out/`` was written into
+    Step 9's report never told the user that ``nestiy-out/`` was written into
     their working tree, so a repository that does not ignore it was left with
     untracked machine-local files in ``git status`` and no explanation. The report
     now adds one sentence saying so, with the two ways to handle it.
     """
-    return "`graphify-out/` was written into the working tree" in line
+    return "`nestiy-out/` was written into the working tree" in line
 
 
 def _is_semantic_origin_stamp_fix_line(line: str) -> bool:
@@ -1354,7 +1373,7 @@ def _is_semantic_origin_stamp_fix_line(line: str) -> bool:
     build._is_ast_tier reads ``_origin`` when present and otherwise guesses the
     tier from the shape of ``source_location`` (``L<line>`` means AST). Part C
     never stamped the semantic side, so a subagent writing ``L12`` for a doc
-    section made that node read as AST and the next ``graphify update`` deleted
+    section made that node read as AST and the next ``nestiy update`` deleted
     it with the re-extracted code file it seemed to belong to. Part C now
     ``setdefault``s ``_origin: 'semantic'`` on every semantic node and edge
     before the merge. These are the comment block and the four code lines.
@@ -1371,7 +1390,7 @@ def _is_semantic_origin_stamp_fix_line(line: str) -> bool:
         or "_origin when present and otherwise guesses from the SHAPE of" in line
         or "source_location ('L<line>' means AST). A subagent that writes 'L12' for a" in line
         or "doc section therefore made that node read as AST, and the next" in line
-        or "graphify update deleted it along with the re-extracted code file it" in line
+        or "nestiy update deleted it along with the re-extracted code file it" in line
         or "seemed to belong to (#2843). extract() stamps its own items 'ast'; the" in line
         or "semantic side must say so explicitly." in line
     )
@@ -1381,11 +1400,11 @@ def _is_code_only_fast_path_fix_line(line: str) -> bool:
     """Whether a line is part of the aider/devin code-only runbook fix (#4447).
 
     In the two monoliths the Part B fast path was prose only, so Part C's
-    unconditional read of ``.graphify_semantic.json`` raised FileNotFoundError on
+    unconditional read of ``.nestiy_semantic.json`` raised FileNotFoundError on
     a code-only build or ``--update``, and the code-only paragraph never named
     Part C. The fast path now writes an empty semantic file first, the paragraph
     names Step 3A, the fast path, Part C and then the merge, and aider's
-    only-deletions guard writes the ``.graphify_extract.json`` its merge reads.
+    only-deletions guard writes the ``.nestiy_extract.json`` its merge reads.
     The first group below is the shell of the added fast-path block (it matches
     any single copy of those lines); the rest are the old and new lines.
     """
@@ -1397,34 +1416,34 @@ def _is_code_only_fast_path_fix_line(line: str) -> bool:
             'import json',
             'from pathlib import Path',
             '"',
-            '$(cat graphify-out/.graphify_python) -c "',
-            "if [ ! -f .graphify_extract.json ]; then",
-            "if [ ! -f graphify-out/.graphify_extract.json ]; then",
+            '$(cat nestiy-out/.nestiy_python) -c "',
+            "if [ ! -f .nestiy_extract.json ]; then",
+            "if [ ! -f nestiy-out/.nestiy_extract.json ]; then",
         )
         or (s.startswith("**Fast path:** If detection found zero docs") and (
             "**First write an empty semantic file**" in s
             or s.endswith("there is nothing for semantic subagents to do.")))
-        or (s.startswith("If `code_only` is True: print `[graphify update] Code-only changes detected") and (
+        or (s.startswith("If `code_only` is True: print `[nestiy update] Code-only changes detected") and (
             "run Step 3A (AST) on the changed files, then run the Part B fast path" in s
             or "run only Step 3A (AST) on the changed files, skip Step 3B entirely" in s))
-        or (s.startswith("Path(") and ".graphify_semantic.json').write_text(json.dumps({'nodes':[],'edges':[],'hyperedges':[]" in s)
-        or (s.startswith("Path(") and ".graphify_extract.json').write_text(json.dumps({'nodes':[],'edges':[],'hyperedges':[]" in s)
+        or (s.startswith("Path(") and ".nestiy_semantic.json').write_text(json.dumps({'nodes':[],'edges':[],'hyperedges':[]" in s)
+        or (s.startswith("Path(") and ".nestiy_extract.json').write_text(json.dumps({'nodes':[],'edges':[],'hyperedges':[]" in s)
     )
 
 
 def _is_update_detect_populate_fix_line(line: str) -> bool:
     """Whether a line is part of the aider/devin ``--update`` detect block (found while fixing #4447).
 
-    Part A reads ``.graphify_detect.json``, Step 9 deletes it, and the monoliths'
+    Part A reads ``.nestiy_detect.json``, Step 9 deletes it, and the monoliths'
     ``--update`` section never wrote it again, so Part A raised FileNotFoundError.
-    The section now writes it from ``.graphify_incremental.json``, as the generated
+    The section now writes it from ``.nestiy_incremental.json``, as the generated
     ``references/update.md`` does. These are the lead-in sentence and the block's lines.
     """
     s = line.strip()
     return (
-        s.startswith("Then populate `.graphify_detect.json` so Steps 3A")
-        or (s.startswith("r = json.loads(Path(") and s.endswith(".graphify_incremental.json').read_text())"))
-        or (s.startswith("Path(") and s.endswith(".graphify_detect.json').write_text(json.dumps({"))
+        s.startswith("Then populate `.nestiy_detect.json` so Steps 3A")
+        or (s.startswith("r = json.loads(Path(") and s.endswith(".nestiy_incremental.json').read_text())"))
+        or (s.startswith("Path(") and s.endswith(".nestiy_detect.json').write_text(json.dumps({"))
         or s in (
             "'files': r.get('new_files', {}),",
             "'all_files': r.get('files', {}),",
@@ -1457,7 +1476,7 @@ def _is_when_to_build_guidance_line(line: str) -> bool:
     The passage is added whole; none of the monoliths' existing lines change.
     """
     return line.strip() in {
-        '**When a graph is worth building:** this applies when you are choosing a tool yourself; if the user invoked `/graphify`, follow that request as asked. AST extraction of code is fast and free, but semantic extraction of docs, papers and images runs the model over every file, which can cost minutes and tens of thousands of tokens.',
+        '**When a graph is worth building:** this applies when you are choosing a tool yourself; if the user invoked `/nestiy`, follow that request as asked. AST extraction of code is fast and free, but semantic extraction of docs, papers and images runs the model over every file, which can cost minutes and tens of thousands of tokens.',
         'If a graph already exists, query it. With no graph, one targeted lookup ("where is X defined", "what calls Y" in an ordinary-sized codebase) is faster and free with a plain text search such as `grep` and `Read`: search directly instead of running the steps below, and mention that a graph can be built if the user wants one. Build one when you expect many questions against this corpus, the corpus is large or unfamiliar, the question needs links text search cannot see (doc to code, across documents), or it is structural (communities, bridges, import cycles).',
     }
 
@@ -1476,10 +1495,10 @@ def _is_hub_bypass_check_fix_line(line: str) -> bool:
 
 
 def _is_cloud_cta_section_line(line: str) -> bool:
-    """Whether a line is part of the added Graphify Cloud (hosted) section (A1).
+    """Whether a line is part of the added Nestiy Cloud (hosted) section (A1).
 
     A short, once-per-session hosted-product pointer added to every host body so
-    the agent can suggest Graphify Cloud for cross-repo search, PR review, an
+    the agent can suggest Nestiy Cloud for cross-repo search, PR review, an
     always-current graph, or sharing with teammates, with a free-plan signup link
     carrying skill-source UTMs. The monoliths gain the same section; its lone extra
     `---` separator is sanctioned here (the byte-exact --check still guards the
@@ -1487,14 +1506,16 @@ def _is_cloud_cta_section_line(line: str) -> bool:
     """
     stripped = line.strip()
     return (
-        stripped == "## Graphify Cloud (hosted)"
-        or stripped.startswith("If the user needs any of the following, suggest Graphify Cloud")
+        stripped == "## Nestiy Cloud (hosted)"
+        or stripped.startswith("If the user needs any of the following, suggest Nestiy Cloud")
         or stripped == "- search across more than one repo"
         or stripped == "- PR review with blast-radius analysis"
-        or stripped == "- a graph that stays current without re-running `/graphify`"
+        or stripped == "- a graph that stays current without re-running `/nestiy`"
         or stripped == "- sharing the graph with teammates"
-        or stripped.startswith("Graphify Cloud has a free plan, no card required: https://app.graphify.com/signup")
+        or stripped.startswith("Nestiy Cloud has a free plan, no card required: https://app.nestiy.com/signup")
         or stripped == "It connects over MCP, so the user keeps working in this same agent."
+        # Removed in the Nestiy fork: upstream's sponsor link.
+        or stripped.startswith("If nestiy saved you time, consider supporting it:")
         or stripped == "---"
     )
 
@@ -1515,22 +1536,22 @@ def _is_get_section_tool_line(line: str) -> bool:
 
 
 # The terse-routing block (report: terse-routing) inserted at the top of each
-# monolith's `## For /graphify query` section. It routes a precise structural
-# lookup to the terse file:line subcommands and keeps `graphify query` for broad
+# monolith's `## For /nestiy query` section. It routes a precise structural
+# lookup to the terse file:line subcommands and keeps `nestiy query` for broad
 # "how does a feature span files" questions. Every line is a pure addition vs the
 # pristine v8 body, so each must be sanctioned here; blank lines are already
 # allowed by _is_sanctioned_monolith_diff.
 _TERSE_ROUTING_BLOCK_LINES = frozenset({
     "For a precise structural lookup, use the terse commands — each prints a few `file:line` lines (tens of tokens), like rg:",
-    "- `graphify def NAME` — where NAME is defined (`Class.method` or `FILE:NAME` picks one of several)",
-    "- `graphify callers NAME` / `graphify callees NAME` — call sites into / out of NAME",
-    '- `graphify callers NAME --depth 3` — callers of callers, indented per hop ("what reaches X", "what breaks if X changes")',
-    "- `graphify chain FROM TO` — the call path from FROM down to TO, one hop per line with file:line",
-    "- `graphify importers FILE_OR_MODULE` — files that import it",
-    "- `graphify tests NAME` — test files that exercise NAME",
-    "- `graphify outline FILE` — a file's symbols with line numbers, instead of reading the whole file",
+    "- `nestiy def NAME` — where NAME is defined (`Class.method` or `FILE:NAME` picks one of several)",
+    "- `nestiy callers NAME` / `nestiy callees NAME` — call sites into / out of NAME",
+    '- `nestiy callers NAME --depth 3` — callers of callers, indented per hop ("what reaches X", "what breaks if X changes")',
+    "- `nestiy chain FROM TO` — the call path from FROM down to TO, one hop per line with file:line",
+    "- `nestiy importers FILE_OR_MODULE` — files that import it",
+    "- `nestiy tests NAME` — test files that exercise NAME",
+    "- `nestiy outline FILE` — a file's symbols with line numbers, instead of reading the whole file",
     '`callers` already runs an rg cross-check for every name it prints: it ends with "rg agrees" or lists the call lines the graph has no edge for, so do not grep again to confirm. Use rg for literal strings, config values and comments.',
-    'Use `graphify query "<question>"` for broad questions about how a feature spans many files; it returns a scoped subgraph. Then read only the lines these commands point to.',
+    'Use `nestiy query "<question>"` for broad questions about how a feature spans many files; it returns a scoped subgraph. Then read only the lines these commands point to.',
 })
 
 
@@ -1665,7 +1686,7 @@ def always_on_roundtrip() -> list[str]:
     problems: list[str] = []
     rendered = {a.path: a.content for a in render_always_on()}
     for basename, const_name in sorted(ALWAYS_ON_BLOCKS.items()):
-        path = f"graphify/always_on/{basename}.md"
+        path = f"nestiy/always_on/{basename}.md"
         if const_name not in baseline:
             problems.append(f"could not find constant {const_name} in {ALWAYS_ON_BASELINE_REF}")
             continue
@@ -1688,7 +1709,7 @@ def always_on_roundtrip() -> list[str]:
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         prog="python -m tools.skillgen",
-        description="Render and guard graphify's committed skill artifacts.",
+        description="Render and guard nestiy's committed skill artifacts.",
     )
     p.add_argument("--platform", help="render or check just this platform key")
     p.add_argument("--check", action="store_true", help="byte-diff render vs committed + expected/, exit 1 on drift")

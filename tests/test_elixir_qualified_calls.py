@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _ACCOUNTS = (
     "defmodule App.Accounts do\n"
@@ -48,7 +48,7 @@ def _calls(tmp_path: Path, files: dict[str, str]) -> dict[tuple[str, str], str]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
         paths.append(path)
-    result = extract(paths, cache_root=tmp_path / "graphify-out")
+    result = extract(paths, cache_root=tmp_path / "nestiy-out")
     return _qualified(result["nodes"], result["edges"])
 
 
@@ -244,9 +244,9 @@ def test_import_and_local_calls_unchanged(tmp_path: Path):
 
 
 def test_qualified_call_survives_incremental_rebuild(tmp_path: Path):
-    """On `graphify update` the unchanged callee file arrives only as
+    """On `nestiy update` the unchanged callee file arrives only as
     resolution-context nodes and edges; the call must still resolve."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = tmp_path / "corpus"
     corpus.mkdir()
@@ -264,7 +264,7 @@ def test_qualified_call_survives_incremental_rebuild(tmp_path: Path):
         ))
 
     caller.write_text(_caller(), encoding="utf-8")
-    graph_path = corpus / "graphify-out" / "graph.json"
+    graph_path = corpus / "nestiy-out" / "graph.json"
 
     def calls() -> dict[tuple[str, str], str]:
         data = json.loads(graph_path.read_text(encoding="utf-8"))

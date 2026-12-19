@@ -3,14 +3,14 @@ variable, not a reference to a same-named function elsewhere (#5658).
 
 The indirect-call guard only knew the caller's own parameters and locals, so
 `source` (bytes bound in `extract_file`) passed on by its nested `walk` bound to
-an unrelated `source()` nested in another module: on graphify itself that one
+an unrelated `source()` nested in another module: on nestiy itself that one
 helper collected 124 fabricated `indirect_call` edges.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _write(path: Path, text: str) -> Path:

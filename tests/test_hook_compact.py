@@ -1,11 +1,11 @@
 """The nudge budget comes back after a Claude Code context compaction.
 
 _nudge_allowed counts nudges per session (and per subagent) and stops at
-GRAPHIFY_HOOK_NUDGE_CAP (#3435). Compaction keeps the session id but drops the
+NESTIY_HOOK_NUDGE_CAP (#3435). Compaction keeps the session id but drops the
 earlier nudges from the model's context, so with the budget spent the rest of a
 long session never heard about the graph again. Claude Code fires SessionStart
-with source "compact" after compaction; graphify installs a SessionStart hook
-with matcher "compact" that runs `graphify hook-guard compact`, which resets the
+with source "compact" after compaction; nestiy installs a SessionStart hook
+with matcher "compact" that runs `nestiy hook-guard compact`, which resets the
 session's counters, its subagents' counters and the strict-mode deny marker.
 
 The guard is driven the way Claude Code drives it: a subprocess with the hook
@@ -21,7 +21,7 @@ import time
 
 import pytest
 
-from graphify import install as install_mod
+from nestiy import install as install_mod
 
 SID = "9f1c2d3e-4b5a-6789-abcd-ef0123456789"
 
@@ -31,7 +31,7 @@ def _project(tmp_path):
     src.mkdir()
     f = src / "mod.py"
     f.write_text("def x():\n    return 1\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     (out / "manifest.json").write_text(json.dumps({"src/mod.py": {"mtime": 1}}), encoding="utf-8")
     time.sleep(0.02)
@@ -41,14 +41,14 @@ def _project(tmp_path):
 
 def _env(tmp_path):
     e = dict(os.environ)
-    for k in ("GRAPHIFY_OUT", "GRAPHIFY_HOOK_STRICT", "GRAPHIFY_HOOK_NUDGE_CAP", "GRAPHIFY_HOOK_STRICT_TTL"):
+    for k in ("NESTIY_OUT", "NESTIY_HOOK_STRICT", "NESTIY_HOOK_NUDGE_CAP", "NESTIY_HOOK_STRICT_TTL"):
         e.pop(k, None)
     e["CLAUDE_PROJECT_DIR"] = str(tmp_path)
     return e
 
 
 def _guard(kind, payload, tmp_path, *, strict=False):
-    args = [sys.executable, "-m", "graphify", "hook-guard", kind] + (["--strict"] if strict else [])
+    args = [sys.executable, "-m", "nestiy", "hook-guard", kind] + (["--strict"] if strict else [])
     data = payload if isinstance(payload, str) else json.dumps(payload)
     r = subprocess.run(args, input=data, capture_output=True, text=True, cwd=tmp_path, env=_env(tmp_path))
     assert r.returncode == 0, r.stderr
@@ -91,7 +91,7 @@ def _kind(out):
 
 
 def _markers(tmp_path):
-    d = tmp_path / "graphify-out" / "cache" / "hook_sessions"
+    d = tmp_path / "nestiy-out" / "cache" / "hook_sessions"
     return sorted(p.name for p in d.iterdir()) if d.is_dir() else []
 
 
@@ -110,7 +110,7 @@ def test_compact_restores_the_nudge_budget_for_session_and_subagent(tmp_path):
     out = _session_start("compact", tmp_path)
     hso = json.loads(out)["hookSpecificOutput"]
     assert hso["hookEventName"] == "SessionStart"
-    assert "graphify query" in hso["additionalContext"]
+    assert "nestiy query" in hso["additionalContext"]
     assert set(hso) == {"hookEventName", "additionalContext"}
 
     assert _kind(_read(f, tmp_path)) == "nudge", "budget back after compaction"
@@ -181,7 +181,7 @@ def test_compact_fails_open_on_bad_input(stdin, tmp_path):
 def test_compact_fails_open_when_the_reset_raises(tmp_path, monkeypatch):
     # Root ignores file permissions, so force the error in-process.
     import io
-    import graphify.cli as cli
+    import nestiy.cli as cli
     f = _project(tmp_path)
     _read(f, tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -205,14 +205,14 @@ def test_compact_fails_open_when_the_reset_raises(tmp_path, monkeypatch):
     assert _kind(run()) == "nudge", "control: without the error the reminder prints"
 
 
-def test_compact_respects_graphify_out(tmp_path):
+def test_compact_respects_nestiy_out(tmp_path):
     f = _project(tmp_path)
-    (tmp_path / "graphify-out").rename(tmp_path / "alt-out")
+    (tmp_path / "nestiy-out").rename(tmp_path / "alt-out")
     env = _env(tmp_path)
-    env["GRAPHIFY_OUT"] = "alt-out"
+    env["NESTIY_OUT"] = "alt-out"
 
     def run(kind, payload):
-        return subprocess.run([sys.executable, "-m", "graphify", "hook-guard", kind], input=json.dumps(payload),
+        return subprocess.run([sys.executable, "-m", "nestiy", "hook-guard", kind], input=json.dumps(payload),
                               capture_output=True, text=True, cwd=tmp_path, env=env).stdout
 
     read = {"session_id": SID, "tool_name": "Read", "tool_input": {"file_path": str(f)}}
@@ -232,7 +232,7 @@ def _settings(project):
 
 
 def _ours(groups):
-    return [g for g in groups if any(install_mod._is_graphify_hook_entry(e) for e in g.get("hooks", []))]
+    return [g for g in groups if any(install_mod._is_nestiy_hook_entry(e) for e in g.get("hooks", []))]
 
 
 def test_install_adds_one_compact_session_start_hook(tmp_path):
@@ -250,7 +250,7 @@ def test_install_adds_one_compact_session_start_hook(tmp_path):
 def test_project_install_uses_the_bare_command(tmp_path):
     install_mod._install_claude_hook(tmp_path, project=True)
     (group,) = _ours(_settings(tmp_path)["hooks"]["SessionStart"])
-    assert group["hooks"][0]["command"] == "graphify hook-guard compact"
+    assert group["hooks"][0]["command"] == "nestiy hook-guard compact"
 
 
 def test_install_and_uninstall_keep_the_users_session_start_hooks(tmp_path):

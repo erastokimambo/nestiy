@@ -29,23 +29,23 @@ _COMMANDS = {
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path, command: str) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     edges = {
         (edge["source"], edge["target"], edge["relation"])
         for edge in graph.get("links", graph.get("edges", []))
     }
     nodes = {node["id"] for node in graph["nodes"]}
     if command == "extract":
-        # A repeated `graphify extract` keeps a sourceless stub nothing references
+        # A repeated `nestiy extract` keeps a sourceless stub nothing references
         # any more (#5726), here the old copy of a deleted or re-salted stub. That
         # is not what these tests are about, so such orphans are left out.
         linked = {end for source, target, _ in edges for end in (source, target)}

@@ -2,8 +2,8 @@
 
 build_from_json drops every edge it cannot attach to two declared nodes and
 mints a typed stub for an import of an external module. The raw --no-cluster
-write paths skip build_from_json: `graphify update --no-cluster` only minted the
-stubs, and `graphify extract --no-cluster` did neither. Their graph.json kept
+write paths skip build_from_json: `nestiy update --no-cluster` only minted the
+stubs, and `nestiy extract --no-cluster` did neither. Their graph.json kept
 edges to undeclared nodes, and a link to a missing markdown document kept a
 target id built from the absolute checkout path.
 
@@ -35,7 +35,7 @@ def _write_corpus(root: Path) -> Path:
 
 
 def _graph(root: Path) -> tuple[set[str], list[dict]]:
-    data = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    data = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     return {n["id"] for n in data["nodes"]}, data.get("links", data.get("edges", []))
 
 
@@ -48,7 +48,7 @@ def _undeclared(ids: set[str], links: list[dict]) -> list[tuple[str, str, str]]:
 
 
 def test_finalize_raw_graph_endpoints_matches_build_from_json():
-    from graphify.build import finalize_raw_graph_endpoints
+    from nestiy.build import finalize_raw_graph_endpoints
 
     stub = {"label": "", "file_type": "concept", "type": "external", "external": True, "source_file": ""}
     data = {
@@ -73,7 +73,7 @@ def test_finalize_raw_graph_endpoints_matches_build_from_json():
 
 def test_finalize_raw_graph_endpoints_drops_edge_still_missing_relation(capsys):
     """#4809: raw graph writes must enforce the same relation invariant as the builder."""
-    from graphify.build import finalize_raw_graph_endpoints
+    from nestiy.build import finalize_raw_graph_endpoints
 
     data = {
         "nodes": [{"id": "n1"}, {"id": "n2"}, {"id": "n3"}],
@@ -98,7 +98,7 @@ def test_finalize_raw_graph_endpoints_resolves_an_old_stem_alias():
     ``kit_event_toolevent``), so normalization alone cannot bridge the two ids
     and the raw path used to leave the edge on a minted external stub (#4670).
     """
-    from graphify.build import finalize_raw_graph_endpoints
+    from nestiy.build import finalize_raw_graph_endpoints
 
     data = {
         "nodes": [
@@ -129,7 +129,7 @@ def test_finalize_raw_graph_endpoints_keeps_an_ambiguous_alias_unresolved():
     Committing an ambiguous alias would bind the import to whichever same-stem
     file was seen first — a silent cross-file merge.
     """
-    from graphify.build import finalize_raw_graph_endpoints
+    from nestiy.build import finalize_raw_graph_endpoints
 
     data = {
         "nodes": [
@@ -165,7 +165,7 @@ def test_finalize_raw_graph_endpoints_rejects_a_cross_language_alias():
     the old-stem "punchtype" alias onto an unrelated Java file of the same
     name just because the Java file is the alias's only claimant.
     """
-    from graphify.build import finalize_raw_graph_endpoints
+    from nestiy.build import finalize_raw_graph_endpoints
 
     data = {
         "nodes": [
@@ -216,7 +216,7 @@ def test_extract_no_cluster_resolves_a_framework_import_like_the_clustered_path(
     for out, extra in ((raw, ["--no-cluster"]), (clustered, [])):
         r = subprocess.run(
             [
-                PYTHON, "-m", "graphify", "extract", str(root), "--code-only",
+                PYTHON, "-m", "nestiy", "extract", str(root), "--code-only",
                 "--out", str(out), *extra,
             ],
             capture_output=True, text=True,
@@ -242,7 +242,7 @@ def test_extract_no_cluster_resolves_a_framework_import_like_the_clustered_path(
 
 
 def test_update_no_cluster_writes_no_undeclared_endpoint(tmp_path: Path):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     raw = _write_corpus(tmp_path / "alice_home" / "raw")
     clustered = _write_corpus(tmp_path / "alice_home" / "clustered")
@@ -266,7 +266,7 @@ def test_update_no_cluster_writes_no_undeclared_endpoint(tmp_path: Path):
 def test_extract_no_cluster_writes_no_undeclared_endpoint(tmp_path: Path):
     root = _write_corpus(tmp_path / "proj")
     r = subprocess.run(
-        [PYTHON, "-m", "graphify", "extract", ".", "--code-only", "--no-cluster"],
+        [PYTHON, "-m", "nestiy", "extract", ".", "--code-only", "--no-cluster"],
         cwd=root, capture_output=True, text=True,
     )
     assert r.returncode == 0, r.stderr
@@ -285,7 +285,7 @@ def test_extract_no_cluster_drops_stub_of_a_removed_import(tmp_path: Path):
 
     def extract() -> tuple[set[str], list[dict]]:
         r = subprocess.run(
-            [PYTHON, "-m", "graphify", "extract", ".", "--code-only", "--no-cluster"],
+            [PYTHON, "-m", "nestiy", "extract", ".", "--code-only", "--no-cluster"],
             cwd=root, capture_output=True, text=True,
         )
         assert r.returncode == 0, r.stderr

@@ -5,14 +5,14 @@ but the type declaration's own id is the bare `Box`: `type Box[T any] struct
 {...}` captures `[T any]` as a separate `type_parameter_list`, never part of
 the name. Without stripping the instantiation before the receiver's text
 turns into an id, `Box`'s own node and the method's owner node were two
-different, disconnected ids — `graphify explain Box` (or anything else
+different, disconnected ids — `nestiy explain Box` (or anything else
 walking `method` edges from the type) found no methods at all, even though
 `go_type_table`-based call resolution could still reach them through the
 receiver's own-function `self_type` binding.
 """
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _method_owner(r, method_label: str) -> str | None:

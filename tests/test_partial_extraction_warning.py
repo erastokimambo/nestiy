@@ -18,7 +18,7 @@ import re
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 # Any hardcoded issue citation, not just 2551 — re-introducing a different
 # number for a message that covers every grammar is the same mistake.
@@ -71,7 +71,7 @@ def test_syntax_warning_survives_cross_drive_paths_without_changing_the_graph(
     tmp_path, capsys, monkeypatch,
 ):
     """The real recovery parse must return its graph even if display relpath fails."""
-    import graphify.extract as ex
+    import nestiy.extract as ex
 
     source = _partial_parse_fixture(tmp_path)
     original = extract([source], root=tmp_path)
@@ -108,7 +108,7 @@ def test_a_clean_file_is_silent(tmp_path, capsys):
 
 
 def test_the_citation_is_gone_from_the_source_not_just_one_path():
-    import graphify.extract as ex
+    import nestiy.extract as ex
     text = open(ex.__file__, encoding="utf-8").read()
     assert "may be partially extracted: {_shown}{_more} (#2551)" not in text
     assert "no symbols extracted" in text
@@ -136,7 +136,7 @@ def test_symbolless_warning_names_the_file(tmp_path, capsys):
 
 
 def test_symbolless_warning_survives_a_cross_drive_path(tmp_path, capsys, monkeypatch):
-    import graphify.extract as ex
+    import nestiy.extract as ex
 
     source = _data_only_fixture(tmp_path)
     original_relpath = ex.os.path.relpath

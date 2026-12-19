@@ -10,7 +10,7 @@ self forward-ref is already left unresolved.
 """
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _sourceless(r):

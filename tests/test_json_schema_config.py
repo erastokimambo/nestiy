@@ -27,7 +27,7 @@ anyway, because a fix here must not be able to change them.
 """
 from pathlib import Path
 
-from graphify.extractors.json_config import extract_json
+from nestiy.extractors.json_config import extract_json
 
 # A JSON Schema as a contract file actually looks like: `$id` + `$defs`.
 SCHEMA_WITH_DEFS = '''\

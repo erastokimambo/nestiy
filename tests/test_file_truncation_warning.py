@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import llm
+from nestiy import llm
 
 
 @pytest.fixture(autouse=True)
@@ -21,7 +21,7 @@ def test_read_files_exceeding_char_cap_warns(tmp_path: Path, capsys):
     assert len(result) > 0
 
     captured = capsys.readouterr()
-    assert f"[graphify] WARNING: file {doc.name} exceeds {llm._FILE_CHAR_CAP} characters and was truncated" in captured.err
+    assert f"[nestiy] WARNING: file {doc.name} exceeds {llm._FILE_CHAR_CAP} characters and was truncated" in captured.err
 
 
 def test_read_files_under_char_cap_does_not_warn(tmp_path: Path, capsys):

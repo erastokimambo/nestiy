@@ -1,4 +1,4 @@
-"""`graphify query` prints the same answer whatever the string-hash seed.
+"""`nestiy query` prints the same answer whatever the string-hash seed.
 
 `_bfs` walked each level as a ``set`` of node ids, so the EDGE lines came out
 in string-hash order, which CPython randomizes per process. The same query on
@@ -44,7 +44,7 @@ def _query(graph: Path, seed: str, *extra: str) -> str:
     env = {**os.environ, "PYTHONHASHSEED": seed, "PYTHONPATH": str(REPO_ROOT)}
     env.pop("PYTEST_CURRENT_TEST", None)
     proc = subprocess.run(
-        [sys.executable, "-m", "graphify", "query", "widget", "--graph", str(graph),
+        [sys.executable, "-m", "nestiy", "query", "widget", "--graph", str(graph),
          "--budget", "20000", *extra],
         capture_output=True, text=True, env=env, cwd=graph.parent, timeout=120,
     )

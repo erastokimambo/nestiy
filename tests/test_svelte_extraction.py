@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import _make_id, extract_svelte
+from nestiy.extract import _make_id, extract_svelte
 
 
 def _write(path: Path, body: str) -> Path:

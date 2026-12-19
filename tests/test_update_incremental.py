@@ -1,6 +1,6 @@
 """The incremental path of ``_rebuild_code`` (#4740).
 
-``graphify update`` used to re-extract the whole corpus on every run. These tests
+``nestiy update`` used to re-extract the whole corpus on every run. These tests
 cover the change set it derives from the manifest instead, and the ways that
 derivation has to decline and fall back to the full path.
 
@@ -21,8 +21,8 @@ from pathlib import Path
 
 import pytest
 
-import graphify.extract as extract_mod
-from graphify.watch import _rebuild_code
+import nestiy.extract as extract_mod
+from nestiy.watch import _rebuild_code
 
 MANIFEST = "manifest.json"
 
@@ -38,7 +38,7 @@ _LLM_ENV_KEYS = (
 def _cli(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
     return subprocess.run(
-        [sys.executable, "-m", "graphify"] + args,
+        [sys.executable, "-m", "nestiy"] + args,
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -61,7 +61,7 @@ def _corpus(root: Path) -> Path:
 def built(tmp_path: Path) -> Path:
     root = _corpus(tmp_path / "corpus")
     assert _rebuild_code(root, acquire_lock=False) is True
-    assert (root / "graphify-out" / MANIFEST).exists()
+    assert (root / "nestiy-out" / MANIFEST).exists()
     return root
 
 
@@ -79,7 +79,7 @@ def _spy_extract(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 
 
 def _outputs(root: Path) -> dict[str, tuple[bytes, int]]:
-    out = root / "graphify-out"
+    out = root / "nestiy-out"
     return {
         p.name: (p.read_bytes(), p.stat().st_mtime_ns)
         for p in sorted(out.iterdir())
@@ -99,7 +99,7 @@ def _sources(graph: Path) -> set[str]:
 def test_unchanged_copied_checkout_re_extracts_nothing(
     built: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # The reporter's workflow: the checkout is copied, graphify-out and all. The
+    # The reporter's workflow: the checkout is copied, nestiy-out and all. The
     # manifest travels with it with relative keys, so the copy is a usable
     # baseline and nothing needs re-extracting.
     copy = tmp_path / "copy"
@@ -132,7 +132,7 @@ def test_only_changed_files_are_re_extracted(
 
 
 def test_incremental_repeated_calls_keep_current_sites_without_false_misses(built: Path) -> None:
-    from graphify.terse import TerseGraph, _edge_sites, cmd_callers
+    from nestiy.terse import TerseGraph, _edge_sites, cmd_callers
 
     caller = built / "src" / "uses.py"
     for source, expected_lines in (
@@ -141,7 +141,7 @@ def test_incremental_repeated_calls_keep_current_sites_without_false_misses(buil
     ):
         caller.write_text(source)
         assert _rebuild_code(built, incremental=True, acquire_lock=False) is True
-        raw = json.loads((built / "graphify-out" / "graph.json").read_text())
+        raw = json.loads((built / "nestiy-out" / "graph.json").read_text())
         labels = {n["id"]: n.get("label") for n in raw["nodes"]}
         calls = [
             edge for edge in raw["links"]
@@ -176,7 +176,7 @@ def test_mtime_bump_with_identical_content_is_not_re_extracted(
 def test_added_file_is_re_extracted_and_deleted_file_drops_its_nodes(
     built: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    graph = built / "graphify-out" / "graph.json"
+    graph = built / "nestiy-out" / "graph.json"
     assert "c.py" in _sources(graph)
 
     (built / "src" / "c.py").unlink()
@@ -241,7 +241,7 @@ def test_missing_manifest_keeps_the_full_path(
 ) -> None:
     # No baseline means "unknown", and unknown must mean "do the work" — an
     # empty change set here would skip the rebuild entirely.
-    (built / "graphify-out" / MANIFEST).unlink()
+    (built / "nestiy-out" / MANIFEST).unlink()
 
     calls = _spy_extract(monkeypatch)
     assert _rebuild_code(built, incremental=True, acquire_lock=False) is True
@@ -251,7 +251,7 @@ def test_missing_manifest_keeps_the_full_path(
 def test_unreadable_manifest_keeps_the_full_path(
     built: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (built / "graphify-out" / MANIFEST).write_text("{not json", encoding="utf-8")
+    (built / "nestiy-out" / MANIFEST).write_text("{not json", encoding="utf-8")
 
     calls = _spy_extract(monkeypatch)
     assert _rebuild_code(built, incremental=True, acquire_lock=False) is True
@@ -264,7 +264,7 @@ def test_manifest_anchored_elsewhere_keeps_the_full_path(
     # Rows whose paths do not name this corpus (a manifest copied from another
     # tree, or a stale absolute-keyed one) cannot classify anything here. Every
     # file then has "no row you can verify", which counts as changed.
-    manifest = built / "graphify-out" / MANIFEST
+    manifest = built / "nestiy-out" / MANIFEST
     payload = json.loads(manifest.read_text(encoding="utf-8"))
     other = tmp_path / "elsewhere"
     manifest.write_text(
@@ -305,7 +305,7 @@ def test_incremental_second_run_matches_a_full_rebuild(
 def test_incremental_survives_the_lock_path(
     built: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # `graphify update` takes the per-repo lock (blocking), so the change set has
+    # `nestiy update` takes the per-repo lock (blocking), so the change set has
     # to survive the queued-request drain. The drain reads changed_paths=None as
     # "the caller wants the full corpus", which is what an incremental request
     # also looks like — and that reading quietly turned every locked incremental
@@ -330,11 +330,11 @@ def test_incremental_does_not_queue_a_full_rebuild(
     calls = _spy_extract(monkeypatch)
     assert _rebuild_code(built, incremental=True) is True
     assert calls == [["a.py"]]
-    assert not (built / "graphify-out" / ".pending_full").exists()
+    assert not (built / "nestiy-out" / ".pending_full").exists()
 
 
 def _graph_shape(root: Path):
-    payload = json.loads((root / "graphify-out" / "graph.json").read_text())
+    payload = json.loads((root / "nestiy-out" / "graph.json").read_text())
     nodes = sorted(
         (n.get("id"), n.get("label"), n.get("source_file")) for n in payload["nodes"]
     )
@@ -347,7 +347,7 @@ def _graph_shape(root: Path):
 
 def _cross_file_calls(root: Path) -> set[str]:
     """``src:label -> dst:label`` for every calls edge that spans two files."""
-    payload = json.loads((root / "graphify-out" / "graph.json").read_text())
+    payload = json.loads((root / "nestiy-out" / "graph.json").read_text())
     labels = {
         n["id"]: (Path(n.get("source_file") or "?").name, n.get("label"))
         for n in payload["nodes"]
@@ -387,7 +387,7 @@ def test_cross_file_call_edge_survives_an_incremental_update(
 def test_cross_file_call_edge_survives_a_copied_checkout(
     built: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Same as above on a copied checkout, where graphify-out/.graphify_root still
+    # Same as above on a copied checkout, where nestiy-out/.nestiy_root still
     # names the original tree. Stored source paths then resolve against the old
     # root, which used to make the whole resolve context look corpus-absent.
     copy = tmp_path / "copy"

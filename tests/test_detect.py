@@ -4,8 +4,8 @@ import subprocess
 import unicodedata
 import pytest
 from pathlib import Path
-from graphify.detect import classify_file, count_words, detect, detect_incremental, save_manifest, FileType, _looks_like_paper, _is_ignored, _load_graphifyignore, _is_sensitive
-from graphify import detect as detect_mod
+from nestiy.detect import classify_file, count_words, detect, detect_incremental, save_manifest, FileType, _looks_like_paper, _is_ignored, _load_nestiyignore, _is_sensitive
+from nestiy import detect as detect_mod
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -56,7 +56,7 @@ def test_detect_verilog_headers(tmp_path, suffix):
 def test_detect_incremental_requeues_changed_verilog_header(tmp_path):
     header = tmp_path / "defs.vh"
     header.write_text("`define WIDTH 8\n", encoding="utf-8")
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
 
     full = detect(tmp_path)
     save_manifest(full["files"], manifest_path, root=tmp_path, kind="ast")
@@ -90,7 +90,7 @@ def test_save_manifest_reuses_the_detect_read(tmp_path, monkeypatch):
 
     monkeypatch.setattr(detect_mod, "_md5_file", _boom)
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     save_manifest(full["files"], str(manifest_path), root=tmp_path, kind="ast")
 
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -108,7 +108,7 @@ def test_save_manifest_reuses_prior_hash_for_unchanged_rows(tmp_path, monkeypatc
     old = mod.stat().st_mtime_ns - 10_000_000_000
     os.utime(mod, ns=(old, old))
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     files = {"code": [str(mod)]}
     save_manifest(files, str(manifest_path), root=tmp_path, kind="ast")
     first = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -129,7 +129,7 @@ def test_save_manifest_rehashes_a_row_whose_mtime_moved(tmp_path, monkeypatch):
     mod.write_text("x = 1\n", encoding="utf-8")
     old = mod.stat().st_mtime_ns - 10_000_000_000
     os.utime(mod, ns=(old, old))
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     files = {"code": [str(mod)]}
     save_manifest(files, str(manifest_path), root=tmp_path, kind="ast")
 
@@ -194,13 +194,13 @@ def test_detect_warns_small_corpus():
     assert result["warning"] is not None
 
 def test_detect_skips_noise_dot_dirs():
-    """Noise dot dirs (.next, .nuxt, .graphify cache, …) are skipped (#873).
+    """Noise dot dirs (.next, .nuxt, .nestiy cache, …) are skipped (#873).
     Non-noise dot dirs (.github, .claude, …) are now allowed through."""
     result = detect(FIXTURES)
     for files in result["files"].values():
         for f in files:
-            # graphify's own cache is always skipped
-            assert "/.graphify/" not in f
+            # nestiy's own cache is always skipped
+            assert "/.nestiy/" not in f
             # well-known framework caches are always skipped
             for noise in ("/.next/", "/.nuxt/", "/.turbo/", "/.angular/"):
                 assert noise not in f
@@ -245,15 +245,15 @@ def test_classify_md_doc_without_signals(tmp_path):
 
 def test_classify_attention_paper():
     """The real attention paper file should be classified as PAPER."""
-    paper_path = Path("/home/safi/graphify_eval/papers/attention_is_all_you_need.md")
+    paper_path = Path("/home/safi/nestiy_eval/papers/attention_is_all_you_need.md")
     if paper_path.exists():
         result = classify_file(paper_path)
         assert result == FileType.PAPER
 
 
-def test_graphifyignore_excludes_file(tmp_path):
-    """Files matching .graphifyignore patterns are excluded from detect()."""
-    (tmp_path / ".graphifyignore").write_text("vendor/\n*.generated.py\n")
+def test_nestiyignore_excludes_file(tmp_path):
+    """Files matching .nestiyignore patterns are excluded from detect()."""
+    (tmp_path / ".nestiyignore").write_text("vendor/\n*.generated.py\n")
     vendor = tmp_path / "vendor"
     vendor.mkdir()
     (vendor / "lib.py").write_text("x = 1")
@@ -265,10 +265,10 @@ def test_graphifyignore_excludes_file(tmp_path):
     assert any("main.py" in f for f in file_list)
     assert not any("vendor" in f for f in file_list)
     assert not any("generated" in f for f in file_list)
-    assert result["graphifyignore_patterns"] == 2
+    assert result["nestiyignore_patterns"] == 2
 
 
-def test_graphifyignore_matches_nfd_path_with_nfc_pattern(tmp_path):
+def test_nestiyignore_matches_nfd_path_with_nfc_pattern(tmp_path):
     """An accented pattern excludes its directory even when the FS stores NFD.
 
     macOS returns filenames in NFD ("c" + U+0327) while editors write ignore
@@ -280,7 +280,7 @@ def test_graphifyignore_matches_nfd_path_with_nfc_pattern(tmp_path):
     nfd_name = unicodedata.normalize("NFD", nfc_name)
     assert nfc_name != nfd_name  # guard: the two forms really do differ
 
-    (tmp_path / ".graphifyignore").write_text(f"{nfc_name}/\n", encoding="utf-8")
+    (tmp_path / ".nestiyignore").write_text(f"{nfc_name}/\n", encoding="utf-8")
     secret_dir = tmp_path / nfd_name
     secret_dir.mkdir()
     (secret_dir / "contrato.py").write_text("x = 1")
@@ -292,12 +292,12 @@ def test_graphifyignore_matches_nfd_path_with_nfc_pattern(tmp_path):
     assert not any("contrato.py" in f for f in file_list)
 
 
-def test_graphifyignore_matches_nfc_path_with_nfd_pattern(tmp_path):
+def test_nestiyignore_matches_nfc_path_with_nfd_pattern(tmp_path):
     """The reverse direction also holds: NFD pattern, NFC path on disk."""
     nfc_name = unicodedata.normalize("NFC", "Or\u00e7amento")
     nfd_name = unicodedata.normalize("NFD", nfc_name)
 
-    (tmp_path / ".graphifyignore").write_text(f"{nfd_name}/\n", encoding="utf-8")
+    (tmp_path / ".nestiyignore").write_text(f"{nfd_name}/\n", encoding="utf-8")
     d = tmp_path / nfc_name
     d.mkdir()
     (d / "contrato.py").write_text("x = 1")
@@ -309,9 +309,9 @@ def test_graphifyignore_matches_nfc_path_with_nfd_pattern(tmp_path):
     assert not any("contrato.py" in f for f in file_list)
 
 
-def test_graphifyignore_ascii_patterns_unaffected(tmp_path):
+def test_nestiyignore_ascii_patterns_unaffected(tmp_path):
     """Normalization is a no-op for ASCII patterns — no regression."""
-    (tmp_path / ".graphifyignore").write_text("vendor/\n")
+    (tmp_path / ".nestiyignore").write_text("vendor/\n")
     v = tmp_path / "vendor"
     v.mkdir()
     (v / "lib.py").write_text("x = 1")
@@ -323,16 +323,16 @@ def test_graphifyignore_ascii_patterns_unaffected(tmp_path):
     assert not any("vendor" in f for f in file_list)
 
 
-def test_graphifyignore_missing_is_fine(tmp_path):
-    """No .graphifyignore is not an error."""
+def test_nestiyignore_missing_is_fine(tmp_path):
+    """No .nestiyignore is not an error."""
     (tmp_path / "main.py").write_text("x = 1")
     result = detect(tmp_path)
-    assert result["graphifyignore_patterns"] == 0
+    assert result["nestiyignore_patterns"] == 0
 
 
-def test_graphifyignore_comments_ignored(tmp_path):
-    """Comment lines in .graphifyignore are not treated as patterns."""
-    (tmp_path / ".graphifyignore").write_text("# this is a comment\n\nmain.py\n")
+def test_nestiyignore_comments_ignored(tmp_path):
+    """Comment lines in .nestiyignore are not treated as patterns."""
+    (tmp_path / ".nestiyignore").write_text("# this is a comment\n\nmain.py\n")
     (tmp_path / "main.py").write_text("x = 1")
     (tmp_path / "other.py").write_text("x = 2")
     result = detect(tmp_path)
@@ -340,11 +340,11 @@ def test_graphifyignore_comments_ignored(tmp_path):
     assert any("other.py" in f for f in result["files"]["code"])
 
 
-def test_graphifyignore_utf8_bom_first_pattern_honored(tmp_path):
-    """A UTF-8 BOM at the start of .graphifyignore must not corrupt the first
+def test_nestiyignore_utf8_bom_first_pattern_honored(tmp_path):
+    """A UTF-8 BOM at the start of .nestiyignore must not corrupt the first
     pattern (#2163): git strips a single leading BOM, so `*.log` on line 1
     must still exclude app.log."""
-    (tmp_path / ".graphifyignore").write_bytes(b"\xef\xbb\xbf*.log\nbuild/\n")
+    (tmp_path / ".nestiyignore").write_bytes(b"\xef\xbb\xbf*.log\nbuild/\n")
     build = tmp_path / "build"
     build.mkdir()
     (build / "lib.py").write_text("x = 1")
@@ -356,7 +356,7 @@ def test_graphifyignore_utf8_bom_first_pattern_honored(tmp_path):
     assert not any("app.log" in f for f in all_files), "BOM'd first pattern was dropped"
     assert not any("build" in f for f in all_files)
     assert any("main.py" in f for f in all_files)
-    assert result["graphifyignore_patterns"] == 2
+    assert result["nestiyignore_patterns"] == 2
 
 
 def test_gitignore_utf8_bom_matches_git(tmp_path):
@@ -371,28 +371,28 @@ def test_gitignore_utf8_bom_matches_git(tmp_path):
     assert any("main.py" in f for f in all_files)
 
 
-def test_graphifyignore_bom_only_file(tmp_path):
-    """A .graphifyignore containing only a BOM yields zero patterns, not one
+def test_nestiyignore_bom_only_file(tmp_path):
+    """A .nestiyignore containing only a BOM yields zero patterns, not one
     bogus U+FEFF pattern (#2163)."""
-    (tmp_path / ".graphifyignore").write_bytes(b"\xef\xbb\xbf")
+    (tmp_path / ".nestiyignore").write_bytes(b"\xef\xbb\xbf")
     (tmp_path / "main.py").write_text("x = 1")
 
     result = detect(tmp_path)
-    assert result["graphifyignore_patterns"] == 0
+    assert result["nestiyignore_patterns"] == 0
     assert any("main.py" in f for f in result["files"]["code"])
 
 
-def test_graphifyignore_bom_then_comment(tmp_path):
+def test_nestiyignore_bom_then_comment(tmp_path):
     """A BOM followed by a comment must still parse as a comment, not become
     a `\\ufeff# comment` pattern (#2163)."""
-    (tmp_path / ".graphifyignore").write_bytes(b"\xef\xbb\xbf# comment\nmain.py\n")
+    (tmp_path / ".nestiyignore").write_bytes(b"\xef\xbb\xbf# comment\nmain.py\n")
     (tmp_path / "main.py").write_text("x = 1")
     (tmp_path / "other.py").write_text("x = 2")
 
     result = detect(tmp_path)
     assert not any("main.py" in f for f in result["files"]["code"])
     assert any("other.py" in f for f in result["files"]["code"])
-    assert result["graphifyignore_patterns"] == 1, "BOM'd comment became a pattern"
+    assert result["nestiyignore_patterns"] == 1, "BOM'd comment became a pattern"
 
 
 def test_nested_gitignore_utf8_bom(tmp_path):
@@ -412,7 +412,7 @@ def test_nested_gitignore_utf8_bom(tmp_path):
 
 def test_git_info_exclude_utf8_bom(tmp_path):
     """A BOM at the start of $GIT_DIR/info/exclude must not corrupt the first
-    pattern either (#2163) — second read site in _load_graphifyignore."""
+    pattern either (#2163) — second read site in _load_nestiyignore."""
     (tmp_path / ".git" / "info").mkdir(parents=True)
     (tmp_path / ".git" / "info" / "exclude").write_bytes(b"\xef\xbb\xbfsecrets/\n")
     secrets = tmp_path / "secrets"
@@ -450,9 +450,9 @@ def test_detect_follows_symlinked_file(requires_symlinks, tmp_path):
     assert any("link.py" in f for f in code)
 
 
-def test_graphifyignore_hermetic_without_vcs(tmp_path):
-    """Without a VCS root, parent .graphifyignore does NOT apply (hermetic)."""
-    (tmp_path / ".graphifyignore").write_text("vendor/\n")
+def test_nestiyignore_hermetic_without_vcs(tmp_path):
+    """Without a VCS root, parent .nestiyignore does NOT apply (hermetic)."""
+    (tmp_path / ".nestiyignore").write_text("vendor/\n")
     sub = tmp_path / "packages" / "mylib"
     sub.mkdir(parents=True)
     (sub / "main.py").write_text("x = 1")
@@ -463,15 +463,15 @@ def test_graphifyignore_hermetic_without_vcs(tmp_path):
     result = detect(sub)
     code_files = result["files"]["code"]
     assert any("main.py" in f for f in code_files)
-    # parent .graphifyignore must NOT leak into a non-VCS scan
+    # parent .nestiyignore must NOT leak into a non-VCS scan
     assert any("vendor" in f for f in code_files)
-    assert result["graphifyignore_patterns"] == 0
+    assert result["nestiyignore_patterns"] == 0
 
 
-def test_graphifyignore_discovered_from_parent_in_vcs(tmp_path):
-    """Inside a VCS repo, parent .graphifyignore applies to subdirectory scans."""
+def test_nestiyignore_discovered_from_parent_in_vcs(tmp_path):
+    """Inside a VCS repo, parent .nestiyignore applies to subdirectory scans."""
     _make_git_dir(tmp_path)
-    (tmp_path / ".graphifyignore").write_text("vendor/\n")
+    (tmp_path / ".nestiyignore").write_text("vendor/\n")
     sub = tmp_path / "packages" / "mylib"
     sub.mkdir(parents=True)
     (sub / "main.py").write_text("x = 1")
@@ -483,12 +483,12 @@ def test_graphifyignore_discovered_from_parent_in_vcs(tmp_path):
     code_files = result["files"]["code"]
     assert any("main.py" in f for f in code_files)
     assert not any("vendor" in f for f in code_files)
-    assert result["graphifyignore_patterns"] >= 1
+    assert result["nestiyignore_patterns"] >= 1
 
 
-def test_graphifyignore_stops_at_git_boundary(tmp_path):
+def test_nestiyignore_stops_at_git_boundary(tmp_path):
     """Upward search stops at the git repo root (.git directory)."""
-    (tmp_path / ".graphifyignore").write_text("main.py\n")
+    (tmp_path / ".nestiyignore").write_text("main.py\n")
     repo = tmp_path / "repo"
     repo.mkdir()
     _make_git_dir(repo)
@@ -499,15 +499,15 @@ def test_graphifyignore_stops_at_git_boundary(tmp_path):
     result = detect(sub)
     code_files = result["files"]["code"]
     assert any("main.py" in f for f in code_files)
-    assert result["graphifyignore_patterns"] == 0
+    assert result["nestiyignore_patterns"] == 0
 
 
-def test_graphifyignore_at_git_root_is_included(tmp_path):
-    """A .graphifyignore at the git repo root is included when scanning a subdir."""
+def test_nestiyignore_at_git_root_is_included(tmp_path):
+    """A .nestiyignore at the git repo root is included when scanning a subdir."""
     repo = tmp_path / "repo"
     repo.mkdir()
     _make_git_dir(repo)
-    (repo / ".graphifyignore").write_text("vendor/\n")
+    (repo / ".nestiyignore").write_text("vendor/\n")
     sub = repo / "packages" / "mylib"
     sub.mkdir(parents=True)
     (sub / "main.py").write_text("x = 1")
@@ -519,7 +519,7 @@ def test_graphifyignore_at_git_root_is_included(tmp_path):
     code_files = result["files"]["code"]
     assert any("main.py" in f for f in code_files)
     assert not any("vendor" in f for f in code_files)
-    assert result["graphifyignore_patterns"] == 1
+    assert result["nestiyignore_patterns"] == 1
 
 
 def test_gitignore_nested_below_root_excludes_file(tmp_path):
@@ -543,7 +543,7 @@ def test_gitignore_nested_below_root_excludes_file(tmp_path):
     assert any("keep.py" in f for f in code_files)
     assert not any("root.log" in f for f in code_files)
     assert not any("secret.txt" in f for f in code_files)
-    assert result["graphifyignore_patterns"] == 2
+    assert result["nestiyignore_patterns"] == 2
 
 
 def test_gitignore_keeps_tracked_file_but_drops_untracked_sibling(tmp_path):
@@ -569,7 +569,7 @@ def test_gitignore_keeps_tracked_file_but_drops_untracked_sibling(tmp_path):
     assert str(tracked) not in result["ignored"]
 
 
-def test_graphifyignore_still_excludes_git_tracked_file(tmp_path):
+def test_nestiyignore_still_excludes_git_tracked_file(tmp_path):
     """A graph-specific exclusion remains authoritative for tracked paths."""
     _git(tmp_path, "init", "-q")
     storage = tmp_path / "storage"
@@ -577,7 +577,7 @@ def test_graphifyignore_still_excludes_git_tracked_file(tmp_path):
     tracked = storage / "fileWatcher.js"
     tracked.write_text("export function watch(){ return 1; }", encoding="utf-8")
     _git(tmp_path, "add", "storage/fileWatcher.js")
-    (tmp_path / ".graphifyignore").write_text("storage/\n", encoding="utf-8")
+    (tmp_path / ".nestiyignore").write_text("storage/\n", encoding="utf-8")
 
     result = detect(tmp_path)
 
@@ -900,9 +900,9 @@ def test_detect_incremental_propagates_follow_symlinks(requires_symlinks, tmp_pa
     (real_dir / "note.md").write_text("# real note\n\nsome content")
     (tmp_path / "linked_corpus").symlink_to(real_dir)
 
-    # Store manifest inside graphify-out/ so it is pruned by _SKIP_DIRS
+    # Store manifest inside nestiy-out/ so it is pruned by _SKIP_DIRS
     # and doesn't get re-detected as a code file now that .json is indexed.
-    manifest_dir = tmp_path / "graphify-out"
+    manifest_dir = tmp_path / "nestiy-out"
     manifest_dir.mkdir()
     manifest_path = str(manifest_dir / "manifest.json")
 
@@ -934,7 +934,7 @@ def test_detect_incremental_survives_dict_valued_mtime(tmp_path, monkeypatch):
     src = tmp_path / "mod.py"
     src.write_text("def f():\n    return 1\n", encoding="utf-8")
 
-    manifest_dir = tmp_path / "graphify-out"
+    manifest_dir = tmp_path / "nestiy-out"
     manifest_dir.mkdir()
     manifest_path = str(manifest_dir / "manifest.json")
 
@@ -976,7 +976,7 @@ def test_detect_incremental_legacy_float_reextracts_on_backwards_mtime(tmp_path,
     src.write_text("def old_content():\n    return 1\n", encoding="utf-8")
     current_mtime = os.stat(src).st_mtime
 
-    manifest_dir = tmp_path / "graphify-out"
+    manifest_dir = tmp_path / "nestiy-out"
     manifest_dir.mkdir()
     manifest_path = str(manifest_dir / "manifest.json")
 
@@ -1005,7 +1005,7 @@ def test_detect_incremental_legacy_float_skips_when_mtime_matches(tmp_path, monk
     src = tmp_path / "mod.py"
     src.write_text("def stable():\n    return 1\n", encoding="utf-8")
 
-    manifest_dir = tmp_path / "graphify-out"
+    manifest_dir = tmp_path / "nestiy-out"
     manifest_dir.mkdir()
     manifest_path = str(manifest_dir / "manifest.json")
 
@@ -1021,7 +1021,7 @@ def test_detect_incremental_legacy_float_skips_when_mtime_matches(tmp_path, monk
 
 def test_classify_video_extensions():
     """Video and audio file extensions should classify as VIDEO."""
-    from graphify.detect import FileType
+    from nestiy.detect import FileType
     assert classify_file(Path("lecture.mp4")) == FileType.VIDEO
     assert classify_file(Path("podcast.mp3")) == FileType.VIDEO
     assert classify_file(Path("talk.mov")) == FileType.VIDEO
@@ -1055,7 +1055,7 @@ def test_detect_converts_google_workspace_shortcuts_when_enabled(tmp_path, monke
         out.write_text("# Notes\n\nA converted Google Doc.", encoding="utf-8")
         return out
 
-    monkeypatch.setattr("graphify.detect.convert_google_workspace_file", fake_convert)
+    monkeypatch.setattr("nestiy.detect.convert_google_workspace_file", fake_convert)
 
     result = detect(tmp_path, google_workspace=True)
 
@@ -1065,14 +1065,14 @@ def test_detect_converts_google_workspace_shortcuts_when_enabled(tmp_path, monke
 
 
 def test_detect_office_sidecar_survives_a_gitignored_output_dir(tmp_path, monkeypatch):
-    """#3504: the documented .gitignore advice puts graphify-out/ (and so
-    graphify-out/converted/, where Office sidecars land) inside a gitignored
+    """#3504: the documented .gitignore advice puts nestiy-out/ (and so
+    nestiy-out/converted/, where Office sidecars land) inside a gitignored
     tree. The ignore check exists to keep USER files out of the scan, not to
     filter output this same pass just produced from an already-admitted
     source file -- so a sidecar landing under converted/ must survive it,
     or every .docx/.xlsx silently vanishes from the corpus the moment a repo
     follows that advice."""
-    (tmp_path / ".gitignore").write_text("graphify-out/\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text("nestiy-out/\n", encoding="utf-8")
     src = tmp_path / "report.docx"
     src.write_text("placeholder", encoding="utf-8")
 
@@ -1082,7 +1082,7 @@ def test_detect_office_sidecar_survives_a_gitignored_output_dir(tmp_path, monkey
         out.write_text("# Report\n\nConverted content.", encoding="utf-8")
         return out
 
-    monkeypatch.setattr("graphify.detect.convert_office_file", fake_convert)
+    monkeypatch.setattr("nestiy.detect.convert_office_file", fake_convert)
 
     result = detect(tmp_path)
 
@@ -1096,7 +1096,7 @@ def test_detect_office_sidecar_survives_a_gitignored_output_dir(tmp_path, monkey
 def test_detect_google_workspace_sidecar_survives_a_gitignored_output_dir(tmp_path, monkeypatch):
     """Same trap as the Office sidecar case (#3504), for the Google Workspace
     conversion branch, which writes into the same converted/ directory."""
-    (tmp_path / ".gitignore").write_text("graphify-out/\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text("nestiy-out/\n", encoding="utf-8")
     shortcut = tmp_path / "notes.gdoc"
     shortcut.write_text('{"doc_id":"doc-1"}', encoding="utf-8")
 
@@ -1106,7 +1106,7 @@ def test_detect_google_workspace_sidecar_survives_a_gitignored_output_dir(tmp_pa
         out.write_text("# Notes\n\nA converted Google Doc.", encoding="utf-8")
         return out
 
-    monkeypatch.setattr("graphify.detect.convert_google_workspace_file", fake_convert)
+    monkeypatch.setattr("nestiy.detect.convert_google_workspace_file", fake_convert)
 
     result = detect(tmp_path, google_workspace=True)
 
@@ -1194,7 +1194,7 @@ def test_collect_files_keeps_coverage_code_namespace(tmp_path):
     """#2339 as reported: collect_files returned [] for a real coverage package,
     both when it is the walk target and when it is reached through the repo root.
     A genuine report dir alongside it must still be skipped."""
-    from graphify.extract import collect_files
+    from nestiy.extract import collect_files
 
     pkg = tmp_path / "auditor_toolkit" / "assurance" / "coverage"
     pkg.mkdir(parents=True)
@@ -1333,7 +1333,7 @@ def test_detect_skips_nox_virtualenv(tmp_path):
 def test_detect_honors_git_info_exclude(tmp_path):
     """.git/info/exclude (where `git worktree add` records nested worktree paths,
     and where local-only excludes live) must be honored, not just .gitignore /
-    .graphifyignore — otherwise nested worktree copies get fully indexed (#1810)."""
+    .nestiyignore — otherwise nested worktree copies get fully indexed (#1810)."""
     (tmp_path / ".git" / "info").mkdir(parents=True)
     (tmp_path / ".git" / "info" / "exclude").write_text("worktrees/\n")
     wt = tmp_path / "worktrees" / "foo"
@@ -1349,26 +1349,26 @@ def test_detect_honors_git_info_exclude(tmp_path):
 def test_git_info_exclude_ranks_below_gitignore_negation(tmp_path):
     """info/exclude is loaded at lowest priority, so a later .gitignore `!` negation
     of the same (non-directory) pattern still wins under last-match-wins (#1810)."""
-    from graphify.detect import _load_graphifyignore, _is_ignored
+    from nestiy.detect import _load_nestiyignore, _is_ignored
     (tmp_path / ".git" / "info").mkdir(parents=True)
     (tmp_path / ".git" / "info" / "exclude").write_text("secret*.txt\n")
     (tmp_path / ".gitignore").write_text("!secret-ok.txt\n")
     (tmp_path / "secret-bad.txt").write_text("x")
     (tmp_path / "secret-ok.txt").write_text("x")
-    patterns = _load_graphifyignore(tmp_path)
+    patterns = _load_nestiyignore(tmp_path)
     assert _is_ignored(tmp_path / "secret-bad.txt", tmp_path, patterns)
     assert not _is_ignored(tmp_path / "secret-ok.txt", tmp_path, patterns)
 
 
-def test_detect_skips_graphify_own_cache(tmp_path):
-    """.graphify/ (extraction cache) must never be re-indexed as source (#873)."""
-    cache = tmp_path / ".graphify" / "cache"
+def test_detect_skips_nestiy_own_cache(tmp_path):
+    """.nestiy/ (extraction cache) must never be re-indexed as source (#873)."""
+    cache = tmp_path / ".nestiy" / "cache"
     cache.mkdir(parents=True)
     (cache / "abc123.json").write_text('{"nodes": [], "edges": []}')
     (tmp_path / "app.py").write_text("def go(): pass")
     result = detect(tmp_path)
     all_files = [f for files in result["files"].values() for f in files]
-    assert not any(".graphify" in f for f in all_files)
+    assert not any(".nestiy" in f for f in all_files)
     assert any("app.py" in f for f in all_files)
 
 
@@ -1380,7 +1380,7 @@ def test_anchored_root_wildcard_negation_reincludes_subtree(tmp_path):
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("x\n")
-    (tmp_path / ".graphifyignore").write_text("/*\n!/src/\n")
+    (tmp_path / ".nestiyignore").write_text("/*\n!/src/\n")
 
     result = detect(tmp_path)
 
@@ -1397,7 +1397,7 @@ def test_anchored_negation_cannot_skip_excluded_parent(tmp_path):
     victim = tmp_path / "src" / "app" / "main.py"
     victim.parent.mkdir(parents=True)
     victim.write_text("x\n")
-    (tmp_path / ".graphifyignore").write_text("/*\n!/src/app/\n")
+    (tmp_path / ".nestiyignore").write_text("/*\n!/src/app/\n")
 
     assert detect(tmp_path)["total_files"] == 0
 
@@ -1410,7 +1410,7 @@ def test_path_pattern_single_star_does_not_cross_segment(tmp_path):
     direct.write_text("x\n")
     nested.write_text("x\n")
     for pattern in ("/src/*.py", "src/*.py"):
-        (tmp_path / ".graphifyignore").write_text(f"{pattern}\n")
+        (tmp_path / ".nestiyignore").write_text(f"{pattern}\n")
         result = detect(tmp_path)
         files = as_posix_list(
             path for paths in result["files"].values() for path in paths
@@ -1430,7 +1430,7 @@ def test_directory_only_negation_does_not_reinclude_file(tmp_path):
     """A trailing slash restricts a pattern to directories, as in gitignore."""
     readme = tmp_path / "README.md"
     readme.write_text("# docs\n")
-    (tmp_path / ".graphifyignore").write_text("/*\n!/README.md/\n")
+    (tmp_path / ".nestiyignore").write_text("/*\n!/README.md/\n")
 
     assert detect(tmp_path)["total_files"] == 0
 
@@ -1442,19 +1442,19 @@ def test_anchored_double_star_crosses_path_segments(tmp_path):
     nested.parent.mkdir(parents=True)
     direct.write_text("x\n")
     nested.write_text("x\n")
-    (tmp_path / ".graphifyignore").write_text("/src/**/generated.py\n")
+    (tmp_path / ".nestiyignore").write_text("/src/**/generated.py\n")
 
     assert detect(tmp_path)["total_files"] == 0
 
 def test_negation_cannot_rescue_file_under_excluded_dir(tmp_path):
     """A ! re-include cannot un-ignore a file whose parent dir is excluded (#882)."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     android = tmp_path / "android" / "app" / "src"
     android.mkdir(parents=True)
     victim = android / "Main.kt"
     victim.write_text("fun main() {}")
-    (tmp_path / ".graphifyignore").write_text("android/\n!src/\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("android/\n!src/\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert _is_ignored(victim, tmp_path, patterns), (
         "android/app/src/Main.kt must remain ignored even with !src/ because "
         "the parent android/ is excluded"
@@ -1463,13 +1463,13 @@ def test_negation_cannot_rescue_file_under_excluded_dir(tmp_path):
 
 def test_negation_works_when_no_ancestor_excluded(tmp_path):
     """A ! re-include must still un-ignore a file when no ancestor is excluded (#882)."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     src = tmp_path / "src"
     src.mkdir()
     keep = src / "keep.py"
     keep.write_text("x = 1")
-    (tmp_path / ".graphifyignore").write_text("*.py\n!src/keep.py\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("*.py\n!src/keep.py\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert not _is_ignored(keep, tmp_path, patterns), (
         "src/keep.py should be un-ignored by !src/keep.py since src/ itself is not excluded"
     )
@@ -1477,13 +1477,13 @@ def test_negation_works_when_no_ancestor_excluded(tmp_path):
 
 def test_negation_ancestor_itself_reincluded(tmp_path):
     """If the ancestor dir itself is re-included, its children should not be blocked (#882)."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     vendor = tmp_path / "vendor" / "lib"
     vendor.mkdir(parents=True)
     f = vendor / "utils.py"
     f.write_text("x = 1")
-    (tmp_path / ".graphifyignore").write_text("vendor/\n!vendor/\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("vendor/\n!vendor/\n")
+    patterns = _load_nestiyignore(tmp_path)
     # vendor/ is excluded then re-included; ancestor eval returns False so file is evaluated on its own
     assert not _is_ignored(f, tmp_path, patterns)
 
@@ -1504,8 +1504,8 @@ def _touch(root, *rels):
 
 
 def _ignored_among(root, ignore_text, rels):
-    (root / ".graphifyignore").write_text(ignore_text)
-    patterns = _load_graphifyignore(root)
+    (root / ".nestiyignore").write_text(ignore_text)
+    patterns = _load_nestiyignore(root)
     return {rel for rel in rels if _is_ignored(root / rel, root, patterns)}
 
 
@@ -1622,10 +1622,10 @@ def test_unanchored_pattern_in_nested_gitignore_matches_a_name(tmp_path):
 
 def test_unanchored_pattern_reaches_every_consumer_of_the_engine(tmp_path):
     """detect(), the extractor's collect_files and ignored_predicate (watch, markdown links) agree."""
-    from graphify.extract import collect_files
+    from nestiy.extract import collect_files
 
     _touch(tmp_path, "app.py", ".github/scripts/release.py", ".cache/junk.py", "test_helpers/util.py", "test_one.py")
-    (tmp_path / ".graphifyignore").write_text(".*\n!.github/\ntest_*.py\n")
+    (tmp_path / ".nestiyignore").write_text(".*\n!.github/\ntest_*.py\n")
     expected = {"app.py", ".github/scripts/release.py", "test_helpers/util.py"}
 
     assert _detected(tmp_path) == expected
@@ -1647,8 +1647,8 @@ def test_unanchored_pattern_verdicts_do_not_depend_on_cache_order(tmp_path):
         "test_one.py": True,
     }
     _touch(tmp_path, ".github/scripts/release.py", ".cache/junk.py", "test_helpers/util.py", "test_one.py")
-    (tmp_path / ".graphifyignore").write_text(".*\n!.github/\ntest_*.py\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text(".*\n!.github/\ntest_*.py\n")
+    patterns = _load_nestiyignore(tmp_path)
 
     rels = list(expected)
     uncached = {rel: _is_ignored(tmp_path / rel, tmp_path, patterns) for rel in rels}
@@ -1670,9 +1670,9 @@ def test_negation_does_not_disable_directory_pruning(tmp_path, monkeypatch):
     be descended, while the negation must still re-include its target.
     """
     import os
-    import graphify.detect as det
+    import nestiy.detect as det
 
-    (tmp_path / ".graphifyignore").write_text("myignored/\n*.md\n!docs/**\n")
+    (tmp_path / ".nestiyignore").write_text("myignored/\n*.md\n!docs/**\n")
     deep = tmp_path / "myignored" / "deep" / "deeper"
     deep.mkdir(parents=True)
     (deep / "junk.py").write_text("x = 1")
@@ -1708,13 +1708,13 @@ def test_negation_does_not_disable_directory_pruning(tmp_path, monkeypatch):
 
 def test_anchored_dir_not_matched_at_depth(tmp_path):
     """/inbox/ must not match src/inbox/ — only inbox/ at the anchor root."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     src_inbox = tmp_path / "src" / "inbox"
     src_inbox.mkdir(parents=True)
     f = src_inbox / "main.rs"
     f.write_text("fn main() {}")
-    (tmp_path / ".graphifyignore").write_text("/inbox/\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("/inbox/\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert not _is_ignored(f, tmp_path, patterns), (
         "src/inbox/main.rs must NOT be ignored by /inbox/ — the pattern is anchored to root"
     )
@@ -1725,13 +1725,13 @@ def test_anchored_dir_not_matched_at_depth(tmp_path):
 
 def test_anchored_dir_matches_at_root(tmp_path):
     """/inbox/ must still match inbox/ at the anchor root (positive case)."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     inbox = tmp_path / "inbox"
     inbox.mkdir()
     f = inbox / "data.json"
     f.write_text("{}")
-    (tmp_path / ".graphifyignore").write_text("/inbox/\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("/inbox/\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert _is_ignored(f, tmp_path, patterns), (
         "inbox/data.json must be ignored by /inbox/"
     )
@@ -1742,11 +1742,11 @@ def test_anchored_dir_matches_at_root(tmp_path):
 
 def test_anchored_file_not_matched_at_depth(tmp_path):
     """/build must not match src/build."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     src_build = tmp_path / "src" / "build"
     src_build.mkdir(parents=True)
-    (tmp_path / ".graphifyignore").write_text("/build\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("/build\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert not _is_ignored(src_build, tmp_path, patterns), (
         "src/build must NOT be ignored by /build"
     )
@@ -1754,13 +1754,13 @@ def test_anchored_file_not_matched_at_depth(tmp_path):
 
 def test_unanchored_dir_still_matches_at_depth(tmp_path):
     """inbox/ (no leading /) must still match src/inbox/ anywhere in the tree."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     src_inbox = tmp_path / "src" / "inbox"
     src_inbox.mkdir(parents=True)
     f = src_inbox / "main.rs"
     f.write_text("fn main() {}")
-    (tmp_path / ".graphifyignore").write_text("inbox/\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("inbox/\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert _is_ignored(f, tmp_path, patterns), (
         "src/inbox/main.rs must be ignored by unanchored inbox/"
     )
@@ -1768,15 +1768,15 @@ def test_unanchored_dir_still_matches_at_depth(tmp_path):
 
 def test_anchored_multi_segment_pattern(tmp_path):
     """/src/inbox/ must match src/inbox/ but not x/src/inbox/."""
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
     (tmp_path / "src" / "inbox").mkdir(parents=True)
     (tmp_path / "x" / "src" / "inbox").mkdir(parents=True)
     target_ok = tmp_path / "src" / "inbox" / "a.py"
     target_ok.write_text("x=1")
     target_bad = tmp_path / "x" / "src" / "inbox" / "b.py"
     target_bad.write_text("x=1")
-    (tmp_path / ".graphifyignore").write_text("/src/inbox/\n")
-    patterns = _load_graphifyignore(tmp_path)
+    (tmp_path / ".nestiyignore").write_text("/src/inbox/\n")
+    patterns = _load_nestiyignore(tmp_path)
     assert _is_ignored(target_ok, tmp_path, patterns), (
         "src/inbox/a.py must be ignored by /src/inbox/"
     )
@@ -1790,7 +1790,7 @@ def test_detect_does_not_ignore_scan_root_itself_via_parent_gitignore(tmp_path):
     (the scan root itself), files inside the scan root must not be ignored (#2468)."""
     (tmp_path / ".git").mkdir()
 
-    corpus_dir = tmp_path / "graphify-corpus"
+    corpus_dir = tmp_path / "nestiy-corpus"
     corpus_dir.mkdir()
 
     (corpus_dir / "keep.py").write_text("x = 1\n", encoding="utf-8")
@@ -1799,7 +1799,7 @@ def test_detect_does_not_ignore_scan_root_itself_via_parent_gitignore(tmp_path):
     docs_dir.mkdir()
     (docs_dir / "intro.md").write_text("# Introduction\n", encoding="utf-8")
 
-    (tmp_path / ".gitignore").write_text("graphify-corpus/\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text("nestiy-corpus/\n", encoding="utf-8")
 
     result = detect(corpus_dir)
 
@@ -1816,7 +1816,7 @@ def test_detect_preserves_unrelated_parent_ignores_inside_scan_root(tmp_path):
     inside the scan root, even while the scan root itself is not ignored (#2468)."""
     (tmp_path / ".git").mkdir()
 
-    corpus_dir = tmp_path / "graphify-corpus"
+    corpus_dir = tmp_path / "nestiy-corpus"
     corpus_dir.mkdir()
 
     (corpus_dir / "keep.py").write_text("x = 1\n", encoding="utf-8")
@@ -1830,7 +1830,7 @@ def test_detect_preserves_unrelated_parent_ignores_inside_scan_root(tmp_path):
     (node_modules_dir / "lib.js").write_text("console.log(1);\n", encoding="utf-8")
 
     # Parent .gitignore ignoring the scan root itself AND node_modules/
-    (tmp_path / ".gitignore").write_text("graphify-corpus/\nnode_modules/\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text("nestiy-corpus/\nnode_modules/\n", encoding="utf-8")
 
     result = detect(corpus_dir)
 
@@ -1852,7 +1852,7 @@ def test_is_ignored_cache_matches_uncached_results(tmp_path):
     asserts that evaluating every path with a cache yields identical results
     to evaluating without one (#1235).
     """
-    from graphify.detect import _is_ignored, _load_graphifyignore
+    from nestiy.detect import _is_ignored, _load_nestiyignore
 
     # Normal pattern: ignore everything under build/.
     # Negation pattern: re-include logs/keep.log even though *.log is ignored.
@@ -1872,10 +1872,10 @@ def test_is_ignored_cache_matches_uncached_results(tmp_path):
     for p in paths:
         if p.suffix:
             p.write_text("x")
-    (tmp_path / ".graphifyignore").write_text(
+    (tmp_path / ".nestiyignore").write_text(
         "build/\n*.log\n!logs/keep.log\n"
     )
-    patterns = _load_graphifyignore(tmp_path)
+    patterns = _load_nestiyignore(tmp_path)
 
     cache: dict = {}
     for p in paths:
@@ -1897,7 +1897,7 @@ def test_is_ignored_cache_evaluates_each_dir_once():
     cache: every directory (ancestor) should be evaluated exactly once across
     a multi-file subtree rather than once per descendant file.
     """
-    from graphify.detect import _is_ignored
+    from nestiy.detect import _is_ignored
 
     root = Path("/repo")
     patterns = [(root, "*.tmp")]  # non-empty so _eval runs
@@ -1939,7 +1939,7 @@ def test_is_ignored_cache_evaluates_each_dir_once():
 
 
 # Regression tests for the per-file pathlib ignore-evaluation defect: a scan of
-# a 76k-file vault with a 29k-file directory listed in .graphifyignore pinned a
+# a 76k-file vault with a 29k-file directory listed in .nestiyignore pinned a
 # CPU for 50+ minutes inside _eval's per-pattern Path.relative_to calls. The
 # walk must pay ONE evaluation per ignored directory (pruning), and each
 # evaluated entry must pay string matching, not per-pattern Path construction.
@@ -1949,13 +1949,13 @@ def test_ignored_dir_pruned_walk_never_lists_contents(tmp_path, monkeypatch):
 
     The walk must never descend into it (its files are never listed), while
     non-ignored siblings are still detected. Mirrors the real defect shape:
-    a regenerated notes/ dir listed in .graphifyignore.
+    a regenerated notes/ dir listed in .nestiyignore.
     """
-    import graphify.detect as det
+    import nestiy.detect as det
 
-    (tmp_path / ".graphifyignore").write_text("graphify-notes/\n")
+    (tmp_path / ".nestiyignore").write_text("nestiy-notes/\n")
     for d in range(5):
-        sub = tmp_path / "graphify-notes" / f"note-dir-{d}"
+        sub = tmp_path / "nestiy-notes" / f"note-dir-{d}"
         sub.mkdir(parents=True)
         for f in range(4):
             (sub / f"note-{f}.md").write_text("# note")
@@ -1974,16 +1974,16 @@ def test_ignored_dir_pruned_walk_never_lists_contents(tmp_path, monkeypatch):
     monkeypatch.setattr(det.os, "walk", tracking_walk)
     result = det.detect(tmp_path)
 
-    assert not any("graphify-notes" in Path(v).parts for v in visited), (
+    assert not any("nestiy-notes" in Path(v).parts for v in visited), (
         "walk descended into the ignored dir — directory pruning regressed"
     )
     all_files = as_posix_list(p for cat in result["files"].values() for p in cat)
-    assert not any("graphify-notes" in p for p in all_files)
+    assert not any("nestiy-notes" in p for p in all_files)
     assert any(p.endswith("src/app.py") for p in all_files)
     assert any(p.endswith("notes.md") for p in all_files)
     # The pruned dir is reported once, as a directory entry.
     ignored = as_posix_list(result["ignored"])
-    assert sum("graphify-notes" in p for p in ignored) == 1
+    assert sum("nestiy-notes" in p for p in ignored) == 1
 
 
 def test_scan_ignore_cost_is_per_directory_not_per_file(tmp_path, monkeypatch):
@@ -1993,12 +1993,12 @@ def test_scan_ignore_cost_is_per_directory_not_per_file(tmp_path, monkeypatch):
     ignored subtree must cost exactly one directory-level check — never one
     per contained file (the 29k-file defect shape).
     """
-    import graphify.detect as det
+    import nestiy.detect as det
 
     n_ignored_dirs, n_ignored_files_per_dir = 100, 20  # 2,000 ignored files
-    (tmp_path / ".graphifyignore").write_text("graphify-notes/\n")
+    (tmp_path / ".nestiyignore").write_text("nestiy-notes/\n")
     for d in range(n_ignored_dirs):
-        sub = tmp_path / "graphify-notes" / f"note-dir-{d:03d}"
+        sub = tmp_path / "nestiy-notes" / f"note-dir-{d:03d}"
         sub.mkdir(parents=True)
         for f in range(n_ignored_files_per_dir):
             (sub / f"note-{f:02d}.md").write_text("# note")
@@ -2015,7 +2015,7 @@ def test_scan_ignore_cost_is_per_directory_not_per_file(tmp_path, monkeypatch):
 
     def counting_scan(path, *args, **kwargs):
         scan_calls["total"] += 1
-        if "graphify-notes" in path.parts:
+        if "nestiy-notes" in path.parts:
             scan_calls["under_ignored"] += 1
         return real_scan(path, *args, **kwargs)
 
@@ -2057,7 +2057,7 @@ def test_is_ignored_no_per_pattern_path_construction(monkeypatch):
     """
     import pathlib
 
-    from graphify.detect import _is_ignored
+    from nestiy.detect import _is_ignored
 
     root = Path("/repo")
     patterns = [(root, f"*.zzz{i}") for i in range(200)]
@@ -2100,10 +2100,10 @@ def test_string_matcher_preserves_pattern_forms(tmp_path):
     (tmp_path / "docs" / "deep" / "guide.md").write_text("x")
     (tmp_path / "x" / "cache" / "y").mkdir(parents=True)
     (tmp_path / "x" / "cache" / "y" / "f.py").write_text("x=1")
-    (tmp_path / ".graphifyignore").write_text(
+    (tmp_path / ".nestiyignore").write_text(
         "build/\n*.log\n!keep.log\n/anchored.md\ndocs/**\ncache\n"
     )
-    patterns = _load_graphifyignore(tmp_path)
+    patterns = _load_nestiyignore(tmp_path)
 
     # dir-only pattern: matches the dir and everything under it...
     assert _is_ignored(tmp_path / "build", tmp_path, patterns)
@@ -2281,7 +2281,7 @@ def test_save_manifest_skips_semantic_hash_for_files_without_cache(tmp_path):
     """Files in failed chunks have no semantic cache entry; save_manifest must
     leave their semantic_hash empty so detect_incremental re-queues them (#933)."""
     import json
-    from graphify.cache import save_cached
+    from nestiy.cache import save_cached
 
     doc1 = tmp_path / "docs" / "a.md"
     doc2 = tmp_path / "docs" / "b.md"
@@ -2322,7 +2322,7 @@ def test_save_manifest_clear_semantic_erases_stale_hash_for_omitted_file(tmp_pat
     doc = tmp_path / "docs" / "doc.md"
     doc.parent.mkdir()
     doc.write_text("# Doc\n\ncontent")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
 
     # Run 1: doc.md is dispatched and stamped.
     corpus = {str(doc)}
@@ -2350,14 +2350,14 @@ def test_save_manifest_clear_semantic_erases_stale_hash_for_omitted_file(tmp_pat
 
 def test_save_manifest_clear_ast_blanks_both_hashes_for_failed_extra(tmp_path):
     """#2543: AST failure (missing optional extra) must blank both hashes so
-    the next extract re-queues the file without deleting graphify-out/."""
+    the next extract re-queues the file without deleting nestiy-out/."""
     import json
 
     sql = tmp_path / "schema.sql"
     sql.write_text("CREATE TABLE users (id INT);\n")
     py = tmp_path / "main.py"
     py.write_text("def main():\n    return 1\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     corpus = {str(sql), str(py)}
 
     # Run 1: both files stamped as if a prior full extract succeeded.
@@ -2405,10 +2405,10 @@ def test_save_manifest_without_filter_unchanged_for_code(tmp_path):
     manifest = json.loads(Path(manifest_path).read_text())
     assert str(py) in manifest
     assert manifest[str(py)]["ast_hash"] != ""
-# Regression tests for #945 - .gitignore fallback when no .graphifyignore exists
+# Regression tests for #945 - .gitignore fallback when no .nestiyignore exists
 
-def test_gitignore_fallback_when_no_graphifyignore(tmp_path):
-    """When no .graphifyignore exists, .gitignore patterns are honored (#945)."""
+def test_gitignore_fallback_when_no_nestiyignore(tmp_path):
+    """When no .nestiyignore exists, .gitignore patterns are honored (#945)."""
     (tmp_path / ".git").mkdir()
     (tmp_path / ".gitignore").write_text("vendor/\n*.generated.py\n")
     vendor = tmp_path / "vendor"
@@ -2424,14 +2424,14 @@ def test_gitignore_fallback_when_no_graphifyignore(tmp_path):
     assert not any("generated" in f for f in code)
 
 
-def test_graphifyignore_and_gitignore_are_merged(tmp_path):
+def test_nestiyignore_and_gitignore_are_merged(tmp_path):
     """When both exist, their patterns are MERGED — a file excluded only by
-    .gitignore stays excluded even though .graphifyignore says nothing about it
-    (#1363). Previously the presence of a .graphifyignore silently disabled the
+    .gitignore stays excluded even though .nestiyignore says nothing about it
+    (#1363). Previously the presence of a .nestiyignore silently disabled the
     dir's .gitignore, leaking gitignore-only secrets into the graph."""
     (tmp_path / ".git").mkdir()
     (tmp_path / ".gitignore").write_text("main.py\n")        # gitignore-only exclusion
-    (tmp_path / ".graphifyignore").write_text("other.py\n")  # says nothing about main.py
+    (tmp_path / ".nestiyignore").write_text("other.py\n")  # says nothing about main.py
     (tmp_path / "main.py").write_text("x = 1")
     (tmp_path / "other.py").write_text("x = 2")
     (tmp_path / "keep.py").write_text("x = 3")
@@ -2439,22 +2439,22 @@ def test_graphifyignore_and_gitignore_are_merged(tmp_path):
     result = detect(tmp_path)
     code = result["files"]["code"]
     assert not any("main.py" in f for f in code)   # gitignore STILL applied (merged)
-    assert not any("other.py" in f for f in code)  # graphifyignore applied
+    assert not any("other.py" in f for f in code)  # nestiyignore applied
     assert any("keep.py" in f for f in code)       # neither excludes it
 
 
-def test_graphifyignore_negation_overrides_gitignore(tmp_path):
-    """.graphifyignore is evaluated after .gitignore, so a `!` negation in it can
+def test_nestiyignore_negation_overrides_gitignore(tmp_path):
+    """.nestiyignore is evaluated after .gitignore, so a `!` negation in it can
     re-include a file the .gitignore excluded (last-match-wins, #1363)."""
     (tmp_path / ".git").mkdir()
     (tmp_path / ".gitignore").write_text("*.py\n")           # exclude all .py
-    (tmp_path / ".graphifyignore").write_text("!keep.py\n")  # but rescue keep.py
+    (tmp_path / ".nestiyignore").write_text("!keep.py\n")  # but rescue keep.py
     (tmp_path / "main.py").write_text("x = 1")
     (tmp_path / "keep.py").write_text("x = 2")
 
     result = detect(tmp_path)
     code = result["files"]["code"]
-    assert any("keep.py" in f for f in code)      # rescued by graphifyignore negation
+    assert any("keep.py" in f for f in code)      # rescued by nestiyignore negation
     assert not any("main.py" in f for f in code)  # still excluded
 
 
@@ -2486,17 +2486,17 @@ def test_detect_skips_nested_worktrees_dir(tmp_path):
     assert not any("worktrees" in f for f in code)
 
 
-# Regression tests for #4057 - graphify's own installed skill folder is not project content
+# Regression tests for #4057 - nestiy's own installed skill folder is not project content
 
 def _all_detected(result) -> list[str]:
     return as_posix_list(f for files in result["files"].values() for f in files)
 
 
-def test_detect_skips_installed_graphify_skill(tmp_path):
-    """The skill `graphify install --project --platform claude` writes (SKILL.md
+def test_detect_skips_installed_nestiy_skill(tmp_path):
+    """The skill `nestiy install --project --platform claude` writes (SKILL.md
     plus references/) is never indexed; the user's code and their own skills
     in the same .claude/skills/ dir still are (#4057)."""
-    from graphify.install import _copy_skill_file
+    from nestiy.install import _copy_skill_file
 
     (tmp_path / "auth.py").write_text("def login():\n    return 1\n")
     skill = _copy_skill_file("claude", project=True, project_dir=tmp_path)
@@ -2508,48 +2508,48 @@ def test_detect_skips_installed_graphify_skill(tmp_path):
     found = _all_detected(detect(tmp_path))
     assert any(f.endswith("/auth.py") for f in found)
     assert any(f.endswith("/.claude/skills/deploy/SKILL.md") for f in found)
-    assert not any("/skills/graphify/" in f for f in found), found
+    assert not any("/skills/nestiy/" in f for f in found), found
 
     ignored = detect_mod.ignored_predicate(tmp_path)
     assert ignored(skill)
     assert not ignored(mine)
 
 
-def test_detect_skips_graphify_skill_for_every_project_platform(tmp_path):
+def test_detect_skips_nestiy_skill_for_every_project_platform(tmp_path):
     """Every project-scope skill destination install.py knows about is pruned,
     so a new platform with a new layout fails here instead of silently being
     indexed (#4057)."""
-    from graphify.install import _PLATFORM_CONFIG, _platform_skill_destination
+    from nestiy.install import _PLATFORM_CONFIG, _platform_skill_destination
 
     platforms = [*_PLATFORM_CONFIG, "gemini"]
     for name in platforms:
         dst = _platform_skill_destination(name, project=True, project_dir=tmp_path)
         (dst.parent / "references").mkdir(parents=True, exist_ok=True)
-        dst.write_text("# graphify\n\nInstalled skill.\n")
+        dst.write_text("# nestiy\n\nInstalled skill.\n")
         (dst.parent / "references" / "query.md").write_text("# Query\n\nRef.\n")
     (tmp_path / "app.py").write_text("x = 1\n")
 
     found = _all_detected(detect(tmp_path))
     assert any(f.endswith("/app.py") for f in found)
-    leaked = [f for f in found if "/graphify/" in f]
+    leaked = [f for f in found if "/nestiy/" in f]
     assert leaked == [], leaked
 
 
-def test_detect_keeps_skills_graphify_source_layouts(tmp_path):
-    """Only graphify's installed skill path shape is pruned, not the bare names
-    "skills" or "graphify" (#2479): graphify's own repo layout
-    (graphify/skills/<host>/references/), a top-level skills/graphify/ as
+def test_detect_keeps_skills_nestiy_source_layouts(tmp_path):
+    """Only nestiy's installed skill path shape is pruned, not the bare names
+    "skills" or "nestiy" (#2479): nestiy's own repo layout
+    (nestiy/skills/<host>/references/), a top-level skills/nestiy/ as
     published by a skills repo, and similar names outside a hidden dir stay."""
     keep = [
-        "graphify/skill.md",
-        "graphify/skills/claude/references/query.md",
-        "graphify/skills/codex/references/update.md",
-        "graphify/detect.py",
-        "skills/graphify/SKILL.md",
-        "src/skills/graphify/loader.py",
-        "docs/agent/skills/graphify/notes.md",
-        ".claude/skills/graphify-extras/SKILL.md",
-        ".claude/graphify/notes.md",
+        "nestiy/skill.md",
+        "nestiy/skills/claude/references/query.md",
+        "nestiy/skills/codex/references/update.md",
+        "nestiy/detect.py",
+        "skills/nestiy/SKILL.md",
+        "src/skills/nestiy/loader.py",
+        "docs/agent/skills/nestiy/notes.md",
+        ".claude/skills/nestiy-extras/SKILL.md",
+        ".claude/nestiy/notes.md",
     ]
     for rel in keep:
         f = tmp_path / rel
@@ -2561,10 +2561,10 @@ def test_detect_keeps_skills_graphify_source_layouts(tmp_path):
         assert any(f.endswith("/" + rel) for f in found), rel
 
 
-# Files graphify only adds its own section or entry to. They belong to the
-# user, so they stay in the corpus (how to treat graphify's section in the
+# Files nestiy only adds its own section or entry to. They belong to the
+# user, so they stay in the corpus (how to treat nestiy's section in the
 # instruction files is an open question on #4057).
-_USER_FILES_GRAPHIFY_EDITS = {
+_USER_FILES_NESTIY_EDITS = {
     "AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "GEMINI.md", "CODEBUDDY.md",
     ".github/copilot-instructions.md",
     ".claude/settings.json", ".codebuddy/settings.json", ".codex/hooks.json",
@@ -2572,14 +2572,14 @@ _USER_FILES_GRAPHIFY_EDITS = {
 }
 
 
-@pytest.mark.serial  # runs `graphify install` and scans HOME; unsafe under xdist workers
-def test_detect_skips_every_file_graphify_install_writes(tmp_path, monkeypatch):
+@pytest.mark.serial  # runs `nestiy install` and scans HOME; unsafe under xdist workers
+def test_detect_skips_every_file_nestiy_install_writes(tmp_path, monkeypatch):
     """Run every project install in install.py (plus the CLI installers that
-    write into the project directly) and check that nothing graphify wrote
+    write into the project directly) and check that nothing nestiy wrote
     whole is indexed: skill folders, always-on rules/steering/workflow files
     and hook plugins. A new platform that writes a new file fails here (#4057)."""
-    from graphify import install as inst
-    from graphify.extract import collect_files
+    from nestiy import install as inst
+    from nestiy.extract import collect_files
 
     proj = tmp_path / "proj"  # HOME is sandboxed by conftest
     proj.mkdir()
@@ -2588,7 +2588,7 @@ def test_detect_skips_every_file_graphify_install_writes(tmp_path, monkeypatch):
 
     for name in [*inst._PLATFORM_CONFIG, "gemini", "cursor"]:
         inst._project_install(name, proj)
-    inst._kilo_install(proj)         # .kilo/plugins/graphify.js
+    inst._kilo_install(proj)         # .kilo/plugins/nestiy.js
     inst.codebuddy_install(proj)     # CODEBUDDY.md, .codebuddy/settings.json
     inst.vscode_install(proj)        # .github/copilot-instructions.md
 
@@ -2598,32 +2598,32 @@ def test_detect_skips_every_file_graphify_install_writes(tmp_path, monkeypatch):
         for f in files
     }
     assert "app.py" in found
-    assert found - {"app.py"} <= _USER_FILES_GRAPHIFY_EDITS, sorted(found)
+    assert found - {"app.py"} <= _USER_FILES_NESTIY_EDITS, sorted(found)
 
     ignored = detect_mod.ignored_predicate(proj)
-    for parts in detect_mod._GRAPHIFY_INSTALLED_FILES:
+    for parts in detect_mod._NESTIY_INSTALLED_FILES:
         written = proj.joinpath(*parts)
         assert written.is_file(), f"no installer writes {written} any more"
         assert ignored(written), written
     collected = {p.relative_to(proj).as_posix() for p in collect_files(proj)}
     assert "app.py" in collected
-    assert collected - {"app.py"} <= _USER_FILES_GRAPHIFY_EDITS, sorted(collected)
+    assert collected - {"app.py"} <= _USER_FILES_NESTIY_EDITS, sorted(collected)
 
 
-def test_detect_keeps_files_named_like_graphify_installs(tmp_path):
+def test_detect_keeps_files_named_like_nestiy_installs(tmp_path):
     """The single-file rule matches the holder dir plus the exact path, never a
-    bare graphify.md/graphify.js, and leaves the user's other rules alone."""
+    bare nestiy.md/nestiy.js, and leaves the user's other rules alone."""
     keep = [
-        "docs/graphify.md",
-        "rules/graphify.md",
-        "steering/graphify.md",
-        "src/plugins/graphify.js",
-        "plugins/graphify.js",
-        ".github/rules/graphify.md",
+        "docs/nestiy.md",
+        "rules/nestiy.md",
+        "steering/nestiy.md",
+        "src/plugins/nestiy.js",
+        "plugins/nestiy.js",
+        ".github/rules/nestiy.md",
         ".opencode/plugins/team.js",
         ".kiro/steering/product.md",
         ".agents/rules/style.md",
-        ".windsurf/rules/graphify-notes.md",
+        ".windsurf/rules/nestiy-notes.md",
     ]
     for rel in keep:
         f = tmp_path / rel
@@ -2636,16 +2636,16 @@ def test_detect_keeps_files_named_like_graphify_installs(tmp_path):
         assert any(f.endswith("/" + rel) for f in found), rel
         assert not ignored(tmp_path / rel), rel
 
-    from graphify.extract import collect_files
+    from nestiy.extract import collect_files
     collected = {p.relative_to(tmp_path).as_posix() for p in collect_files(tmp_path)}
-    assert {"src/plugins/graphify.js", "plugins/graphify.js", ".opencode/plugins/team.js"} <= collected
+    assert {"src/plugins/nestiy.js", "plugins/nestiy.js", ".opencode/plugins/team.js"} <= collected
 
 
-def test_is_noise_dir_graphify_skill_needs_parent():
+def test_is_noise_dir_nestiy_skill_needs_parent():
     """Without a parent the path shape cannot be verified, so keep the dir."""
-    assert detect_mod._is_noise_dir("graphify") is False
+    assert detect_mod._is_noise_dir("nestiy") is False
     assert detect_mod._is_noise_dir("skills") is False
-    assert detect_mod._is_noise_dir("graphify", Path("..") / "skills") is False
+    assert detect_mod._is_noise_dir("nestiy", Path("..") / "skills") is False
 
 
 def test_detect_extra_excludes_pattern(tmp_path):
@@ -2669,7 +2669,7 @@ def test_detect_extra_excludes_pattern(tmp_path):
 
 def test_shebang_interpreter_plain(tmp_path):
     """Plain shebang returns the interpreter basename."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "plain"
     script.write_bytes(b"#!/usr/bin/python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2677,7 +2677,7 @@ def test_shebang_interpreter_plain(tmp_path):
 
 def test_shebang_interpreter_env_single_arg(tmp_path):
     """`#!/usr/bin/env python3` returns the interpreter, not 'env'."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_single"
     script.write_bytes(b"#!/usr/bin/env python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2685,7 +2685,7 @@ def test_shebang_interpreter_env_single_arg(tmp_path):
 
 def test_shebang_interpreter_env_dash_s(tmp_path):
     """`#!/usr/bin/env -S python3 -u` (-S split-args form) recovers the interpreter."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_dashs"
     script.write_bytes(b"#!/usr/bin/env -S python3 -u\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2693,7 +2693,7 @@ def test_shebang_interpreter_env_dash_s(tmp_path):
 
 def test_shebang_interpreter_env_with_flags(tmp_path):
     """`#!/usr/bin/env -i bash` skips env flags and resolves to the interpreter."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_flags"
     script.write_bytes(b"#!/usr/bin/env -i bash\necho hi\n")
     assert _shebang_interpreter(script) == "bash"
@@ -2701,7 +2701,7 @@ def test_shebang_interpreter_env_with_flags(tmp_path):
 
 def test_shebang_interpreter_env_with_assignment(tmp_path):
     """`#!/usr/bin/env DEBUG=1 python3` skips var=value assignments."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_assign"
     script.write_bytes(b"#!/usr/bin/env DEBUG=1 python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2711,7 +2711,7 @@ def test_shebang_interpreter_drops_version_suffix(tmp_path):
     """A shebang naming a specific version (`python3.12`, `python2.7`,
     `lua5.4`) resolves to the interpreter it is a version of, so the file is
     classified as code instead of silently dropped from the scan."""
-    from graphify.detect import FileType, _shebang_interpreter, classify_file
+    from nestiy.detect import FileType, _shebang_interpreter, classify_file
     cases = {
         b"#!/usr/bin/env python3.12\n": "python3",
         b"#!/usr/local/bin/python3.11\n": "python3",
@@ -2729,7 +2729,7 @@ def test_shebang_interpreter_drops_version_suffix(tmp_path):
 def test_shebang_interpreter_keeps_unknown_versioned_name(tmp_path):
     """Stripping a version never invents a match: an unknown interpreter
     keeps its name and the file stays unclassified."""
-    from graphify.detect import _shebang_interpreter, classify_file
+    from nestiy.detect import _shebang_interpreter, classify_file
     script = tmp_path / "custom"
     script.write_bytes(b"#!/usr/bin/env mytool2.1\nrun\n")
     assert _shebang_interpreter(script) == "mytool2.1"
@@ -2738,7 +2738,7 @@ def test_shebang_interpreter_keeps_unknown_versioned_name(tmp_path):
 
 def test_shebang_interpreter_no_shebang(tmp_path):
     """File without shebang returns None."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "no_shebang"
     script.write_bytes(b"print('x')\n")
     assert _shebang_interpreter(script) is None
@@ -2746,7 +2746,7 @@ def test_shebang_interpreter_no_shebang(tmp_path):
 
 def test_shebang_interpreter_quoted_path(tmp_path):
     """Quoted interpreter path with spaces parses correctly via shlex."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "quoted"
     # Note: actual `#!` on disk wouldn't permit a quoted path on most kernels,
     # but shlex must not crash and should produce a reasonable answer
@@ -2764,14 +2764,14 @@ def test_shebang_file_type_classifies_via_interpreter(tmp_path):
 
 def test_shebang_interpreter_unreadable_returns_none(tmp_path):
     """Unreadable / nonexistent files return None, never raise."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     missing = tmp_path / "does_not_exist"
     assert _shebang_interpreter(missing) is None
 
 
 def test_shebang_interpreter_env_unset_with_operand(tmp_path):
     """`env -u VAR python3` skips both -u and its required operand."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_unset"
     script.write_bytes(b"#!/usr/bin/env -u PYTHONPATH python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2780,7 +2780,7 @@ def test_shebang_interpreter_env_unset_with_operand(tmp_path):
 
 def test_shebang_interpreter_env_chdir_with_operand(tmp_path):
     """`env -C /tmp python3` skips both -C and its workdir operand."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_chdir"
     script.write_bytes(b"#!/usr/bin/env -C /tmp python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2789,7 +2789,7 @@ def test_shebang_interpreter_env_chdir_with_operand(tmp_path):
 
 def test_shebang_interpreter_env_path_with_operand(tmp_path):
     """`env -P /bin python3` skips both -P and its utilpath operand."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_path"
     script.write_bytes(b"#!/usr/bin/env -P /bin python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2798,7 +2798,7 @@ def test_shebang_interpreter_env_path_with_operand(tmp_path):
 
 def test_shebang_interpreter_env_dash_s_after_flag(tmp_path):
     """`env -i -S "python3 -u"` handles -S after another env flag."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_flag_dash_s"
     script.write_bytes(b'#!/usr/bin/env -i -S "python3 -u"\nprint("x")\n')
     assert _shebang_interpreter(script) == "python3"
@@ -2807,7 +2807,7 @@ def test_shebang_interpreter_env_dash_s_after_flag(tmp_path):
 
 def test_shebang_interpreter_env_clumped_u_operand(tmp_path):
     """Clumped `-uPYTHONPATH` form (no space between flag and operand) is one arg."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_clumped"
     script.write_bytes(b"#!/usr/bin/env -uPYTHONPATH python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2816,7 +2816,7 @@ def test_shebang_interpreter_env_clumped_u_operand(tmp_path):
 
 def test_shebang_interpreter_env_missing_operand_returns_none(tmp_path):
     """`env -u` with no operand → not a valid command, return None."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_missing_op"
     script.write_bytes(b"#!/usr/bin/env -u\n")
     assert _shebang_interpreter(script) is None
@@ -2824,7 +2824,7 @@ def test_shebang_interpreter_env_missing_operand_returns_none(tmp_path):
 
 def test_shebang_interpreter_env_gnu_split_string_equals(tmp_path):
     """GNU `--split-string='python3 -u'` (with `=` operand) → python3."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_split_eq"
     script.write_bytes(b"#!/usr/bin/env --split-string='python3 -u'\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2833,7 +2833,7 @@ def test_shebang_interpreter_env_gnu_split_string_equals(tmp_path):
 
 def test_shebang_interpreter_env_gnu_split_string_separate(tmp_path):
     """GNU `--split-string "python3 -u"` (separate operand) → python3."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_split_sep"
     script.write_bytes(b'#!/usr/bin/env --split-string "python3 -u"\nprint("x")\n')
     assert _shebang_interpreter(script) == "python3"
@@ -2842,7 +2842,7 @@ def test_shebang_interpreter_env_gnu_split_string_separate(tmp_path):
 
 def test_shebang_interpreter_env_gnu_argv0_operand(tmp_path):
     """GNU `-a alias python3` skips both -a and its argv0 operand."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_argv0"
     script.write_bytes(b"#!/usr/bin/env -a alias python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2851,7 +2851,7 @@ def test_shebang_interpreter_env_gnu_argv0_operand(tmp_path):
 
 def test_shebang_interpreter_env_compact_dash_s(tmp_path):
     """Compact `-Spython3 -u` form (no space between -S and packed string)."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_compact_dash_s"
     script.write_bytes(b"#!/usr/bin/env -Spython3 -u\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2860,7 +2860,7 @@ def test_shebang_interpreter_env_compact_dash_s(tmp_path):
 
 def test_shebang_interpreter_env_compact_v_then_s(tmp_path):
     """Compact `-vSpython3` (-v plus compact -S)."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_compact_vs"
     script.write_bytes(b"#!/usr/bin/env -vSpython3 -u\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2869,7 +2869,7 @@ def test_shebang_interpreter_env_compact_v_then_s(tmp_path):
 
 def test_shebang_interpreter_env_long_unset_separate_operand(tmp_path):
     """GNU `--unset PYTHONPATH python3` (separate operand)."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_long_unset"
     script.write_bytes(b"#!/usr/bin/env --unset PYTHONPATH python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2878,7 +2878,7 @@ def test_shebang_interpreter_env_long_unset_separate_operand(tmp_path):
 
 def test_shebang_interpreter_env_long_unset_equals(tmp_path):
     """GNU `--unset=PYTHONPATH python3` (`=` operand form)."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_long_unset_eq"
     script.write_bytes(b"#!/usr/bin/env --unset=PYTHONPATH python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2887,7 +2887,7 @@ def test_shebang_interpreter_env_long_unset_equals(tmp_path):
 
 def test_shebang_interpreter_env_long_chdir_separate_operand(tmp_path):
     """GNU `--chdir /tmp python3` (separate operand)."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_long_chdir"
     script.write_bytes(b"#!/usr/bin/env --chdir /tmp python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2896,7 +2896,7 @@ def test_shebang_interpreter_env_long_chdir_separate_operand(tmp_path):
 
 def test_shebang_interpreter_env_long_chdir_equals(tmp_path):
     """GNU `--chdir=/tmp python3` (`=` operand form)."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_long_chdir_eq"
     script.write_bytes(b"#!/usr/bin/env --chdir=/tmp python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2905,7 +2905,7 @@ def test_shebang_interpreter_env_long_chdir_equals(tmp_path):
 
 def test_shebang_interpreter_env_signal_flags(tmp_path):
     """GNU signal-handling flags skip transparently."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_signal"
     script.write_bytes(b"#!/usr/bin/env --default-signal=TERM --ignore-signal=PIPE python3\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2914,7 +2914,7 @@ def test_shebang_interpreter_env_signal_flags(tmp_path):
 
 def test_shebang_interpreter_env_unknown_option_returns_none(tmp_path):
     """Unknown hyphen-prefixed env option → return None rather than guessing."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_unknown"
     script.write_bytes(b"#!/usr/bin/env --no-such-flag python3\n")
     # Must refuse to guess: if we can't classify the option, we can't trust
@@ -2924,7 +2924,7 @@ def test_shebang_interpreter_env_unknown_option_returns_none(tmp_path):
 
 def test_shebang_interpreter_env_dash_s_assignment_before_interpreter(tmp_path):
     """`-S` payload may carry NAME=value assignments before the interpreter."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_s_assignment"
     script.write_bytes(
         b"#!/usr/bin/env -S PYTHONPATH=/opt/custom:${PYTHONPATH} python3\n"
@@ -2936,7 +2936,7 @@ def test_shebang_interpreter_env_dash_s_assignment_before_interpreter(tmp_path):
 
 def test_shebang_interpreter_env_dash_s_flag_before_interpreter(tmp_path):
     """`-S` payload may carry env flags (e.g. -i) before the interpreter."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_s_flag"
     script.write_bytes(b"#!/usr/bin/env -S -i OLDUSER=${USER} python3\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2945,7 +2945,7 @@ def test_shebang_interpreter_env_dash_s_flag_before_interpreter(tmp_path):
 
 def test_shebang_interpreter_env_long_split_assignment_before_interpreter(tmp_path):
     """`--split-string=` payload may carry assignments before the interpreter."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_long_split_assignment"
     script.write_bytes(
         b"#!/usr/bin/env --split-string='PYTHONPATH=/opt/custom:${PYTHONPATH} python3 -u'\n"
@@ -2957,7 +2957,7 @@ def test_shebang_interpreter_env_long_split_assignment_before_interpreter(tmp_pa
 
 def test_shebang_interpreter_env_long_split_flag_before_interpreter(tmp_path):
     """`--split-string=` payload may carry env flags before the interpreter."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_long_split_flag"
     script.write_bytes(b"#!/usr/bin/env --split-string='-i python3 -u'\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2968,7 +2968,7 @@ def test_shebang_interpreter_env_nested_split_string_rejected(tmp_path):
     """A `-S` payload that itself starts with `-S` is rejected (allow_split=False
     on the recursive call bounds the recursion depth at one). Without this guard,
     a malicious or strange shebang could spin the parser indefinitely."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_nested_split"
     # Outer -S splits into ["-S", "python3", "-u"]; inner -S is treated as an
     # unknown option in the recursed pass, so we get None (refuse to guess).
@@ -2978,7 +2978,7 @@ def test_shebang_interpreter_env_nested_split_string_rejected(tmp_path):
 
 def test_shebang_interpreter_env_vs_assignment_before_interpreter(tmp_path):
     """`-vS` packed payload also re-parses for leading assignments."""
-    from graphify.detect import _shebang_interpreter
+    from nestiy.detect import _shebang_interpreter
     script = tmp_path / "env_vs_assignment"
     script.write_bytes(b"#!/usr/bin/env -vS DEBUG=1 python3 -u\nprint('x')\n")
     assert _shebang_interpreter(script) == "python3"
@@ -2987,20 +2987,20 @@ def test_shebang_interpreter_env_vs_assignment_before_interpreter(tmp_path):
 
 # --- #777: portable manifest paths ------------------------------------------
 # When ``root`` is supplied, the on-disk manifest stores forward-slash
-# relative keys so a committed ``graphify-out/`` round-trips across machines
+# relative keys so a committed ``nestiy-out/`` round-trips across machines
 # and CI runners. In-memory the keys are still absolute, so internal callers
 # (notably :func:`detect_incremental`) remain unchanged.
 
 def test_save_manifest_relativizes_keys_when_root_given(tmp_path):
     """``save_manifest(root=...)`` writes forward-slash relative keys."""
     import json
-    from graphify.detect import save_manifest, load_manifest
+    from nestiy.detect import save_manifest, load_manifest
 
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "foo.py").write_text("def x(): pass\n")
     (tmp_path / "doc.md").write_text("hello\n")
 
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     files = {
         "code": [str(tmp_path / "src" / "foo.py")],
         "document": [str(tmp_path / "doc.md")],
@@ -3024,11 +3024,11 @@ def test_save_manifest_without_root_keeps_absolute_keys(tmp_path):
     absolute-keyed manifest format. Required so skill-generated scripts that
     call ``save_manifest(detect['files'])`` keep working unchanged."""
     import json
-    from graphify.detect import save_manifest
+    from nestiy.detect import save_manifest
 
     f = tmp_path / "foo.py"
     f.write_text("pass\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     save_manifest({"code": [str(f)]}, manifest_path)
 
     raw = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -3041,9 +3041,9 @@ def test_load_manifest_absolutizes_relative_keys(tmp_path):
     """``load_manifest(root=...)`` re-anchors stored relative keys so the
     in-memory shape matches what :func:`detect` returns."""
     import json
-    from graphify.detect import load_manifest
+    from nestiy.detect import load_manifest
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     manifest_path.write_text(json.dumps({
         "src/foo.py": {"mtime": 0.0, "ast_hash": "h1", "semantic_hash": ""},
@@ -3059,9 +3059,9 @@ def test_load_manifest_passes_through_legacy_absolute_keys(tmp_path):
     """Legacy absolute-keyed manifests still load correctly when ``root``
     is supplied — the absolutize step is a no-op for already-absolute keys."""
     import json
-    from graphify.detect import load_manifest
+    from nestiy.detect import load_manifest
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     abs_key = str((tmp_path / "foo.py").resolve())
     manifest_path.write_text(json.dumps({abs_key: {"mtime": 0.0, "ast_hash": "h", "semantic_hash": ""}}))
@@ -3078,13 +3078,13 @@ def test_load_manifest_prefers_the_more_recently_seen_duplicate(tmp_path):
     whichever was more recently seen, not whichever raw key happens to
     iterate last in the on-disk JSON."""
     import json
-    from graphify.detect import load_manifest
+    from nestiy.detect import load_manifest
 
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "foo.py").write_text("def x(): pass\n")
     abs_key = str((tmp_path / "src" / "foo.py").resolve())
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
 
     # Stale entry (absolute key) written first, fresh entry (relative key)
@@ -3120,13 +3120,13 @@ def test_load_manifest_collapses_a_relative_key_with_a_dot_dot_segment(tmp_path)
     canonicalized to a different string than the plain absolute key for the
     same file, so the two entries never collapsed at all."""
     import json
-    from graphify.detect import load_manifest
+    from nestiy.detect import load_manifest
 
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "foo.py").write_text("def x(): pass\n")
     abs_key = str((tmp_path / "src" / "foo.py").resolve())
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     manifest_path.write_text(json.dumps({
         abs_key: {"mtime": 1.0, "seen": 1.0, "ast_hash": "stale", "semantic_hash": ""},
@@ -3148,7 +3148,7 @@ def test_to_absolute_from_storage_recognizes_a_foreign_platform_absolute_key(tmp
     '/abs/path' loaded on Windows. Pre-fix, such a key was wrongly judged
     relative and joined onto root, producing a nonsense path like
     '<root>/C:/Users/x/foo.py' instead of being left alone."""
-    from graphify.detect import _looks_absolute, _to_absolute_from_storage
+    from nestiy.detect import _looks_absolute, _to_absolute_from_storage
 
     for foreign_key in (
         "C:/Users/x/foo.py",
@@ -3171,7 +3171,7 @@ def test_to_absolute_from_storage_keeps_a_foreign_key_in_its_own_syntax(tmp_path
     Windows '/home/u/foo.py' became '\\\\home\\\\u\\\\foo.py', which POSIX
     cannot read back. Dot segments must still collapse, but under the
     key's own syntax, so every platform canonicalizes it identically."""
-    from graphify.detect import _to_absolute_from_storage
+    from nestiy.detect import _to_absolute_from_storage
 
     assert _to_absolute_from_storage("/home/u/foo.py", tmp_path) == "/home/u/foo.py"
     assert _to_absolute_from_storage("/home/u/sub/../foo.py", tmp_path) == "/home/u/foo.py"
@@ -3195,7 +3195,7 @@ def test_save_manifest_relativize_step_collapses_seeded_duplicates(tmp_path, mon
     save-side collapse regresses to last-wins even while load's is intact."""
     import json
     import os
-    import graphify.detect as detect
+    import nestiy.detect as detect
 
     (tmp_path / "src").mkdir()
     tracked = tmp_path / "src" / "foo.py"
@@ -3207,7 +3207,7 @@ def test_save_manifest_relativize_step_collapses_seeded_duplicates(tmp_path, mon
     # canonical form would too, but the stub bypasses that.
     dotted_key = os.path.join(str(tmp_path.resolve()), "src", "..", "src", "foo.py")
 
-    manifest_path = tmp_path / "graphify-out" / "manifest.json"
+    manifest_path = tmp_path / "nestiy-out" / "manifest.json"
     manifest_path.parent.mkdir(parents=True)
     # Fresh entry iterates first, stale entry last -- save_manifest's own
     # collapse must still prefer the fresher one.
@@ -3233,12 +3233,12 @@ def test_save_manifest_out_of_root_keeps_absolute(tmp_path):
     absolute so they round-trip on the saving machine even when they can't
     be portably encoded."""
     import json
-    from graphify.detect import save_manifest
+    from nestiy.detect import save_manifest
 
     outside = tmp_path.parent / f"{tmp_path.name}-sibling.py"
     outside.write_text("pass\n")
     try:
-        manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+        manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
         save_manifest({"code": [str(outside)]}, manifest_path, root=tmp_path)
         raw = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
         key = list(raw)[0]
@@ -3255,7 +3255,7 @@ def test_detect_incremental_portable_across_paths(tmp_path):
     Simulates two checkouts of the same corpus by hard-linking files into a
     second tmp dir and comparing detection results."""
     import json
-    from graphify.detect import save_manifest, detect_incremental
+    from nestiy.detect import save_manifest, detect_incremental
 
     # First "machine": create corpus, save manifest with root.
     repo_a = tmp_path / "repo_a"
@@ -3264,7 +3264,7 @@ def test_detect_incremental_portable_across_paths(tmp_path):
     (repo_a / "src" / "foo.py").write_text("pass\n")
     (repo_a / "doc.md").write_text("hello\n")
 
-    manifest_a = str(repo_a / "graphify-out" / "manifest.json")
+    manifest_a = str(repo_a / "nestiy-out" / "manifest.json")
     files = {
         "code": [str(repo_a / "src" / "foo.py")],
         "document": [str(repo_a / "doc.md")],
@@ -3276,8 +3276,8 @@ def test_detect_incremental_portable_across_paths(tmp_path):
     (repo_b / "src").mkdir(parents=True)
     (repo_b / "src" / "foo.py").write_text("pass\n")
     (repo_b / "doc.md").write_text("hello\n")
-    (repo_b / "graphify-out").mkdir()
-    manifest_b = repo_b / "graphify-out" / "manifest.json"
+    (repo_b / "nestiy-out").mkdir()
+    manifest_b = repo_b / "nestiy-out" / "manifest.json"
     manifest_b.write_text(Path(manifest_a).read_text())
 
     # Stat the copied files match the originals' content hash so
@@ -3380,7 +3380,7 @@ def test_save_manifest_in_root_symlink_roundtrips(tmp_path):
     ``alias.py`` key missed on reload and re-extracted on every incremental
     run."""
     import json
-    from graphify.detect import save_manifest, load_manifest
+    from nestiy.detect import save_manifest, load_manifest
 
     (tmp_path / "sub").mkdir()
     target = tmp_path / "sub" / "target.py"
@@ -3392,7 +3392,7 @@ def test_save_manifest_in_root_symlink_roundtrips(tmp_path):
         import pytest
         pytest.skip("filesystem does not support symlinks")
 
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     save_manifest({"code": [str(alias)]}, manifest_path, root=tmp_path)
 
     raw = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -3456,13 +3456,13 @@ def test_convert_office_file_does_not_rewrite_existing_sidecar(tmp_path, monkeyp
 def test_convert_office_file_sidecar_name_stable_across_checkouts(tmp_path, monkeypatch):
     """#2059: the sidecar name must depend on the scan-root-RELATIVE path, not the
     absolute checkout location, so the same tracked file in two clones/worktrees
-    produces the same sidecar name (no unbounded duplicates when graphify-out/ is
+    produces the same sidecar name (no unbounded duplicates when nestiy-out/ is
     committed). Also verifies the no-root fallback matches the explicit form."""
     monkeypatch.setattr(detect_mod, "xlsx_to_markdown", lambda p: "sheet body")
 
     def _sidecar(root):
         src = root / "docs" / "report.xlsx"
-        out_dir = root / "graphify-out" / "converted"
+        out_dir = root / "nestiy-out" / "converted"
         return detect_mod.convert_office_file(src, out_dir, root=root)
 
     checkout_a = tmp_path / "checkout-a"
@@ -3477,7 +3477,7 @@ def test_convert_office_file_sidecar_name_stable_across_checkouts(tmp_path, monk
 
     # No explicit root -> the out_dir.parent.parent fallback yields the same name.
     fallback = detect_mod.convert_office_file(
-        checkout_a / "docs" / "report.xlsx", checkout_a / "graphify-out" / "converted"
+        checkout_a / "docs" / "report.xlsx", checkout_a / "nestiy-out" / "converted"
     )
     assert fallback is not None and fallback.name == out_a.name
 
@@ -3489,7 +3489,7 @@ def test_convert_office_file_hash_disambiguates_same_stem(tmp_path, monkeypatch)
     root = tmp_path / "repo"
     (root / "a").mkdir(parents=True)
     (root / "b").mkdir(parents=True)
-    out_dir = root / "graphify-out" / "converted"
+    out_dir = root / "nestiy-out" / "converted"
     out_a = detect_mod.convert_office_file(root / "a" / "report.xlsx", out_dir, root=root)
     out_b = detect_mod.convert_office_file(root / "b" / "report.xlsx", out_dir, root=root)
     assert out_a is not None and out_b is not None
@@ -3501,9 +3501,9 @@ def test_convert_office_file_outside_root_falls_back(tmp_path, monkeypatch):
     absolute-path hash without raising, and stays deterministic."""
     monkeypatch.setattr(detect_mod, "docx_to_markdown", lambda p: "body")
     root = tmp_path / "repo"
-    (root / "graphify-out" / "converted").mkdir(parents=True)
+    (root / "nestiy-out" / "converted").mkdir(parents=True)
     outside = tmp_path / "elsewhere" / "doc.docx"
-    out_dir = root / "graphify-out" / "converted"
+    out_dir = root / "nestiy-out" / "converted"
     out1 = detect_mod.convert_office_file(outside, out_dir, root=root)
     out2 = detect_mod.convert_office_file(outside, out_dir, root=root)
     assert out1 is not None and out1.name == out2.name
@@ -3511,7 +3511,7 @@ def test_convert_office_file_outside_root_falls_back(tmp_path, monkeypatch):
 
 def test_detect_office_conversion_respects_cache_root(tmp_path, monkeypatch):
     """#2787: detect() with cache_root must write converted sidecars under
-    cache_root/GRAPHIFY_OUT/converted, leaving the scanned corpus untouched, while
+    cache_root/NESTIY_OUT/converted, leaving the scanned corpus untouched, while
     keeping the sidecar filename hash anchored to the scan root."""
     monkeypatch.setattr(detect_mod, "docx_to_markdown", lambda p: "# Spec\nConverted specification text.")
 
@@ -3526,12 +3526,12 @@ def test_detect_office_conversion_respects_cache_root(tmp_path, monkeypatch):
     result = detect(corpus, cache_root=cache_out)
 
     # 1. Scanned corpus tree must not be mutated
-    assert not (corpus / detect_mod.GRAPHIFY_OUT).exists(), (
-        "detect() must not write graphify-out into the scanned corpus tree when cache_root is provided (#2787)"
+    assert not (corpus / detect_mod.NESTIY_OUT).exists(), (
+        "detect() must not write nestiy-out into the scanned corpus tree when cache_root is provided (#2787)"
     )
 
     # 2. Converted sidecar must exist under cache_root
-    converted_dir = cache_out / detect_mod.GRAPHIFY_OUT / "converted"
+    converted_dir = cache_out / detect_mod.NESTIY_OUT / "converted"
     assert converted_dir.is_dir(), "converted directory must be created under cache_root"
 
     # 3. Detection result must point to the redirected sidecar
@@ -3556,10 +3556,10 @@ def test_detect_incremental_respects_cache_root(tmp_path, monkeypatch):
     """#3847: detect_incremental had no cache_root parameter at all, unlike
     detect(), so an incremental extract run with a --out destination outside
     the scan root fell back to anchoring the word-count stat index at the
-    scan root itself — leaking graphify-out/cache/stat-index.json into the
+    scan root itself — leaking nestiy-out/cache/stat-index.json into the
     corpus even though a fresh (non-incremental) run to the same destination
     stays clean."""
-    from graphify import cache as cache_mod
+    from nestiy import cache as cache_mod
 
     monkeypatch.setattr(cache_mod, "_stat_index", {})
     monkeypatch.setattr(cache_mod, "_stat_index_root", None)
@@ -3578,11 +3578,11 @@ def test_detect_incremental_respects_cache_root(tmp_path, monkeypatch):
     detect_incremental(corpus, manifest_path=manifest_path, cache_root=cache_out)
     cache_mod._flush_stat_index()
 
-    assert not (corpus / detect_mod.GRAPHIFY_OUT).exists(), (
-        "detect_incremental() must not write graphify-out into the scanned "
+    assert not (corpus / detect_mod.NESTIY_OUT).exists(), (
+        "detect_incremental() must not write nestiy-out into the scanned "
         "corpus tree when cache_root is provided (#3847)"
     )
-    assert (cache_out / detect_mod.GRAPHIFY_OUT / "cache" / "stat-index.json").is_file(), (
+    assert (cache_out / detect_mod.NESTIY_OUT / "cache" / "stat-index.json").is_file(), (
         "the word-count stat index must land under cache_root instead"
     )
 
@@ -3640,7 +3640,7 @@ def test_detect_prunes_venv_names_without_markers(tmp_path):
 @pytest.mark.parametrize(
     ("configured_out", "absolute", "symlink_target"),
     [
-        pytest.param("graphify-out/nlp", False, None, id="default-parent"),
+        pytest.param("nestiy-out/nlp", False, None, id="default-parent"),
         pytest.param("artifacts/nlp", False, None, id="custom-parent"),
         pytest.param("artifacts/nlp", True, None, id="absolute"),
         pytest.param(
@@ -3651,7 +3651,7 @@ def test_detect_prunes_venv_names_without_markers(tmp_path):
         ),
     ],
 )
-def test_nested_graphify_out_prunes_only_configured_path(
+def test_nested_nestiy_out_prunes_only_configured_path(
     tmp_path, configured_out, absolute, symlink_target
 ):
     """#2273: a nested output basename must not prune same-named source dirs."""
@@ -3691,14 +3691,14 @@ def test_nested_graphify_out_prunes_only_configured_path(
             (
                 "import json, sys\n"
                 "from pathlib import Path\n"
-                "from graphify.detect import detect\n"
+                "from nestiy.detect import detect\n"
                 "result = detect(Path(sys.argv[1]))\n"
                 "print(json.dumps(result['files']['code']))\n"
             ),
             str(tmp_path),
         ],
         cwd=Path(__file__).parents[1],
-        env={**os.environ, "GRAPHIFY_OUT": configured_out},
+        env={**os.environ, "NESTIY_OUT": configured_out},
         check=True,
         capture_output=True,
         text=True,
@@ -3732,7 +3732,7 @@ def test_detect_unclassified_empty_when_all_supported(tmp_path):
 
 
 def test_unclassified_warning_fires_when_most_of_the_corpus_has_no_extractor(tmp_path):
-    # #2942: a repo whose business logic lives in a language graphify cannot
+    # #2942: a repo whose business logic lives in a language nestiy cannot
     # parse (here: generic .xml) produces a graph that looks complete but
     # represents only part of the codebase. Past the absolute-count floor
     # and the fraction threshold, detect() must say so plainly, not just
@@ -3774,10 +3774,10 @@ def test_unclassified_warning_silent_under_the_fraction_threshold(tmp_path):
     assert res.get("unclassified_warning") is None
 
 
-def test_graphifyinclude_is_inert_and_not_unclassified(tmp_path, capsys):
-    """#2112: .graphifyinclude support was removed (dead since #873).
+def test_nestiyinclude_is_inert_and_not_unclassified(tmp_path, capsys):
+    """#2112: .nestiyinclude support was removed (dead since #873).
 
-    A leftover .graphifyinclude must not error, must not surface in the
+    A leftover .nestiyinclude must not error, must not surface in the
     unclassified list, and must not change which real files are indexed.
     detect() prints a one-time stderr note so the removal is not silent.
     """
@@ -3786,17 +3786,17 @@ def test_graphifyinclude_is_inert_and_not_unclassified(tmp_path, capsys):
     baseline = detect(tmp_path)
     capsys.readouterr()  # discard any baseline output
 
-    (tmp_path / ".graphifyinclude").write_text(".github/\ndocs/**\n")
+    (tmp_path / ".nestiyinclude").write_text(".github/\ndocs/**\n")
     result = detect(tmp_path)
 
     # not surfaced as an unclassified scan input
-    assert not any(".graphifyinclude" in p for p in result["unclassified"])
+    assert not any(".nestiyinclude" in p for p in result["unclassified"])
     # real files are indexed exactly as before; the file changes nothing
     assert result["files"] == baseline["files"]
     assert any("main.py" in f for f in result["files"]["code"])
-    # one-time stderr note, matching the [graphify] warning convention
+    # one-time stderr note, matching the [nestiy] warning convention
     err = capsys.readouterr().err
-    assert err.count("[graphify] WARNING: .graphifyinclude is no longer supported") == 1
+    assert err.count("[nestiy] WARNING: .nestiyinclude is no longer supported") == 1
 
 
 def test_detect_reports_walk_errors_key():
@@ -3917,7 +3917,7 @@ def test_save_manifest_full_scan_prunes_excluded_but_alive_row(tmp_path):
     b = tmp_path / "b.py"
     a.write_text("x = 1\n")
     b.write_text("y = 2\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
 
     save_manifest({"code": [str(a), str(b)]}, manifest_path, root=tmp_path)
     raw = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -3941,7 +3941,7 @@ def test_save_manifest_full_scan_still_prunes_missing_file(tmp_path):
     gone = tmp_path / "gone.py"
     a.write_text("x = 1\n")
     gone.write_text("y = 2\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     save_manifest({"code": [str(a), str(gone)]}, manifest_path, root=tmp_path)
 
     gone.unlink()
@@ -3961,7 +3961,7 @@ def test_save_manifest_subset_save_preserves_untouched_rows(tmp_path):
     b = tmp_path / "b.py"
     a.write_text("x = 1\n")
     b.write_text("y = 2\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     save_manifest({"code": [str(a), str(b)]}, manifest_path, root=tmp_path)
 
     # Incremental hook re-stamps only a.py; b.py's row must survive.
@@ -3982,7 +3982,7 @@ def test_save_manifest_full_scan_keeps_out_of_root_rows(tmp_path):
     outside = tmp_path.parent / f"{tmp_path.name}-extern.py"
     outside.write_text("z = 3\n")
     try:
-        manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+        manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
         save_manifest(
             {"code": [str(a), str(outside)]}, manifest_path, root=tmp_path
         )
@@ -4010,7 +4010,7 @@ def _write_checkout_files(checkout: Path) -> list[Path]:
 
 
 def _save_checkout_manifest(checkout: Path, files: list[Path], *, root, scan_corpus):
-    manifest_path = str(checkout / "graphify-out" / "manifest.json")
+    manifest_path = str(checkout / "nestiy-out" / "manifest.json")
     save_manifest(
         {"code": [str(p) for p in files]},
         manifest_path,
@@ -4022,7 +4022,7 @@ def _save_checkout_manifest(checkout: Path, files: list[Path], *, root, scan_cor
 
 
 def test_save_manifest_reclone_drops_other_checkout_when_scan_corpus_is_set(tmp_path):
-    """A copied graphify-out must not keep the old checkout's absolute keys
+    """A copied nestiy-out must not keep the old checkout's absolute keys
     when the new save passes the full scan corpus (#3581)."""
     import json
     import shutil
@@ -4081,7 +4081,7 @@ def test_save_manifest_subset_save_keeps_includes_that_share_basenames(tmp_path)
     outside_a.write_text("z = 3\n", encoding="utf-8")
     outside_b.write_text("w = 4\n", encoding="utf-8")
     try:
-        manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+        manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
         save_manifest(
             {"code": [str(a), str(b), str(outside_a), str(outside_b)]},
             manifest_path, root=tmp_path,
@@ -4183,7 +4183,7 @@ def test_save_manifest_keeps_one_include_that_shares_a_basename(tmp_path):
     outside = outside_dir / "a.py"
     outside.write_text("z = 3\n", encoding="utf-8")
     try:
-        manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+        manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
         save_manifest(
             {"code": [str(a), str(outside)]}, manifest_path, root=tmp_path,
         )
@@ -4213,7 +4213,7 @@ def test_save_manifest_keeps_includes_whose_paths_are_not_this_tree(tmp_path):
     notes.write_text("notes\n", encoding="utf-8")
     extra.write_text("extra\n", encoding="utf-8")
     try:
-        manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+        manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
         save_manifest(
             {"code": [str(a), str(notes), str(extra)]},
             manifest_path, root=tmp_path,
@@ -4237,7 +4237,7 @@ def test_detect_incremental_reports_excluded_not_deleted(tmp_path):
     b = tmp_path / "b.py"
     a.write_text("x = 1\n")
     b.write_text("y = 2\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     full = detect(tmp_path)
     save_manifest(full["files"], manifest_path, root=tmp_path)
 
@@ -4257,7 +4257,7 @@ def test_detect_incremental_still_reports_real_deletions(tmp_path):
     b = tmp_path / "b.py"
     a.write_text("x = 1\n")
     b.write_text("y = 2\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     full = detect(tmp_path)
     save_manifest(full["files"], manifest_path, root=tmp_path)
 
@@ -4275,7 +4275,7 @@ def test_detect_incremental_exclusion_stable_across_runs(tmp_path):
     b = tmp_path / "b.py"
     a.write_text("x = 1\n")
     b.write_text("y = 2\n")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
     full = detect(tmp_path)
     save_manifest(full["files"], manifest_path, root=tmp_path)
 
@@ -4310,7 +4310,7 @@ def test_detect_incremental_subfolder_ignores_out_of_root_manifest_entries(tmp_p
     wf_file.write_text("def run(): pass\n", encoding="utf-8")
     exp_file.write_text("def consult(): pass\n", encoding="utf-8")
 
-    manifest_path = str(workspace / "graphify-out" / "manifest.json")
+    manifest_path = str(workspace / "nestiy-out" / "manifest.json")
 
     # Step 1: Workspace root or sibling subfolder is graphed
     full = detect(workspace)
@@ -4335,7 +4335,7 @@ def test_detect_incremental_cross_subfolder_shared_manifest(tmp_path):
     (sub_a / "workflow.py").write_text("def run(): pass\n", encoding="utf-8")
     (sub_b / "expert.py").write_text("def consult(): pass\n", encoding="utf-8")
 
-    manifest_path = str(workspace / "graphify-out" / "manifest.json")
+    manifest_path = str(workspace / "nestiy-out" / "manifest.json")
 
     # Run 1: Graph sub_b
     full_b = detect(sub_b)
@@ -4361,7 +4361,7 @@ def test_save_manifest_unchanged_file_preserves_seen(tmp_path):
     import json
     a = tmp_path / "a.py"
     a.write_text("x = 1\n", encoding="utf-8")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
 
     save_manifest({"code": [str(a)]}, manifest_path, root=tmp_path)
     raw1 = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -4382,7 +4382,7 @@ def test_save_manifest_changed_file_updates_seen(tmp_path):
     import time
     a = tmp_path / "a.py"
     a.write_text("x = 1\n", encoding="utf-8")
-    manifest_path = str(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = str(tmp_path / "nestiy-out" / "manifest.json")
 
     save_manifest({"code": [str(a)]}, manifest_path, root=tmp_path)
     raw1 = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -4402,7 +4402,7 @@ def test_save_manifest_noop_skips_disk_write(tmp_path):
     """#2838: save_manifest does not rewrite manifest.json when payload is identical."""
     a = tmp_path / "a.py"
     a.write_text("x = 1\n", encoding="utf-8")
-    manifest_path = Path(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = Path(tmp_path / "nestiy-out" / "manifest.json")
 
     save_manifest({"code": [str(a)]}, str(manifest_path), root=tmp_path)
     mtime_1 = manifest_path.stat().st_mtime_ns
@@ -4417,12 +4417,12 @@ def test_save_manifest_noop_skips_disk_write(tmp_path):
 
 
 def test_save_manifest_ast_kind_noop_then_change(tmp_path):
-    """#2838's literal path: `graphify update` calls save_manifest with kind='ast'.
+    """#2838's literal path: `nestiy update` calls save_manifest with kind='ast'.
     A no-op re-run must leave the manifest byte-identical; a real edit must update it."""
     import json
     a = tmp_path / "a.py"
     a.write_text("x = 1\n", encoding="utf-8")
-    manifest_path = Path(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = Path(tmp_path / "nestiy-out" / "manifest.json")
 
     save_manifest({"code": [str(a)]}, str(manifest_path), root=tmp_path, kind="ast")
     bytes_1 = manifest_path.read_bytes()
@@ -4445,7 +4445,7 @@ def test_save_manifest_corrupt_existing_manifest_still_writes(tmp_path):
     import json
     a = tmp_path / "a.py"
     a.write_text("x = 1\n", encoding="utf-8")
-    manifest_path = Path(tmp_path / "graphify-out" / "manifest.json")
+    manifest_path = Path(tmp_path / "nestiy-out" / "manifest.json")
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text("{ this is not valid json", encoding="utf-8")
 
@@ -4469,7 +4469,7 @@ def test_save_manifest_corrupt_existing_manifest_still_writes(tmp_path):
     "password-reset/design.md",
 ])
 def test_sensitive_filter_indexes_topic_prose_and_source(path):
-    from graphify.detect import _is_sensitive
+    from nestiy.detect import _is_sensitive
     assert not _is_sensitive(Path(path)), f"{path} is a topic doc / real source, must be indexed (#2106)"
 
 
@@ -4482,13 +4482,13 @@ def test_sensitive_filter_indexes_topic_prose_and_source(path):
     "secrets/prod.tfvars", "credentials/id_rsa",
 ])
 def test_sensitive_filter_still_excludes_real_secrets(path):
-    from graphify.detect import _is_sensitive
+    from nestiy.detect import _is_sensitive
     assert _is_sensitive(Path(path)), f"{path} is a real secret, must stay excluded (#2106)"
 
 
 def test_sensitive_bare_keyword_prose_still_dropped():
     """A prose file whose stem IS exactly a bare keyword still reads as a dump."""
-    from graphify.detect import _is_sensitive
+    from nestiy.detect import _is_sensitive
     assert _is_sensitive(Path("secrets.md"))
     assert _is_sensitive(Path("token.rst"))
     assert not _is_sensitive(Path("token-lifecycle.md"))  # multi-word slug indexed
@@ -4503,14 +4503,14 @@ def test_sensitive_bare_plural_tokens_prose_indexed(path):
     """Bare plural "tokens" in a prose file is a design-token reference doc,
     not a credential dump — unlike "token.md" (singular) or "secrets.md"
     (another keyword's bare plural), which still read as dumps (#3527)."""
-    from graphify.detect import _is_sensitive
+    from nestiy.detect import _is_sensitive
     assert not _is_sensitive(Path(path))
 
 
 def test_sensitive_bare_plural_tokens_still_flagged_outside_prose():
     """The plural exemption is scoped to prose extensions only — "tokens.txt"
     is still a plausible secret store and stays excluded (#3527)."""
-    from graphify.detect import _is_sensitive
+    from nestiy.detect import _is_sensitive
     assert _is_sensitive(Path("tokens.txt"))
     assert _is_sensitive(Path("tokens.json"))
 
@@ -4524,7 +4524,7 @@ def test_sensitive_design_token_source_files_indexed(path):
     """Genuine design-token source files (.dart/.ts) are graphable source and
     exempt from the generic-keyword drop regardless of the bare/plural rules
     above — they were the headline repro in #3527."""
-    from graphify.detect import _is_sensitive
+    from nestiy.detect import _is_sensitive
     assert not _is_sensitive(Path(path))
 
 
@@ -4573,7 +4573,7 @@ def test_lexical_relative_matches_pathlib_relative_to():
     None where relative_to raises (target not under anchor). Guards the
     reimplemented relative_to against silent drift (#2226)."""
     from pathlib import Path
-    from graphify.detect import _lexical_relative, _nfc
+    from nestiy.detect import _lexical_relative, _nfc
 
     anchors = ["/a/b", "/a", "/a/b/c", "/x", "/"]
     targets = [
@@ -4596,7 +4596,7 @@ def test_globstar_matcher_leaves_no_reference_cycle():
     as the old per-call `@lru_cache` closure did (it referenced itself). With gc
     disabled, a run of the matcher must leave nothing for the collector."""
     import gc
-    from graphify.detect import _match_anchored_ignore_pattern
+    from nestiy.detect import _match_anchored_ignore_pattern
 
     gc.collect()
     gc.disable()
@@ -4619,7 +4619,7 @@ def _home_with_invalid_git(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     proj = home / "work" / "proj"
     proj.mkdir(parents=True)
-    (proj / ".graphifyignore").write_text("vendor/\n*.generated.py\n")
+    (proj / ".nestiyignore").write_text("vendor/\n*.generated.py\n")
     (proj / "main.py").write_text("x = 1")
     return home, proj
 
@@ -4636,14 +4636,14 @@ def test_invalid_git_dir_is_not_a_vcs_root(tmp_path, monkeypatch, contents):
         else:
             (home / ".git" / name).mkdir()
     assert detect_mod._find_vcs_root(proj) is None
-    assert [p for _, p in _load_graphifyignore(proj)] == ["vendor/", "*.generated.py"]
-    assert detect(proj)["graphifyignore_patterns"] == 2
+    assert [p for _, p in _load_nestiyignore(proj)] == ["vendor/", "*.generated.py"]
+    assert detect(proj)["nestiyignore_patterns"] == 2
 
 
 def test_invalid_git_dir_walk_continues_to_valid_parent(tmp_path):
     """Skipping an invalid inner .git keeps walking up to the real repo root (#4444)."""
     _make_git_dir(tmp_path)
-    (tmp_path / ".graphifyignore").write_text("vendor/\n")
+    (tmp_path / ".nestiyignore").write_text("vendor/\n")
     sub = tmp_path / "pkg"
     (sub / ".git").mkdir(parents=True)  # stray, invalid
     assert detect_mod._find_vcs_root(sub) == tmp_path.resolve()
@@ -4654,7 +4654,7 @@ def test_valid_git_dir_is_a_vcs_root(tmp_path, monkeypatch):
     shutil.rmtree(home / ".git")
     _make_git_dir(home)
     assert detect_mod._find_vcs_root(proj) == home.resolve()
-    assert "node_modules" in [p for _, p in _load_graphifyignore(proj)]
+    assert "node_modules" in [p for _, p in _load_nestiyignore(proj)]
 
 
 def test_git_file_with_gitdir_is_a_vcs_root(tmp_path):
@@ -4670,7 +4670,7 @@ def test_git_file_without_gitdir_is_skipped(tmp_path, monkeypatch):
     shutil.rmtree(home / ".git")
     (home / ".git").write_text("not a git file\n")
     assert detect_mod._find_vcs_root(proj) is None
-    assert detect(proj)["graphifyignore_patterns"] == 2
+    assert detect(proj)["nestiyignore_patterns"] == 2
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")

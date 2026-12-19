@@ -10,9 +10,9 @@ import json
 
 import networkx as nx
 
-from graphify.build import build_merge
-from graphify.cluster import cluster
-from graphify.export import to_json
+from nestiy.build import build_merge
+from nestiy.cluster import cluster
+from nestiy.export import to_json
 
 
 def _node(nid: str, label: str, source_file: str) -> dict:
@@ -81,7 +81,7 @@ def test_a_re_extracted_node_dropped_after_the_merge_is_still_refused(tmp_path):
 # What dedup reports.
 
 def test_dedup_reports_each_id_it_merged_away():
-    from graphify.dedup import deduplicate_entities
+    from nestiy.dedup import deduplicate_entities
 
     nodes = [_node("glossary_the_nudge", "The nudge", "GLOSSARY.md"),
              _node("glossary_the_nudge_2", "The nudge", "GLOSSARY.md"),
@@ -96,7 +96,7 @@ def test_dedup_reports_each_id_it_merged_away():
 
 
 def test_dedup_reports_nothing_when_it_merged_nothing():
-    from graphify.dedup import deduplicate_entities
+    from nestiy.dedup import deduplicate_entities
 
     remap: dict[str, str] = {}
     deduplicate_entities([ALPHA, BRAVO], [], communities={}, remap_out=remap)
@@ -106,7 +106,7 @@ def test_dedup_reports_nothing_when_it_merged_nothing():
 # What build() carries to the writer.
 
 def test_build_carries_the_dedup_map_and_take_dedup_remap_pops_it():
-    from graphify.build import build, take_dedup_remap
+    from nestiy.build import build, take_dedup_remap
 
     G = build([{"nodes": [_node("glossary_the_nudge", "The nudge", "GLOSSARY.md"),
                           _node("glossary_the_nudge_2", "The nudge", "GLOSSARY.md")],
@@ -119,14 +119,14 @@ def test_build_carries_the_dedup_map_and_take_dedup_remap_pops_it():
 
 
 def test_build_leaves_no_map_when_nothing_merged():
-    from graphify.build import build
+    from nestiy.build import build
 
     G = build([{"nodes": [ALPHA, BRAVO], "edges": [], "hyperedges": []}])
     assert "_dedup_remap" not in G.graph
 
 
 def test_the_dedup_map_is_never_written_into_graph_json(tmp_path):
-    from graphify.build import build
+    from nestiy.build import build
 
     G = build([{"nodes": [_node("glossary_the_nudge", "The nudge", "GLOSSARY.md"),
                           _node("glossary_the_nudge_2", "The nudge", "GLOSSARY.md")],
@@ -195,7 +195,7 @@ def test_the_updated_graph_has_one_node_per_concept(tmp_path):
 
 
 def test_full_rebuild_that_merges_the_same_twins_writes(tmp_path):
-    from graphify.build import build
+    from nestiy.build import build
 
     graph_path = tmp_path / "graph.json"
     _seed(graph_path, TWINS)
@@ -219,7 +219,7 @@ def test_a_real_loss_next_to_a_merge_is_refused_and_only_it_is_named(tmp_path, c
 
 
 def test_a_survivor_that_is_itself_gone_excuses_nothing():
-    from graphify.build import _lost_saved_semantic_nodes
+    from nestiy.build import _lost_saved_semantic_nodes
 
     saved = [_node("loser", "The nudge", "GLOSSARY.md")]
     assert _lost_saved_semantic_nodes(saved, [], set(), dedup_remap={"loser": "winner"}) == saved
@@ -228,7 +228,7 @@ def test_a_survivor_that_is_itself_gone_excuses_nothing():
 
 
 def test_the_allowance_counts_only_merges_whose_survivor_is_present():
-    from graphify.build import _dedup_shrink_allowance
+    from nestiy.build import _dedup_shrink_allowance
 
     remap = {"a": "w", "b": "w", "c": "gone"}
     # w is new this run: two saved ids became one node, so the graph may be one smaller.

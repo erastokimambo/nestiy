@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
-from graphify.validate import validate_extraction
+from nestiy.extract import extract
+from nestiy.validate import validate_extraction
 
 # tree-sitter-vb-dotnet is an optional extra, not installed by a default
 # `uv sync`. Skip the grammar tests when it is absent; the missing-parser
@@ -224,10 +224,10 @@ def test_vbnet_imported_namespaces_are_valid_global_stubs(tmp_path):
 
 @_needs_vbnet
 def test_vbnet_pre_fix_ast_cache_is_not_served(tmp_path, monkeypatch):
-    import graphify.cache as cache_mod
-    from graphify.cache import save_cached
-    from graphify.extract import cache_salt
-    from graphify.extractors.vbnet import extract_vbnet
+    import nestiy.cache as cache_mod
+    from nestiy.cache import save_cached
+    from nestiy.extract import cache_salt
+    from nestiy.extractors.vbnet import extract_vbnet
 
     source = tmp_path / "Caller.vb"
     source.write_text(
@@ -292,7 +292,7 @@ def test_vbnet_missing_parser_reports_install_hint(tmp_path, monkeypatch, capsys
     result = extract([source], cache_root=tmp_path)
 
     assert result["nodes"] == []
-    assert 'pip install "graphifyy[vbnet]"' in capsys.readouterr().err
+    assert 'pip install "nestiy[vbnet]"' in capsys.readouterr().err
 
 
 @_needs_vbnet
@@ -881,7 +881,7 @@ def test_a_module_name_declared_in_two_unimported_namespaces_binds_to_neither(tm
 def test_an_incremental_rebuild_of_only_the_caller_keeps_its_call_into_an_unchanged_module(tmp_path):
     import json
 
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = tmp_path / "corpus"
     corpus.mkdir()
@@ -892,7 +892,7 @@ def test_an_incremental_rebuild_of_only_the_caller_keeps_its_call_into_an_unchan
     caller.write_text(_caller('LogIt("x")', members=" Public Sub Other()\n End Sub\n"), encoding="utf-8")
     assert _rebuild_code(corpus, changed_paths=[caller], no_cluster=True, acquire_lock=False) is True
 
-    graph = json.loads((corpus / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((corpus / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     by_id = {n["id"]: n for n in graph["nodes"]}
     called = {(by_id[e["target"]]["label"], by_id[e["target"]].get("source_file"))
               for e in graph["links"]
@@ -903,8 +903,8 @@ def test_an_incremental_rebuild_of_only_the_caller_keeps_its_call_into_an_unchan
 # Cache (#4570): VB raw calls changed shape, so entries written before are not served.
 @_needs_vbnet
 def test_a_cache_entry_from_before_cross_file_vb_calls_is_not_served(tmp_path, monkeypatch):
-    import graphify.cache as cache_mod
-    from graphify.cache import save_cached
+    import nestiy.cache as cache_mod
+    from nestiy.cache import save_cached
 
     path = tmp_path / "Caller.vb"
     path.write_text(_caller('LogIt("x")'), encoding="utf-8")
@@ -971,7 +971,7 @@ def test_probe_a_member_call_inside_a_with_block_reaches_the_with_objects_method
     assert ("Save()", "Worker.vb") in _calls(result, "Run()", "Caller.vb")
 
 
-from graphify.build import build_from_json
+from nestiy.build import build_from_json
 
 
 def _graph_calls(result, caller, caller_file):

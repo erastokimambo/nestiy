@@ -15,9 +15,9 @@ import sys
 import textwrap
 from pathlib import Path
 
-from graphify.extract import extract
-from graphify.extractors.markdown import _code_span_mention, extract_markdown
-from graphify.markdown_resolution import _match_cited_file, resolve_markdown_mentions
+from nestiy.extract import extract
+from nestiy.extractors.markdown import _code_span_mention, extract_markdown
+from nestiy.markdown_resolution import _match_cited_file, resolve_markdown_mentions
 
 
 def _run_isolated(script: str, *args: str) -> subprocess.CompletedProcess:
@@ -308,14 +308,14 @@ def test_mentions_survive_a_rebuild_over_an_existing_graph(tmp_path):
     code symbol, never a file, so it must survive a no-change rebuild and the
     incremental rebuilds of either side.
     """
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     (corpus / "widget.py").write_text(_WIDGET_PY)
     doc = corpus / "doc.md"
     doc.write_text("# Doc\n\n## Usage\n\nBuild a `Widget`.\n")
-    graph_path = corpus / "graphify-out" / "graph.json"
+    graph_path = corpus / "nestiy-out" / "graph.json"
 
     def mention_edges():
         links = json.loads(graph_path.read_text(encoding="utf-8"))["links"]
@@ -475,7 +475,7 @@ def test_owner_evidence_survives_an_edge_that_already_exists():
     cited that symbol, so the evidence must stay on record for a later method
     mention in the same document (#4609, review finding on the PR).
     """
-    from graphify.markdown_resolution import resolve_markdown_mentions
+    from nestiy.markdown_resolution import resolve_markdown_mentions
 
     per_file = [{"raw_calls": [
         {"caller_nid": "doc_notes", "callee": "HandlerResult", "language": "markdown",
@@ -589,7 +589,7 @@ def test_bare_function_survives_with_path_qualified_evidence(tmp_path):
 
 def test_target_with_no_source_file_is_safely_skipped():
     """A callable target without a source_file sentinel is skipped without error (#4804)."""
-    from graphify.markdown_resolution import resolve_markdown_mentions
+    from nestiy.markdown_resolution import resolve_markdown_mentions
 
     per_file = [{"raw_calls": [
         {"caller_nid": "doc_notes", "callee": "sourceless", "language": "markdown",
@@ -825,13 +825,13 @@ def test_file_citation_evidence_survives_a_rebuild(tmp_path):
     script = '''
         import json, sys
         from pathlib import Path
-        from graphify.watch import _rebuild_code
+        from nestiy.watch import _rebuild_code
 
         corpus = Path(sys.argv[1])
         result_file = Path(sys.argv[2])
         doc = corpus / "docs" / "guide.md"
         charts = corpus / "web" / "charts.js"
-        graph_path = corpus / "graphify-out" / "graph.json"
+        graph_path = corpus / "nestiy-out" / "graph.json"
 
         def reference_edges():
             links = json.loads(graph_path.read_text(encoding="utf-8"))["links"]
@@ -952,7 +952,7 @@ def test_cited_file_fallback_respects_explicit_relative_discipline():
     """
     script = '''
         import json
-        from graphify.markdown_resolution import _match_cited_file_any_form
+        from nestiy.markdown_resolution import _match_cited_file_any_form
 
         sources = {"web/charts.js"}
         # Uniform path forms: an explicit ../ cite resolves against the citing
@@ -979,7 +979,7 @@ def test_cited_file_fallback_respects_explicit_relative_discipline():
 
 def test_escaping_citation_does_not_match_in_corpus_file():
     """An explicit cite escaping the scan root does not match an in-corpus file."""
-    from graphify.markdown_resolution import _match_cited_file_any_form
+    from nestiy.markdown_resolution import _match_cited_file_any_form
 
     sources = {"web/charts.js"}
     assert _match_cited_file_any_form(

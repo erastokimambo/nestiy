@@ -1,4 +1,4 @@
-"""`graphify extract` frees its whole-graph intermediates without changing output.
+"""`nestiy extract` frees its whole-graph intermediates without changing output.
 
 to_json kept copies of the old and new graphs alive through the write.
 Releasing them early must not change a byte of graph.json. (Python parse trees
@@ -12,8 +12,8 @@ import shutil
 import networkx as nx
 import pytest
 
-import graphify.export as export_mod
-from graphify.export import to_json
+import nestiy.export as export_mod
+from nestiy.export import to_json
 
 # to_json output for _graph() below, as written before the memory changes.
 EXPECTED_GRAPH_JSON = (
@@ -43,7 +43,7 @@ def _graph(*, hyperedges: bool = True) -> nx.Graph:
 
 
 def test_to_json_bytes_unchanged_on_forced_and_guarded_writes(tmp_path, monkeypatch):
-    monkeypatch.setattr(export_mod, "_graphify_version", lambda: None)
+    monkeypatch.setattr(export_mod, "_nestiy_version", lambda: None)
     communities = {0: ["a", "b"], 1: ["c"]}
     forced = tmp_path / "forced.json"
     assert to_json(_graph(), communities, str(forced), force=True, built_at_commit="abc")

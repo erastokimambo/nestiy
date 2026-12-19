@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from graphify.extract import extract_swift
+from nestiy.extract import extract_swift
 
 
 def _labels(result):

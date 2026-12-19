@@ -20,8 +20,8 @@ import networkx as nx
 import pytest
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
-from graphify.affected import resolve_seed, resolve_seed_outcome
+import nestiy.__main__ as mainmod
+from nestiy.affected import resolve_seed, resolve_seed_outcome
 
 
 def _two_same_named_functions() -> nx.DiGraph:
@@ -93,9 +93,9 @@ def test_resolve_seed_outcome_reports_no_rivals_for_a_miss():
 
 
 def _write_graph(tmp_path, graph: nx.Graph) -> str:
-    from graphify.paths import GRAPHIFY_OUT_NAME
+    from nestiy.paths import NESTIY_OUT_NAME
 
-    out_dir = tmp_path / "repo" / GRAPHIFY_OUT_NAME
+    out_dir = tmp_path / "repo" / NESTIY_OUT_NAME
     out_dir.mkdir(parents=True)
     gp = out_dir / "graph.json"
     gp.write_text(json.dumps(json_graph.node_link_data(graph, edges="links")), encoding="utf-8")
@@ -103,10 +103,10 @@ def _write_graph(tmp_path, graph: nx.Graph) -> str:
 
 
 def _run_affected(monkeypatch, graph_path: str, query: str) -> int:
-    """Run `graphify affected <query>` and return its exit code (0 when it returns)."""
+    """Run `nestiy affected <query>` and return its exit code (0 when it returns)."""
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(
-        mainmod.sys, "argv", ["graphify", "affected", query, "--graph", graph_path]
+        mainmod.sys, "argv", ["nestiy", "affected", query, "--graph", graph_path]
     )
     try:
         mainmod.main()
@@ -129,7 +129,7 @@ def test_affected_cli_resolves_path_scoped_symbol(tmp_path, monkeypatch, capsys)
 
 def test_affected_cli_exits_3_on_ambiguous_seed(tmp_path, monkeypatch, capsys):
     """README documents exit 3 for an ambiguous name; affected used to exit 0."""
-    from graphify.cli import EXIT_AMBIGUOUS
+    from nestiy.cli import EXIT_AMBIGUOUS
 
     graph_path = _write_graph(tmp_path, _two_same_named_functions())
 
@@ -145,7 +145,7 @@ def test_affected_cli_exits_3_on_ambiguous_seed(tmp_path, monkeypatch, capsys):
 
 def test_affected_cli_exits_4_on_unmatched_seed(tmp_path, monkeypatch, capsys):
     """README documents exit 4 for no matching node; affected used to exit 0."""
-    from graphify.cli import EXIT_NOT_FOUND
+    from nestiy.cli import EXIT_NOT_FOUND
 
     graph_path = _write_graph(tmp_path, _two_same_named_functions())
 

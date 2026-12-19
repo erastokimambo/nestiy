@@ -1,4 +1,4 @@
-"""A complete `graphify extract` must not force-write a shrink that dedup caused (#3774).
+"""A complete `nestiy extract` must not force-write a shrink that dedup caused (#3774).
 
 A full build sets force=True, and to_json then skips the #479 node-count check.
 Dedup can merge a same-file duplicate and replace graph.json with no message.
@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-import graphify.__main__ as mainmod
+import nestiy.__main__ as mainmod
 
 
 def _notes(corpus):
@@ -66,7 +66,7 @@ def _corpus(tmp_path):
 def _arm(monkeypatch, tmp_path, *, nodes, extra_argv=()):
     corpus = _corpus(tmp_path)
     out_dir = tmp_path / "out"
-    graph_path = out_dir / "graphify-out" / "graph.json"
+    graph_path = out_dir / "nestiy-out" / "graph.json"
     _write_graph(graph_path, nodes)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-fake-key")
 
@@ -82,11 +82,11 @@ def _arm(monkeypatch, tmp_path, *, nodes, extra_argv=()):
             "output_tokens": 5,
         }
 
-    monkeypatch.setattr("graphify.llm.extract_corpus_parallel", _stub_corpus)
+    monkeypatch.setattr("nestiy.llm.extract_corpus_parallel", _stub_corpus)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(
         mainmod.sys, "argv",
-        ["graphify", "extract", str(corpus), "--backend", "claude",
+        ["nestiy", "extract", str(corpus), "--backend", "claude",
          "--out", str(out_dir), *extra_argv],
     )
     return graph_path
@@ -172,8 +172,8 @@ def test_a_deleted_file_still_writes(monkeypatch, tmp_path):
 def test_to_json_does_not_store_shrink_accounting(tmp_path):
     """build() records the counters on the graph object. to_json must not
     write them. Callers other than extract follow that path (#3774)."""
-    from graphify.build import build
-    from graphify.export import to_json
+    from nestiy.build import build
+    from nestiy.export import to_json
 
     G = build([{"nodes": _notes(tmp_path), "edges": [], "hyperedges": []}])
     assert G.graph.get("_dedup_collapsed") == 1
@@ -187,7 +187,7 @@ def test_to_json_does_not_store_shrink_accounting(tmp_path):
 def test_pruned_node_count_ignores_a_stub_created_this_run(tmp_path):
     """A source-less stub minted this run and then orphaned by the prune is
     not a saved node. It must not excuse a dedup shrink."""
-    from graphify.build import build_merge
+    from nestiy.build import build_merge
 
     root = tmp_path / "repo"
     root.mkdir()
@@ -197,7 +197,7 @@ def test_pruned_node_count_ignores_a_stub_created_this_run(tmp_path):
         {"id": "kept", "label": "Overview", "file_type": "document", "source_file": kept},
         {"id": "gone", "label": "Gone", "file_type": "document", "source_file": gone},
     ]
-    graph_path = root / "graphify-out" / "graph.json"
+    graph_path = root / "nestiy-out" / "graph.json"
     _write_graph(graph_path, disk)
     stub_edge = {"source": "gone", "target": "fresh_stub", "source_file": gone}
     chunk = {

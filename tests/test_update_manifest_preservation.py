@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.detect import detect_incremental, load_manifest, save_manifest
+from nestiy.detect import detect_incremental, load_manifest, save_manifest
 from tools.skillgen import gen
 
 
@@ -16,7 +16,7 @@ SPLIT_HOSTS = [key for key, platform in gen.load_platforms().items()
 @pytest.mark.parametrize("failed_change", [False, True])
 def test_update_preserves_undispatched_semantic_stamps(tmp_path, monkeypatch, host, failed_change):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "graphify-out").mkdir()
+    (tmp_path / "nestiy-out").mkdir()
     docs = [tmp_path / f"doc{i}.md" for i in range(5)]
     for p in docs:
         p.write_text("# A real document\nUnchanged semantic content.\n", encoding="utf-8")
@@ -28,15 +28,15 @@ def test_update_preserves_undispatched_semantic_stamps(tmp_path, monkeypatch, ho
     incremental = detect_incremental(tmp_path)
     assert incremental["new_total"] == int(failed_change)
     assert len(incremental["deleted_files"]) == 1
-    extraction_path = Path("graphify-out/.graphify_extract.json")
+    extraction_path = Path("nestiy-out/.nestiy_extract.json")
     extraction_path.write_text(json.dumps({"nodes": [], "edges": []}), encoding="utf-8")
     artifact = next(a for a in gen.render(gen.load_platforms()[host])
                     if str(a.path).replace("\\", "/").endswith("/references/update.md"))
     # Execute exactly the generated manifest block, including clear_semantic
     # and the raw scan corpus. INPUT_PATH is a constant fixture root here.
-    block = artifact.content.split("from graphify.cli import _stamped_manifest_files", 1)[1]
-    block = "from graphify.cli import _stamped_manifest_files" + block.split("print('[graphify update] Manifest saved.')", 1)[0]
-    # Since #4762 the block reads the scan root from .graphify_root into INPUT_PATH
+    block = artifact.content.split("from nestiy.cli import _stamped_manifest_files", 1)[1]
+    block = "from nestiy.cli import _stamped_manifest_files" + block.split("print('[nestiy update] Manifest saved.')", 1)[0]
+    # Since #4762 the block reads the scan root from .nestiy_root into INPUT_PATH
     # above this slice; provide that resolved value directly in the exec scope.
     scope = {"incremental": incremental, "new_extraction": json.loads(extraction_path.read_text(encoding="utf-8")),
              "Path": Path, "save_manifest": save_manifest, "INPUT_PATH": "."}

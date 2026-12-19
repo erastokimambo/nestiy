@@ -1,7 +1,7 @@
-"""graphify._louvain must return exactly what networkx's Louvain returns.
+"""nestiy._louvain must return exactly what networkx's Louvain returns.
 
 Same communities, same members, same order, for every graph, seed, resolution,
-threshold and max_level graphify can pass. The port replaces
+threshold and max_level nestiy can pass. The port replaces
 nx.community.louvain_communities in cluster._partition, so any difference here
 would change graph.json.
 """
@@ -12,7 +12,7 @@ import random
 import networkx as nx
 import pytest
 
-from graphify import _louvain
+from nestiy import _louvain
 
 
 def _random_graph(rng: random.Random, n: int, *, weighted: str, loops: bool, parts: int) -> nx.Graph:

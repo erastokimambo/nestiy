@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_go") is None,
@@ -52,7 +52,7 @@ func Use(h Handler, id ID) ID {
 
 
 def _extract_file(tmp_path: Path, source: str = _SOURCE) -> dict:
-    from graphify.extractors.go import extract_go
+    from nestiy.extractors.go import extract_go
 
     path = tmp_path / "p" / "a.go"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +119,7 @@ def test_a_reference_from_another_file_of_the_package_lands_on_the_alias(tmp_pat
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(body, encoding="utf-8")
     result = extract([tmp_path / n for n in files], root=tmp_path,
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     [handler] = [n for n in result["nodes"] if n["label"] == "Handler"]
     assert handler["source_file"].endswith("types.go")
     label = _labels(result)
@@ -143,7 +143,7 @@ def test_a_same_name_re_export_alias_resolves_to_the_original(tmp_path: Path):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(body, encoding="utf-8")
     result = extract([tmp_path / n for n in files], root=tmp_path,
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     fields = [n for n in result["nodes"] if n["label"] == "Field"]
     assert [Path(n["source_file"]).as_posix().endswith("core/field.go") for n in fields] == [True]
     label = _labels(result)

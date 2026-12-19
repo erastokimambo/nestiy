@@ -10,7 +10,7 @@ symbol never appeared in the graph. A `macro_declaration` has no `name` field
 """
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _labels(r):

@@ -18,7 +18,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str]):
@@ -248,7 +248,7 @@ def test_a_kotlin_conformer_of_a_same_named_protocol_is_not_dispatched_to(tmp_pa
 
 def test_a_csharp_corpus_is_untouched_by_the_swift_pass(tmp_path):
     # Both ends must be Swift declarations; the C# pair is the C# pass's job.
-    from graphify.swift_dispatch import resolve_swift_protocol_dispatch
+    from nestiy.swift_dispatch import resolve_swift_protocol_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs", "_callable_class": True},
@@ -266,8 +266,8 @@ def test_a_csharp_corpus_is_untouched_by_the_swift_pass(tmp_path):
 
 
 def test_swift_pass_is_registered_after_the_csharp_pass():
-    import graphify.extract  # noqa: F401  (registers resolvers on import)
-    from graphify.resolver_registry import registered_resolvers
+    import nestiy.extract  # noqa: F401  (registers resolvers on import)
+    from nestiy.resolver_registry import registered_resolvers
 
     names = [r.name for r in registered_resolvers()]
     assert "swift_protocol_dispatch" in names

@@ -1,5 +1,5 @@
-from graphify.cache import load_cached, save_cached
-from graphify.extract import extract
+from nestiy.cache import load_cached, save_cached
+from nestiy.extract import extract
 
 
 def test_markdown_frontmatter_edit_refreshes_ast_but_keeps_semantic_cache(tmp_path):

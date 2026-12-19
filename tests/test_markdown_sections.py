@@ -1,4 +1,4 @@
-"""The section-text read path: `get_section` / `graphify section`.
+"""The section-text read path: `get_section` / `nestiy section`.
 
 A heading node records only its heading line. The section it opens is found at
 read time from the current file, so an agent gets the section body instead of a
@@ -14,9 +14,9 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.extractors.markdown import extract_markdown
-from graphify.sections import read_section, resolve_section_query
-from graphify.watch import _rebuild_code
+from nestiy.extractors.markdown import extract_markdown
+from nestiy.sections import read_section, resolve_section_query
+from nestiy.watch import _rebuild_code
 
 DOC = """\
 ---
@@ -102,7 +102,7 @@ def test_removed_heading_is_refused(doc: Path) -> None:
     node = _node(doc, "Refunds")
     doc.write_text("# Payments\n", encoding="utf-8")
     section, reason = read_section(node, doc.parent)
-    assert section is None and "graphify update" in reason
+    assert section is None and "nestiy update" in reason
 
 
 def test_truncates_at_max_chars(doc: Path) -> None:
@@ -176,13 +176,13 @@ def test_same_titled_headings_after_an_edit_above_are_refused_not_guessed(tmp_pa
     second = {**second, "source_file": p.name}
     p.write_text("new\nlines\n" + p.read_text(encoding="utf-8"), encoding="utf-8")
     section, reason = read_section(second, tmp_path)
-    assert section is None and "graphify update" in reason
+    assert section is None and "nestiy update" in reason
 
 
 def test_skill_files_are_sections_like_the_extractor_says() -> None:
-    from graphify.extract import _DISPATCH
-    from graphify.extractors.markdown import extract_markdown as md
-    from graphify.sections import _MARKDOWN_SUFFIXES
+    from nestiy.extract import _DISPATCH
+    from nestiy.extractors.markdown import extract_markdown as md
+    from nestiy.sections import _MARKDOWN_SUFFIXES
     assert _MARKDOWN_SUFFIXES == {s for s, fn in _DISPATCH.items() if fn is md}
 
 
@@ -208,10 +208,10 @@ def test_merged_multi_repo_node_is_refused(doc: Path) -> None:
 
 
 def test_out_of_project_root_marker_is_not_trusted(tmp_path: Path) -> None:
-    from graphify.sections import section_root
-    out = tmp_path / "proj" / "graphify-out"
+    from nestiy.sections import section_root
+    out = tmp_path / "proj" / "nestiy-out"
     out.mkdir(parents=True)
-    (out / ".graphify_root").write_text(str(tmp_path.anchor), encoding="utf-8")
+    (out / ".nestiy_root").write_text(str(tmp_path.anchor), encoding="utf-8")
     root = section_root(out / "graph.json")
     assert root.resolve() in ((tmp_path / "proj").resolve(), out.resolve())
 
@@ -227,13 +227,13 @@ def _project(tmp_path: Path) -> Path:
 def test_graph_json_is_unchanged_by_the_feature(tmp_path: Path) -> None:
     """Nothing is stored: the extractor output a graph was built from is enough."""
     root = _project(tmp_path)
-    graph = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     assert not any("end_location" in n for n in graph["nodes"])
 
 
 def _run_cli(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, "-m", "graphify", "section", *args],
+        [sys.executable, "-m", "nestiy", "section", *args],
         cwd=root, capture_output=True, text=True, encoding="utf-8",
     )
 
@@ -253,10 +253,10 @@ def test_cli_section_unknown_heading_exits_not_found(tmp_path: Path) -> None:
 
 def test_mcp_get_section_and_get_node_hint(tmp_path: Path) -> None:
     from tests.test_serve_http import _call_tool, _client, _init_session
-    import graphify.serve as serve_mod
+    import nestiy.serve as serve_mod
 
     root = _project(tmp_path)
-    app = serve_mod._build_http_app(str(root / "graphify-out" / "graph.json"),
+    app = serve_mod._build_http_app(str(root / "nestiy-out" / "graph.json"),
                                     json_response=True)
     with _client(app) as client:
         headers = _init_session(client)

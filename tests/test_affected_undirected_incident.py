@@ -13,7 +13,7 @@ from __future__ import annotations
 import networkx as nx
 import pytest
 
-from graphify.affected import affected_nodes
+from nestiy.affected import affected_nodes
 
 
 def test_affected_undirected_plain_both_lexical_orders():

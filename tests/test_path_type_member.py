@@ -18,10 +18,10 @@ import pytest
 import networkx as nx
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
-from graphify.cli import EXIT_AMBIGUOUS, EXIT_NOT_FOUND
-from graphify.extract import extract
-from graphify.serve import (
+import nestiy.__main__ as mainmod
+from nestiy.cli import EXIT_AMBIGUOUS, EXIT_NOT_FOUND
+from nestiy.extract import extract
+from nestiy.serve import (
     _find_node_tiers,
     _resolve_path_endpoint,
     _resolve_single_node,
@@ -84,7 +84,7 @@ def _load(gp: Path):
 def _path(monkeypatch, capsys, gp, src, tgt):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-                        ["graphify", "path", src, tgt, "--graph", str(gp)])
+                        ["nestiy", "path", src, tgt, "--graph", str(gp)])
     code = 0
     try:
         mainmod.main()

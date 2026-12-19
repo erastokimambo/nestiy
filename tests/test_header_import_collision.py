@@ -1,7 +1,7 @@
 import pytest
 
-from graphify.build import build
-from graphify.extract import extract
+from nestiy.build import build
+from nestiy.extract import extract
 
 
 @pytest.mark.parametrize(("suffix", "module", "consumer"), [
@@ -26,7 +26,7 @@ def test_header_does_not_capture_other_languages(tmp_path, suffix, module, consu
 
 
 def test_explicit_import_target_wins_over_header_fallback(tmp_path):
-    from graphify.extractors.resolution import _disambiguate_colliding_node_ids
+    from nestiy.extractors.resolution import _disambiguate_colliding_node_ids
 
     nodes = [{"id": "foo", "source_file": name, "label": name}
              for name in ("foo.h", "foo.ts", "foo.mjs")]

@@ -6,9 +6,9 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.build import prefix_graph_for_global
-from graphify.cross_repo_calls import CROSS_REPO_CALL_MARKER, link_cross_repo_member_calls
-from graphify.extract import extract
+from nestiy.build import prefix_graph_for_global
+from nestiy.cross_repo_calls import CROSS_REPO_CALL_MARKER, link_cross_repo_member_calls
+from nestiy.extract import extract
 
 
 def _graph(*, using_namespace: str, target_namespace: str) -> nx.Graph:

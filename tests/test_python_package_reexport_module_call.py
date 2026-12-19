@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _CORE = (
     "class Engine:\n    pass\n\n\n"
@@ -33,7 +33,7 @@ def _calls(tmp_path: Path, init: str, main: str, extra: dict[str, str] | None = 
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     result = extract(sorted(tmp_path / rel for rel in files), root=tmp_path,
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     node = {n["id"]: n for n in result["nodes"]}
     return sorted(
         (node[e["target"]]["label"], Path(node[e["target"]]["source_file"]).name)
@@ -141,7 +141,7 @@ def test_an_incremental_rebuild_of_the_caller_keeps_the_reexport_call(
 ):
     """Only main.py changes: the unchanged __init__.py's re-exports come back from
     graph.json as resolution context, so both incremental paths match a full build."""
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
     project = tmp_path / "proj"
     files = {
         "pkg/__init__.py": "from .core import Engine, helper\nfrom .core import helper as assist\n",
@@ -153,10 +153,10 @@ def test_an_incremental_rebuild_of_the_caller_keeps_the_reexport_call(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
-    command = [sys.executable, "-m", "graphify", "extract", str(project), "--code-only", "--no-cluster"]
+    command = [sys.executable, "-m", "nestiy", "extract", str(project), "--code-only", "--no-cluster"]
 
     def calls() -> list[tuple[str, str]]:
-        graph = json.loads((project / "graphify-out/graph.json").read_text(encoding="utf-8"))
+        graph = json.loads((project / "nestiy-out/graph.json").read_text(encoding="utf-8"))
         links = graph.get("links", graph.get("edges", []))
         return sorted((e["source"], e["target"]) for e in links if e["relation"] == "calls")
 
@@ -167,9 +167,9 @@ def test_an_incremental_rebuild_of_the_caller_keeps_the_reexport_call(
     changed = project / "main.py"
     changed.write_text(files["main.py"] + "# edited\n", encoding="utf-8")
     if update == "watch":
-        # In its own process: graphify.paths reads GRAPHIFY_OUT once, on import.
+        # In its own process: nestiy.paths reads NESTIY_OUT once, on import.
         command = [sys.executable, "-c", (
-            "import sys; from pathlib import Path; from graphify.watch import _rebuild_code; "
+            "import sys; from pathlib import Path; from nestiy.watch import _rebuild_code; "
             "sys.exit(not _rebuild_code(Path(sys.argv[1]), changed_paths=[Path(sys.argv[2])], "
             "no_cluster=True, acquire_lock=False))"
         ), str(project), str(changed)]

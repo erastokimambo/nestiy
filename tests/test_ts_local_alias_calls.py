@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _edges(tmp_path: Path, source: str):

@@ -1,4 +1,4 @@
-"""Tests for graphify/prs.py."""
+"""Tests for nestiy/prs.py."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,7 @@ from unittest.mock import patch, MagicMock
 import networkx as nx
 import pytest
 
-from graphify.prs import (
+from nestiy.prs import (
     PRInfo,
     _classify,
     _gh,
@@ -280,7 +280,7 @@ class TestFetchWorktrees:
         mock_result = MagicMock()
         mock_result.returncode = 0
         mock_result.stdout = porcelain
-        with patch("graphify.prs.subprocess.run", return_value=mock_result):
+        with patch("nestiy.prs.subprocess.run", return_value=mock_result):
             mapping = fetch_worktrees()
         assert mapping == {
             "main": "/home/user/proj",
@@ -303,7 +303,7 @@ class TestFetchWorktrees:
         mock_result = MagicMock()
         mock_result.returncode = 0
         mock_result.stdout = porcelain
-        with patch("graphify.prs.subprocess.run", return_value=mock_result):
+        with patch("nestiy.prs.subprocess.run", return_value=mock_result):
             mapping = fetch_worktrees()
         # Only feature-x should be mapped, and it should point to its own worktree
         assert mapping == {"feature-x": "/home/user/proj-feature"}
@@ -313,7 +313,7 @@ class TestFetchWorktrees:
         mock_result = MagicMock()
         mock_result.returncode = 0
         mock_result.stdout = ""
-        with patch("graphify.prs.subprocess.run", return_value=mock_result):
+        with patch("nestiy.prs.subprocess.run", return_value=mock_result):
             mapping = fetch_worktrees()
         assert mapping == {}
 
@@ -321,13 +321,13 @@ class TestFetchWorktrees:
         mock_result = MagicMock()
         mock_result.returncode = 1
         mock_result.stdout = ""
-        with patch("graphify.prs.subprocess.run", return_value=mock_result):
+        with patch("nestiy.prs.subprocess.run", return_value=mock_result):
             mapping = fetch_worktrees()
         assert mapping == {}
 
     def test_subprocess_failure_returns_empty_dict(self):
         with patch(
-            "graphify.prs.subprocess.run",
+            "nestiy.prs.subprocess.run",
             side_effect=FileNotFoundError("git not found"),
         ):
             mapping = fetch_worktrees()
@@ -390,7 +390,7 @@ class TestFormatPrsText:
 class TestDetectDefaultBranch:
     def test_gh_returns_main(self):
         with patch(
-            "graphify.prs._gh",
+            "nestiy.prs._gh",
             return_value={"defaultBranchRef": {"name": "main"}},
         ):
             assert _detect_default_branch() == "main"
@@ -399,8 +399,8 @@ class TestDetectDefaultBranch:
         mock_result = MagicMock()
         mock_result.returncode = 0
         mock_result.stdout = "refs/remotes/origin/develop\n"
-        with patch("graphify.prs._gh", return_value=None), patch(
-            "graphify.prs.subprocess.run", return_value=mock_result
+        with patch("nestiy.prs._gh", return_value=None), patch(
+            "nestiy.prs.subprocess.run", return_value=mock_result
         ):
             assert _detect_default_branch() == "develop"
 
@@ -410,8 +410,8 @@ class TestDetectDefaultBranch:
         mock_result = MagicMock()
         mock_result.returncode = 0
         mock_result.stdout = "refs/remotes/origin/release/2.x\n"
-        with patch("graphify.prs._gh", return_value=None), patch(
-            "graphify.prs.subprocess.run", return_value=mock_result
+        with patch("nestiy.prs._gh", return_value=None), patch(
+            "nestiy.prs.subprocess.run", return_value=mock_result
         ):
             assert _detect_default_branch() == "release/2.x"
 
@@ -419,8 +419,8 @@ class TestDetectDefaultBranch:
         mock_result = MagicMock()
         mock_result.returncode = 1
         mock_result.stdout = ""
-        with patch("graphify.prs._gh", return_value=None), patch(
-            "graphify.prs.subprocess.run", return_value=mock_result
+        with patch("nestiy.prs._gh", return_value=None), patch(
+            "nestiy.prs.subprocess.run", return_value=mock_result
         ):
             assert _detect_default_branch() == "main"
 
@@ -429,14 +429,14 @@ class TestDetectDefaultBranch:
         mock_result = MagicMock()
         mock_result.returncode = 0
         mock_result.stdout = "refs/remotes/origin/trunk\n"
-        with patch("graphify.prs._gh", return_value={}), patch(
-            "graphify.prs.subprocess.run", return_value=mock_result
+        with patch("nestiy.prs._gh", return_value={}), patch(
+            "nestiy.prs.subprocess.run", return_value=mock_result
         ):
             assert _detect_default_branch() == "trunk"
 
     def test_git_timeout_returns_main(self):
-        with patch("graphify.prs._gh", return_value=None), patch(
-            "graphify.prs.subprocess.run",
+        with patch("nestiy.prs._gh", return_value=None), patch(
+            "nestiy.prs.subprocess.run",
             side_effect=subprocess.TimeoutExpired("git", 5),
         ):
             assert _detect_default_branch() == "main"
@@ -444,7 +444,7 @@ class TestDetectDefaultBranch:
     def test_repo_positional_arg_in_gh_repo_view(self):
         """gh repo view takes repo positionally; --repo is not a valid flag (#3318)."""
         with patch(
-            "graphify.prs._gh",
+            "nestiy.prs._gh",
             return_value={"defaultBranchRef": {"name": "main"}},
         ) as mock_gh:
             branch = _detect_default_branch(repo="owner/repo")
@@ -456,8 +456,8 @@ class TestDetectDefaultBranch:
     def test_explicit_repo_gh_fails_returns_main_without_local_git(self):
         """When an explicit repo is supplied and gh fails, return 'main' without
         inspecting the local repository (#3318)."""
-        with patch("graphify.prs._gh", return_value=None), \
-             patch("graphify.prs.subprocess.run") as mock_git:
+        with patch("nestiy.prs._gh", return_value=None), \
+             patch("nestiy.prs.subprocess.run") as mock_git:
             branch = _detect_default_branch(repo="owner/repo")
         assert branch == "main"
         mock_git.assert_not_called()
@@ -543,7 +543,7 @@ class TestSubprocessOutputEncoding:
     def test_detect_default_branch_decodes_output_as_utf8(self):
         # Force the git symbolic-ref fallback: gh returns None -> git subprocess runs.
         completed = MagicMock(returncode=0, stdout="refs/remotes/origin/v8\n", stderr="")
-        with patch("graphify.prs._gh", return_value=None), \
+        with patch("nestiy.prs._gh", return_value=None), \
              patch("subprocess.run", return_value=completed) as mock_run:
             _detect_default_branch()
         _args, kwargs = mock_run.call_args
@@ -579,7 +579,7 @@ class TestSubprocessStdinIsolation:
 
     def test_detect_default_branch_git_fallback_passes_devnull_stdin(self):
         completed = MagicMock(returncode=0, stdout="refs/remotes/origin/main\n", stderr="")
-        with patch("graphify.prs._gh", return_value=None), \
+        with patch("nestiy.prs._gh", return_value=None), \
              patch("subprocess.run", return_value=completed) as mock_run:
             _detect_default_branch()
         _args, kwargs = mock_run.call_args
@@ -644,7 +644,7 @@ class TestFetchPr:
             "statusCheckRollup": [],
             "updatedAt": "2026-09-24T12:00:00Z",
         }
-        with patch("graphify.prs._gh", return_value=raw) as mock_gh:
+        with patch("nestiy.prs._gh", return_value=raw) as mock_gh:
             pr = fetch_pr(105, base="v8")
         assert pr is not None
         assert pr.number == 105
@@ -653,14 +653,14 @@ class TestFetchPr:
         assert args[0:3] == ("pr", "view", "105")
 
     def test_fetch_pr_with_repo(self):
-        with patch("graphify.prs._gh", return_value=None) as mock_gh:
+        with patch("nestiy.prs._gh", return_value=None) as mock_gh:
             fetch_pr(105, repo="owner/repo", base="v8")
         args, _ = mock_gh.call_args
         assert "--repo" in args
         assert "owner/repo" in args
 
     def test_fetch_pr_not_found_returns_none(self):
-        with patch("graphify.prs._gh", return_value=None):
+        with patch("nestiy.prs._gh", return_value=None):
             pr = fetch_pr(999, base="v8")
         assert pr is None
 
@@ -674,7 +674,7 @@ class TestFetchPr:
             "baseRefName": "v8",
             "updatedAt": "2026-09-24T12:00:00Z",
         }
-        with patch("graphify.prs._gh", return_value=raw):
+        with patch("nestiy.prs._gh", return_value=raw):
             pr = fetch_pr(105, base="v8")
         assert pr is None
 
@@ -698,7 +698,7 @@ class TestAttachGraphImpact:
         pr_ready = make_pr(number=1, base_branch="v8", expected_base="v8")
         pr_wrong = make_pr(number=2, base_branch="develop", expected_base="v8")
 
-        with patch("graphify.prs.fetch_pr_files", return_value=["src/auth.py"]) as mock_files:
+        with patch("nestiy.prs.fetch_pr_files", return_value=["src/auth.py"]) as mock_files:
             attach_graph_impact([pr_ready, pr_wrong], graph_file, include_wrong_base=False)
 
         mock_files.assert_called_once_with(1, None)
@@ -714,7 +714,7 @@ class TestAttachGraphImpact:
         pr_wrong = make_pr(number=2, base_branch="develop", expected_base="v8")
         assert pr_wrong.status == "WRONG-BASE"
 
-        with patch("graphify.prs.fetch_pr_files", return_value=["src/auth.py"]) as mock_files:
+        with patch("nestiy.prs.fetch_pr_files", return_value=["src/auth.py"]) as mock_files:
             attach_graph_impact([pr_wrong], graph_file, include_wrong_base=True)
 
         mock_files.assert_called_once_with(2, None)
@@ -740,9 +740,9 @@ class TestCmdPrsDetail:
         pr2 = make_pr(number=20, base_branch="v8", expected_base="v8")
         pr3 = make_pr(number=30, base_branch="v8", expected_base="v8")
 
-        with patch("graphify.prs.fetch_prs", return_value=[pr1, pr2, pr3]), \
-             patch("graphify.prs.fetch_worktrees", return_value={}), \
-             patch("graphify.prs.fetch_pr_files", return_value=["src/app.py"]) as mock_diff:
+        with patch("nestiy.prs.fetch_prs", return_value=[pr1, pr2, pr3]), \
+             patch("nestiy.prs.fetch_worktrees", return_value={}), \
+             patch("nestiy.prs.fetch_pr_files", return_value=["src/app.py"]) as mock_diff:
             cmd_prs(["20", f"--graph={graph_file}"])
 
         # Crucial check for #3824: only PR 20's diff must be fetched, NOT 10 or 30
@@ -764,9 +764,9 @@ class TestCmdPrsDetail:
         pr_wrong = make_pr(number=42, base_branch="feature-x", expected_base="v8")
         assert pr_wrong.status == "WRONG-BASE"
 
-        with patch("graphify.prs.fetch_prs", return_value=[pr_wrong]), \
-             patch("graphify.prs.fetch_worktrees", return_value={}), \
-             patch("graphify.prs.fetch_pr_files", return_value=["src/app.py"]) as mock_diff:
+        with patch("nestiy.prs.fetch_prs", return_value=[pr_wrong]), \
+             patch("nestiy.prs.fetch_worktrees", return_value={}), \
+             patch("nestiy.prs.fetch_pr_files", return_value=["src/app.py"]) as mock_diff:
             cmd_prs(["42", f"--graph={graph_file}"])
 
         assert mock_diff.call_count == 1
@@ -789,11 +789,11 @@ class TestCmdPrsDetail:
         prs_50 = [make_pr(number=i, base_branch="v8") for i in range(1, 51)]
         pr_99 = make_pr(number=99, branch="feat-99", base_branch="v8", expected_base="v8")
 
-        with patch("graphify.prs.fetch_prs", return_value=prs_50), \
-             patch("graphify.prs._detect_default_branch", return_value="v8"), \
-             patch("graphify.prs.fetch_worktrees", return_value={"feat-99": "/path/to/wt"}), \
-             patch("graphify.prs.fetch_pr", return_value=pr_99) as mock_fetch_single, \
-             patch("graphify.prs.fetch_pr_files", return_value=["src/app.py"]):
+        with patch("nestiy.prs.fetch_prs", return_value=prs_50), \
+             patch("nestiy.prs._detect_default_branch", return_value="v8"), \
+             patch("nestiy.prs.fetch_worktrees", return_value={"feat-99": "/path/to/wt"}), \
+             patch("nestiy.prs.fetch_pr", return_value=pr_99) as mock_fetch_single, \
+             patch("nestiy.prs.fetch_pr_files", return_value=["src/app.py"]):
             cmd_prs(["99", f"--graph={graph_file}"])
 
         mock_fetch_single.assert_called_once_with(99, repo=None, base="v8")
@@ -806,9 +806,9 @@ class TestCmdPrsDetail:
     def test_detail_exits_when_not_found_in_list_or_view(self, capsys):
         prs_50 = [make_pr(number=i) for i in range(1, 51)]
 
-        with patch("graphify.prs.fetch_prs", return_value=prs_50), \
-             patch("graphify.prs.fetch_worktrees", return_value={}), \
-             patch("graphify.prs.fetch_pr", return_value=None):
+        with patch("nestiy.prs.fetch_prs", return_value=prs_50), \
+             patch("nestiy.prs.fetch_worktrees", return_value={}), \
+             patch("nestiy.prs.fetch_pr", return_value=None):
             with pytest.raises(SystemExit) as exc_info:
                 cmd_prs(["999"])
 
@@ -821,35 +821,35 @@ class TestGhCwdOutsideRepo:
     """Regression for #5535: gh must resolve the graph's repo, not process cwd."""
 
     def test_gh_passes_cwd_to_subprocess(self, tmp_path):
-        with patch("graphify.prs.subprocess.run") as mock_run:
+        with patch("nestiy.prs.subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="[]")
             _gh("pr", "list", cwd=tmp_path)
         kwargs = mock_run.call_args.kwargs
         assert kwargs.get("cwd") == str(tmp_path)
 
     def test_gh_omits_cwd_when_not_provided(self):
-        with patch("graphify.prs.subprocess.run") as mock_run:
+        with patch("nestiy.prs.subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="[]")
             _gh("pr", "list")
         kwargs = mock_run.call_args.kwargs
         assert kwargs.get("cwd") is None
 
     def test_fetch_prs_forwards_cwd(self, tmp_path):
-        with patch("graphify.prs._gh", return_value=[]) as mock_gh, \
-             patch("graphify.prs._detect_default_branch", return_value="v8"):
+        with patch("nestiy.prs._gh", return_value=[]) as mock_gh, \
+             patch("nestiy.prs._detect_default_branch", return_value="v8"):
             fetch_prs(cwd=tmp_path)
         assert mock_gh.call_args.kwargs.get("cwd") == tmp_path
 
     def test_fetch_worktrees_forwards_cwd(self, tmp_path):
-        with patch("graphify.prs.subprocess.run") as mock_run:
+        with patch("nestiy.prs.subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=0, stdout="")
             fetch_worktrees(cwd=tmp_path)
         kwargs = mock_run.call_args.kwargs
         assert kwargs.get("cwd") == str(tmp_path)
 
     def test_detect_default_branch_git_fallback_uses_cwd(self, tmp_path):
-        with patch("graphify.prs._gh", return_value=None), \
-             patch("graphify.prs.subprocess.run") as mock_run:
+        with patch("nestiy.prs._gh", return_value=None), \
+             patch("nestiy.prs.subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(
                 returncode=0, stdout="refs/remotes/origin/v8\n"
             )
@@ -859,8 +859,8 @@ class TestGhCwdOutsideRepo:
         assert kwargs.get("cwd") == str(tmp_path)
 
     def test_detect_default_branch_handles_null_default_branch_ref(self):
-        with patch("graphify.prs._gh", return_value={"defaultBranchRef": None}):
+        with patch("nestiy.prs._gh", return_value={"defaultBranchRef": None}):
             assert _detect_default_branch("owner/empty-repo") == "main"
 
-        with patch("graphify.prs._gh", return_value=[]):
+        with patch("nestiy.prs._gh", return_value=[]):
             assert _detect_default_branch("owner/unexpected-shape") == "main"

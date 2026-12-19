@@ -1,7 +1,7 @@
 """Anonymous Rust constants must not replace their owning file node."""
 
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 
 def test_anonymous_constants_preserve_file_identity(tmp_path):

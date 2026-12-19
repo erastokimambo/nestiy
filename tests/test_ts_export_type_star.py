@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify.extract import _normalize_ts_export_type_star, extract
+from nestiy.extract import _normalize_ts_export_type_star, extract
 
 
 def _extract(tmp_path: Path, files: dict[str, str]):

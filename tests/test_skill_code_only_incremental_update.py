@@ -1,7 +1,7 @@
 """Regression coverage for the generated code-only incremental update workflow.
 
 The Codex runbook skips semantic extraction for code-only updates, but its shared
-incremental merge still consumes ``.graphify_extract.json``. Exercise the actual
+incremental merge still consumes ``.nestiy_extract.json``. Exercise the actual
 rendered workflow with a clean intermediate directory so this contract cannot
 drift again.
 """
@@ -40,15 +40,15 @@ def _section(body: str, start: str, end: str) -> str:
 
 
 def _run_code(script: str, *, cwd: Path, root: Path) -> subprocess.CompletedProcess[str]:
-    # Since #4762 the blocks read the scan root from the trusted .graphify_root
+    # Since #4762 the blocks read the scan root from the trusted .nestiy_root
     # sidecar instead of a substituted literal; Step 1 writes it, so simulate that.
-    out = cwd / "graphify-out"
+    out = cwd / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
-    (out / ".graphify_root").write_text(root.as_posix(), encoding="utf-8")
+    (out / ".nestiy_root").write_text(root.as_posix(), encoding="utf-8")
     script = script.replace("IS_DIRECTED", "False")
     env = {
         **os.environ,
-        "GRAPHIFY_OUT": "graphify-out",
+        "NESTIY_OUT": "nestiy-out",
         "PYTHONPATH": str(REPO_ROOT),
     }
     return subprocess.run(
@@ -62,15 +62,15 @@ def _run_code(script: str, *, cwd: Path, root: Path) -> subprocess.CompletedProc
 
 
 def test_codex_code_only_update_materializes_and_merges_fresh_ast(tmp_path: Path):
-    update = _artifact("graphify/skills/codex/references/update.md")
-    core = _artifact("graphify/skill-codex.md")
+    update = _artifact("nestiy/skills/codex/references/update.md")
+    core = _artifact("nestiy/skill-codex.md")
     code_only_route = _section(update, "If `code_only` is True:", "If `code_only` is False")
     mixed_route = _section(update, "If `code_only` is False", "If no new files exist")
 
     # A code-only update skips semantic extraction, but it must still overwrite
     # any stale semantic sidecar and run Part C before the shared disk merge.
-    assert ".graphify_semantic.json" in code_only_route
-    assert ".graphify_extract.json" in code_only_route
+    assert ".nestiy_semantic.json" in code_only_route
+    assert ".nestiy_extract.json" in code_only_route
     assert "empty" in code_only_route.lower()
     assert "Part C" in code_only_route
     assert "skip semantic cache checks/writes and subagents" in code_only_route.lower()
@@ -90,7 +90,7 @@ def test_codex_code_only_update_materializes_and_merges_fresh_ast(tmp_path: Path
     ))
     merge_blocks = [
         source for source in _python_blocks(update)
-        if "from graphify.build import build_merge" in source
+        if "from nestiy.build import build_merge" in source
     ]
     assert len(ast_blocks) == 1
     assert len(empty_semantic_blocks) == 1
@@ -105,20 +105,20 @@ def test_codex_code_only_update_materializes_and_merges_fresh_ast(tmp_path: Path
     notes = root / "notes.md"
     notes.write_text("# Existing semantic source\n", encoding="utf-8")
     deleted = root / "deleted.py"
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
 
     # Normal cleanup leaves no final extraction. Seed a stale semantic sidecar
     # to ensure the fast path replaces it rather than carrying it into Part C.
-    extraction_path = out / ".graphify_extract.json"
-    semantic_path = out / ".graphify_semantic.json"
+    extraction_path = out / ".nestiy_extract.json"
+    semantic_path = out / ".nestiy_semantic.json"
     assert not extraction_path.exists()
     semantic_path.write_text(json.dumps({
         "nodes": [{"id": "stale_semantic", "label": "stale"}],
         "edges": [],
         "hyperedges": [],
     }), encoding="utf-8")
-    (out / ".graphify_detect.json").write_text(json.dumps({
+    (out / ".nestiy_detect.json").write_text(json.dumps({
         "files": {"code": [str(changed), str(added)]},
     }), encoding="utf-8")
 
@@ -127,9 +127,9 @@ def test_codex_code_only_update_materializes_and_merges_fresh_ast(tmp_path: Path
     cache_seed = """
 import os
 from pathlib import Path
-from graphify.cache import save_semantic_cache
+from nestiy.cache import save_semantic_cache
 
-root = Path(os.environ["GRAPHIFY_TEST_ROOT"])
+root = Path(os.environ["NESTIY_TEST_ROOT"])
 saved = save_semantic_cache(
     [{"id": "cached_notes", "label": "cached", "source_file": str(root / "notes.md")}],
     [], [], root=root,
@@ -138,8 +138,8 @@ assert saved == 1
 """
     cache_env = {
         **os.environ,
-        "GRAPHIFY_OUT": "graphify-out",
-        "GRAPHIFY_TEST_ROOT": str(root),
+        "NESTIY_OUT": "nestiy-out",
+        "NESTIY_TEST_ROOT": str(root),
         "PYTHONPATH": str(REPO_ROOT),
     }
     subprocess.run(
@@ -180,7 +180,7 @@ assert saved == 1
         ],
         "hyperedges": [],
     }), encoding="utf-8")
-    (out / ".graphify_incremental.json").write_text(json.dumps({
+    (out / ".nestiy_incremental.json").write_text(json.dumps({
         "deleted_files": [str(deleted)],
         "new_files": {"code": [str(changed), str(added)]},
         "files": {"code": [str(changed), str(added)], "document": [str(notes)]},

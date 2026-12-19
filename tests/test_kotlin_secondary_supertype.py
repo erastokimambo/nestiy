@@ -1,4 +1,4 @@
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_secondary_constructor_keeps_class_and_interface_edges_distinct(tmp_path):

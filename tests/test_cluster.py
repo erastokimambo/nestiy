@@ -4,8 +4,8 @@ import networkx as nx
 import pytest
 from pathlib import Path
 from types import SimpleNamespace
-from graphify.build import build_from_json
-from graphify.cluster import cluster, cohesion_score, remap_communities_to_previous, score_all
+from nestiy.build import build_from_json
+from nestiy.cluster import cluster, cohesion_score, remap_communities_to_previous, score_all
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -129,7 +129,7 @@ def test_cluster_does_not_write_to_stderr(capsys):
     G = make_graph()
     cluster(G)
     captured = capsys.readouterr()
-    # Allow logging output (starts with [graphify]) but no raw ANSI codes
+    # Allow logging output (starts with [nestiy]) but no raw ANSI codes
     for line in captured.err.splitlines():
         assert "\x1b" not in line, f"cluster() wrote ANSI to stderr: {line!r}"
 
@@ -200,7 +200,7 @@ def test_native_leiden_matches_graspologic_wrapper(monkeypatch):
     if not (importlib.util.find_spec("graspologic_native")
             and importlib.util.find_spec("graspologic")):
         pytest.skip("graspologic / graspologic_native not installed")
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
 
     # Two triangles joined by a single edge: an unambiguous 2-community split.
     G = nx.Graph()
@@ -224,7 +224,7 @@ def test_native_leiden_returns_complete_partition():
     if sys.version_info < (3, 13):
         pytest.skip("graspologic-native is required directly on Python 3.13+")
     pytest.importorskip("graspologic_native")
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
 
     G = nx.Graph()
     G.add_node("isolated")
@@ -246,7 +246,7 @@ def test_native_leiden_returns_complete_partition():
 def test_native_leiden_returns_none_when_binding_absent(monkeypatch):
     """When graspologic_native cannot be imported, _native_leiden must return
     None so _partition falls through to the wrapper / Louvain, not crash."""
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
     monkeypatch.setitem(sys.modules, "graspologic_native", None)  # import → ImportError
     stable = nx.Graph()
     stable.add_edge("x", "y")
@@ -255,7 +255,7 @@ def test_native_leiden_returns_none_when_binding_absent(monkeypatch):
 
 def test_partition_passes_canonical_weighted_edges_to_native_leiden(monkeypatch):
     from types import SimpleNamespace
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
 
     # Record the call and check it below: _native_leiden treats any exception
     # from the binding as "unavailable", so an assert in here could not fail.
@@ -290,7 +290,7 @@ def test_partition_passes_canonical_weighted_edges_to_native_leiden(monkeypatch)
 
 def test_native_partition_error_preserves_wrapper_input(monkeypatch):
     from types import SimpleNamespace
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
 
     native_calls = []
     wrapper_edges = []
@@ -341,7 +341,7 @@ def test_partition_is_invariant_to_edge_endpoint_orientation():
     random.Random(0).shuffle(shuffled)
     flipped = build(shuffled, flip=True)
 
-    from graphify.cluster import _partition
+    from nestiy.cluster import _partition
     assert _grouping(_partition(forward, 1.0)) == _grouping(_partition(flipped, 1.0)), (
         "partition drifted with edge-endpoint orientation / insertion order"
     )
@@ -355,7 +355,7 @@ def test_cache_hit_matches_fresh_recompute(tmp_path):
     G = make_graph()
     fresh = cluster(G)
     cluster(G, cache_dir=tmp_path)  # warm the cache
-    cache_file = tmp_path / ".graphify_partition_cache.json"
+    cache_file = tmp_path / ".nestiy_partition_cache.json"
     assert cache_file.exists()
     cached = cluster(G, cache_dir=tmp_path)  # hit
     assert cached == fresh
@@ -367,7 +367,7 @@ def test_cache_miss_on_topology_change_recomputes(tmp_path, monkeypatch):
     G = make_graph()
     cluster(G, cache_dir=tmp_path)
     old_hash = json.loads(
-        (tmp_path / ".graphify_partition_cache.json").read_text()
+        (tmp_path / ".nestiy_partition_cache.json").read_text()
     )["topology_hash"]
 
     # Add a node+edge: topology changes -> different hash -> recompute.
@@ -377,7 +377,7 @@ def test_cache_miss_on_topology_change_recomputes(tmp_path, monkeypatch):
     H.add_edge(victim, "brand_new_node")
 
     recompute_sentinel = {"called": False}
-    import graphify.cluster as _cm
+    import nestiy.cluster as _cm
     real_partition = _cm._partition
 
     def _spy(*a, **kw):
@@ -389,7 +389,7 @@ def test_cache_miss_on_topology_change_recomputes(tmp_path, monkeypatch):
     assert recompute_sentinel["called"], "topology change must force a recompute"
     assert "brand_new_node" in {n for nodes in out.values() for n in nodes}
     new_hash = json.loads(
-        (tmp_path / ".graphify_partition_cache.json").read_text()
+        (tmp_path / ".nestiy_partition_cache.json").read_text()
     )["topology_hash"]
     assert new_hash != old_hash
 
@@ -398,11 +398,11 @@ def test_cache_fails_open_on_corrupt_sidecar(tmp_path):
     """A corrupt cache file must not raise: cluster() falls back to recompute."""
     G = make_graph()
     fresh = cluster(G)
-    (tmp_path / ".graphify_partition_cache.json").write_text("{not valid json")
+    (tmp_path / ".nestiy_partition_cache.json").write_text("{not valid json")
     out = cluster(G, cache_dir=tmp_path)
     assert out == fresh  # recomputed, and valid cache rewritten
     # the corrupt file was replaced by a valid one
-    json.loads((tmp_path / ".graphify_partition_cache.json").read_text())
+    json.loads((tmp_path / ".nestiy_partition_cache.json").read_text())
 
 
 def test_score_all_single_pass_parity_and_no_subgraph_allocations(monkeypatch):
@@ -464,7 +464,7 @@ def test_cohesion_score_avoids_subgraph_allocation_across_graph_types(monkeypatc
         assert cohesion_score(G, ["a", "b", "c"]) == pytest.approx(2 / 3)
         assert cohesion_score(G, ["a", "b", "missing"]) == pytest.approx(1 / 3)
 def test_ambiguous_scale_does_not_mutate_graph_and_subgraph_uses_native_fast_path():
-    from graphify.cluster import _native_leiden, _sorted_native_edges, _stable_partition_graph
+    from nestiy.cluster import _native_leiden, _sorted_native_edges, _stable_partition_graph
 
     G = nx.Graph()
     G.add_edge("a", "b", weight=2.0, confidence="AMBIGUOUS")
@@ -537,7 +537,7 @@ def test_cluster_string_weight_survives_louvain_fallback(monkeypatch):
     the fallback so the regression is actually exercised. See _stable_partition_graph.
     """
     import sys
-    import graphify.cluster as cluster_mod
+    import nestiy.cluster as cluster_mod
 
     monkeypatch.setattr(cluster_mod, "_native_leiden", lambda *a, **k: None)
     monkeypatch.setitem(sys.modules, "graspologic", None)
@@ -564,7 +564,7 @@ def test_topology_hash_no_xor_self_cancellation():
     """Reciprocal edges in a DiGraph must not cancel out (XOR self-cancellation).
     Previously, XOR with identical edge hashes would cancel to 0, producing
     false cache collisions. Now modular addition is used, so H + H != 0."""
-    from graphify.cluster import _topology_hash
+    from nestiy.cluster import _topology_hash
 
     # Edgeless graph with nodes a, b
     G_empty = nx.DiGraph()
@@ -584,7 +584,7 @@ def test_topology_hash_no_xor_self_cancellation():
 
 def test_topology_hash_multigraph_parallel_edges_no_cancellation():
     """Parallel edges in a MultiGraph must not cancel out (XOR self-cancellation)."""
-    from graphify.cluster import _topology_hash
+    from nestiy.cluster import _topology_hash
 
     G_empty = nx.MultiGraph()
     G_empty.add_nodes_from(["a", "b"])
@@ -602,7 +602,7 @@ def test_topology_hash_multigraph_parallel_edges_no_cancellation():
 
 def test_topology_hash_negative_zero_normalized():
     """-0.0 and 0.0 edge weights must produce the same topology hash."""
-    from graphify.cluster import _topology_hash
+    from nestiy.cluster import _topology_hash
 
     G_pos = nx.Graph()
     G_pos.add_edge("a", "b", weight=0.0, confidence="EXTRACTED")
@@ -617,7 +617,7 @@ def test_topology_hash_negative_zero_normalized():
 
 def test_topology_hash_undirected_insertion_order_invariant():
     """Undirected edge insertion order must not affect topology hash."""
-    from graphify.cluster import _topology_hash
+    from nestiy.cluster import _topology_hash
 
     G1 = nx.Graph()
     G1.add_nodes_from(["a", "b", "c"])
@@ -637,7 +637,7 @@ def test_topology_hash_undirected_insertion_order_invariant():
 
 def test_native_leiden_fallback_applies_ambiguous_scale(monkeypatch):
     """_native_leiden fallback path must apply ambiguous_scale to AMBIGUOUS edges."""
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
 
     # Force fallback by making _sorted_native_edges return None
     G = nx.Graph()
@@ -676,7 +676,7 @@ def test_native_leiden_fallback_does_not_double_scale_a_prescaled_stable_graph(m
     _stable_partition_graph; the fallback path must take its weights as-is and
     NOT apply ambiguous_scale a second time (the production call always passes
     stable_graph)."""
-    import graphify.cluster as cl
+    import nestiy.cluster as cl
 
     raw = nx.Graph()
     raw.add_nodes_from(["a", "b", "c"])
@@ -706,31 +706,31 @@ def test_native_leiden_fallback_does_not_double_scale_a_prescaled_stable_graph(m
 
 
 def test_ambiguous_scale_env_validation(monkeypatch):
-    """GRAPHIFY_AMBIGUOUS_SCALE must reject NaN, inf, and negative values."""
-    from graphify.cluster import cluster
+    """NESTIY_AMBIGUOUS_SCALE must reject NaN, inf, and negative values."""
+    from nestiy.cluster import cluster
 
     G = nx.Graph()
     G.add_edge("a", "b", weight=1.0, confidence="AMBIGUOUS")
     G.add_edge("b", "c", weight=1.0, confidence="EXTRACTED")
 
     # Test NaN
-    monkeypatch.setenv("GRAPHIFY_AMBIGUOUS_SCALE", "nan")
+    monkeypatch.setenv("NESTIY_AMBIGUOUS_SCALE", "nan")
     communities = cluster(G, ambiguous_scale=0.5)
     # Should fall back to default 0.5, not crash
     assert sum(len(v) for v in communities.values()) == G.number_of_nodes()
 
     # Test inf
-    monkeypatch.setenv("GRAPHIFY_AMBIGUOUS_SCALE", "inf")
+    monkeypatch.setenv("NESTIY_AMBIGUOUS_SCALE", "inf")
     communities = cluster(G, ambiguous_scale=0.5)
     assert sum(len(v) for v in communities.values()) == G.number_of_nodes()
 
     # Test negative
-    monkeypatch.setenv("GRAPHIFY_AMBIGUOUS_SCALE", "-1.0")
+    monkeypatch.setenv("NESTIY_AMBIGUOUS_SCALE", "-1.0")
     communities = cluster(G, ambiguous_scale=0.5)
     assert sum(len(v) for v in communities.values()) == G.number_of_nodes()
 
     # Valid value should work
-    monkeypatch.setenv("GRAPHIFY_AMBIGUOUS_SCALE", "0.25")
+    monkeypatch.setenv("NESTIY_AMBIGUOUS_SCALE", "0.25")
     communities = cluster(G, ambiguous_scale=0.5)
     assert sum(len(v) for v in communities.values()) == G.number_of_nodes()
 
@@ -738,7 +738,7 @@ def test_ambiguous_scale_env_validation(monkeypatch):
 def test_exclude_hubs_percentile_out_of_range_is_rejected():
     """exclude_hubs_percentile outside [0, 100] fails closed with a clear error
     (never an IndexError), while a valid percentile still works."""
-    from graphify.cluster import cluster
+    from nestiy.cluster import cluster
 
     G = nx.Graph()
     for i in range(5):
@@ -759,14 +759,14 @@ def test_load_cached_partition_rejects_string_nodes():
     """_load_cached_partition must reject string nodes (not list) to avoid corruption."""
     import tempfile
     from pathlib import Path
-    from graphify.cluster import _load_cached_partition, _store_cached_partition, _topology_hash
+    from nestiy.cluster import _load_cached_partition, _store_cached_partition, _topology_hash
 
     G = nx.Graph()
     G.add_edge("a", "b")
     G.add_edge("b", "c")
 
     with tempfile.TemporaryDirectory() as tmp:
-        cache_path = Path(tmp) / ".graphify_partition_cache.json"
+        cache_path = Path(tmp) / ".nestiy_partition_cache.json"
 
         # Compute a valid hash
         topo_hash = _topology_hash(G, resolution=1.0, exclude_hubs_percentile=None, ambiguous_scale=0.5)

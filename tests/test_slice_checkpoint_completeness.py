@@ -12,9 +12,9 @@ from unittest.mock import patch
 
 import pytest
 
-from graphify import llm
-from graphify.cache import check_semantic_cache
-from graphify.file_slice import FileSlice
+from nestiy import llm
+from nestiy.cache import check_semantic_cache
+from nestiy.file_slice import FileSlice
 
 
 def _big_doc(root: Path) -> Path:
@@ -128,7 +128,7 @@ def test_held_slices_are_cached_in_chunk_order_under_parallel_completion(tmp_pat
             [doc], backend="openai", root=tmp_path, cache_root=tmp_path / "out",
             max_concurrency=4, token_budget=1, max_retry_depth=0,
         )
-    entries = list((tmp_path / "out/graphify-out/cache/semantic").rglob("*.json"))
+    entries = list((tmp_path / "out/nestiy-out/cache/semantic").rglob("*.json"))
     assert len(entries) == 1
     labels = [n["label"] for n in json.loads(entries[0].read_text())["nodes"]]
     assert labels[0] == "early"
@@ -230,7 +230,7 @@ def _run_sliced(root: Path, files: "list[Path | FileSlice]", endpoint, **overrid
 
 @pytest.mark.parametrize("max_retry_depth", [0, 2])
 def test_tail_slice_timeout_keeps_the_file_partial(tmp_path, monkeypatch, max_retry_depth):
-    monkeypatch.delenv("GRAPHIFY_NO_INCREMENTAL_CACHE", raising=False)
+    monkeypatch.delenv("NESTIY_NO_INCREMENTAL_CACHE", raising=False)
     assert llm._looks_like_timeout(_TIMEOUT)
     doc = _big_doc(tmp_path)
     endpoint, failed = _tail_endpoint(_TIMEOUT)
@@ -243,7 +243,7 @@ def test_tail_slice_timeout_keeps_the_file_partial(tmp_path, monkeypatch, max_re
 
 
 def test_multi_unit_context_overflow_keeps_the_file_partial(tmp_path, monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_NO_INCREMENTAL_CACHE", raising=False)
+    monkeypatch.delenv("NESTIY_NO_INCREMENTAL_CACHE", raising=False)
     assert llm._looks_like_context_exceeded(_CONTEXT)
     note = _small_doc(tmp_path)
     doc = _big_doc(tmp_path)
@@ -263,7 +263,7 @@ def test_multi_unit_context_overflow_keeps_the_file_partial(tmp_path, monkeypatc
     {"token_budget": None, "chunk_size": 2},
 ])
 def test_same_runs_without_a_failure_cache_every_file(tmp_path, monkeypatch, overrides):
-    monkeypatch.delenv("GRAPHIFY_NO_INCREMENTAL_CACHE", raising=False)
+    monkeypatch.delenv("NESTIY_NO_INCREMENTAL_CACHE", raising=False)
     note = _small_doc(tmp_path)
     doc = _big_doc(tmp_path)
     endpoint, failed = _tail_endpoint(None)

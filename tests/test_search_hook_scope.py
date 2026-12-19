@@ -6,13 +6,13 @@ import sys
 
 import pytest
 
-from graphify.cli import _run_hook_guard, _search_is_outside_project
+from nestiy.cli import _run_hook_guard, _search_is_outside_project
 
 
 def _invoke(monkeypatch, project, tool_input):
     monkeypatch.chdir(project)
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project))
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(json.dumps({
         "session_id": "scope-test", "tool_input": tool_input,
     }).encode())))
@@ -25,8 +25,8 @@ def _invoke(monkeypatch, project, tool_input):
 @pytest.fixture
 def project(tmp_path):
     root = tmp_path / "project"
-    (root / "graphify-out").mkdir(parents=True)
-    (root / "graphify-out" / "graph.json").write_text("{}", encoding="utf-8")
+    (root / "nestiy-out").mkdir(parents=True)
+    (root / "nestiy-out" / "graph.json").write_text("{}", encoding="utf-8")
     return root
 
 
@@ -45,7 +45,7 @@ def project(tmp_path):
 def test_shell_external_search_is_silent(monkeypatch, project, command):
     outside = (project.parent / "external log.txt").as_posix()
     assert not _invoke(monkeypatch, project, {"command": command.format(outside=outside)})
-    assert not (project / "graphify-out/cache/hook_sessions/scope-test.nudges").exists()
+    assert not (project / "nestiy-out/cache/hook_sessions/scope-test.nudges").exists()
 
 
 @pytest.mark.parametrize("relative", [False, True])
@@ -73,11 +73,11 @@ def test_grep_tool_external_search_is_silent(monkeypatch, project, relative):
     {"command": "rg Findings -"},
 ])
 def test_project_or_uncertain_search_keeps_nudge(monkeypatch, project, tool_input):
-    assert "graphify query" in _invoke(monkeypatch, project, tool_input)
+    assert "nestiy query" in _invoke(monkeypatch, project, tool_input)
 
 
 def test_project_absolute_path_keeps_nudge(monkeypatch, project):
-    assert "graphify query" in _invoke(monkeypatch, project, {
+    assert "nestiy query" in _invoke(monkeypatch, project, {
         "pattern": "Findings", "path": str(project / "source.txt"),
     })
 
@@ -100,7 +100,7 @@ def test_relative_path_is_resolved_from_working_directory(monkeypatch, project):
 @pytest.mark.skipif(os.name != "nt", reason="Windows shell drive mappings")
 @pytest.mark.parametrize("path", ["/c/project", "/mnt/c/project"])
 def test_unmapped_shell_drive_path_keeps_nudge(monkeypatch, project, path):
-    assert "graphify query" in _invoke(monkeypatch, project, {"command": f"rg Findings {path}"})
+    assert "nestiy query" in _invoke(monkeypatch, project, {"command": f"rg Findings {path}"})
 
 
 def test_in_project_symlink_to_external_is_silent(monkeypatch, project, requires_symlinks):

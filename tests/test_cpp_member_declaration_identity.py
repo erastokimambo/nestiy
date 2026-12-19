@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json
-from graphify.export import to_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.export import to_json
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files, *, reverse=False):
@@ -188,7 +188,7 @@ def test_incremental_updates_recheck_member_proofs_and_keep_incoming_calls(tmp_p
         files["implementation.cpp"] = '#include "api.hpp"\nint api::Service::Run() { return 1; }'
     _extract(project, files)
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
-    command = [sys.executable, "-m", "graphify", "extract", str(project), "--code-only", "--no-cluster"]
+    command = [sys.executable, "-m", "nestiy", "extract", str(project), "--code-only", "--no-cluster"]
     initial = subprocess.run(command, env=env, cwd=tmp_path, text=True, capture_output=True)
     assert initial.returncode == 0, initial.stdout + initial.stderr
     changed = project / ("api.hpp" if change == "qualifier" else
@@ -203,9 +203,9 @@ def test_incremental_updates_recheck_member_proofs_and_keep_incoming_calls(tmp_p
         after = subprocess.run(command, env=env, cwd=tmp_path, text=True, capture_output=True)
         assert after.returncode == 0, after.stdout + after.stderr
     else:
-        from graphify.watch import _rebuild_code
+        from nestiy.watch import _rebuild_code
         assert _rebuild_code(project, changed_paths=[changed], no_cluster=True, acquire_lock=False)
-    saved = json.loads((project / "graphify-out/graph.json").read_text(encoding="utf-8"))
+    saved = json.loads((project / "nestiy-out/graph.json").read_text(encoding="utf-8"))
     members = _members(saved)
     assert len(members) == (2 if change == "qualifier" else 3 if change == "second-definition" else 1)
     merged = change in {"body", "new-definition"}

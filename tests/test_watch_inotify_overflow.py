@@ -1,6 +1,6 @@
 """Kernel-level characterization of the inotify overflow behind #5033.
 
-These tests exercise the mechanism, not Graphify's handler. The overflow
+These tests exercise the mechanism, not Nestiy's handler. The overflow
 rebuild loop is watchdog 7+ specific (watchdog 6 and older define
 ``IN_Q_OVERFLOW`` but never react to it, and use a different inotify API), so
 the listener tests skip unless watchdog 7+ is installed. Run them manually with
@@ -59,7 +59,7 @@ def test_default_mask_requests_read_events_but_change_filter_does_not():
     """#5033 root cause: the default mask asks for IN_OPEN / IN_CLOSE_NOWRITE."""
     events = pytest.importorskip("watchdog.events")
     inotify_c = pytest.importorskip("watchdog.observers.inotify_c")
-    from graphify.watch import _watch_event_filter
+    from nestiy.watch import _watch_event_filter
 
     constants = inotify_c.InotifyConstants
 

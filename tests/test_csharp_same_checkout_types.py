@@ -10,7 +10,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _FILES = {
     "Core/IThing.cs": "namespace Acme.Core; public interface IThing { void Run(); }\n",

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from graphify.build import build_merge, merge_raw_extraction
+from nestiy.build import build_merge, merge_raw_extraction
 
 
 @pytest.mark.parametrize("raw", [True, False])
@@ -29,7 +29,7 @@ def test_prune_only_named_corpus_path(
     hyperedges = [{"id": stem, "source_file": sf,
                    "nodes": [f"{stem}_{i}" for i in range(3)]}
                   for sf, stem in [("b.py", "b"), ("link.py", "link")]]
-    graph_path = tmp_path / "graphify-out" / "graph.json"
+    graph_path = tmp_path / "nestiy-out" / "graph.json"
     graph_path.parent.mkdir()
     graph_path.write_text(json.dumps({"nodes": nodes, "edges": edges,
                                       "hyperedges": hyperedges}), encoding="utf-8")
@@ -59,19 +59,19 @@ def test_cli_exclusion_keeps_included_target(tmp_path, requires_symlinks):
         "from b import beta\n\ndef main():\n    return beta()\n", encoding="utf-8")
 
     def run():
-        subprocess.run([sys.executable, "-m", "graphify", "extract", str(tmp_path),
+        subprocess.run([sys.executable, "-m", "nestiy", "extract", str(tmp_path),
                         "--code-only"], cwd=tmp_path, check=True, capture_output=True,
                        text=True, timeout=60)
 
     def ids():
-        data = json.loads((tmp_path / "graphify-out" / "graph.json").read_text())
+        data = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text())
         return {n["id"] for n in data["nodes"]}
 
     run()
     (tmp_path / "link.py").symlink_to("b.py")
     run()
     assert {"b", "b_beta", "link", "link_beta"} <= ids()
-    (tmp_path / ".graphifyignore").write_text("link.py\n", encoding="utf-8")
+    (tmp_path / ".nestiyignore").write_text("link.py\n", encoding="utf-8")
     run()
     assert {"b", "b_beta", "app", "app_main"} <= ids()
     assert not {"link", "link_beta"} & ids()

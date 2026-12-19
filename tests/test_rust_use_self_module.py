@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _write_fixture(
@@ -34,19 +34,19 @@ def _extract_fixture(
     return extract(
         paths,
         root=root,
-        cache_root=root / "graphify-out",
+        cache_root=root / "nestiy-out",
         parallel=False,
     )
 
 
 def _build_graph(root: Path) -> dict:
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     assert _rebuild_code(
         root, changed_paths=None, no_cluster=True, acquire_lock=False
     ) is True
     return json.loads(
-        (root / "graphify-out" / "graph.json").read_text(encoding="utf-8")
+        (root / "nestiy-out" / "graph.json").read_text(encoding="utf-8")
     )
 
 

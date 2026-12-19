@@ -1,9 +1,9 @@
 """#3144: the stale-skill warning must be actionable, and local SKILL.md
 edits must not vanish without a trace.
 
-A plain `graphify install` refreshes only the detected platform, so a stale
-`.graphify_version` at ANOTHER platform's destination made the warning
-permanent: it named no path, its advice ("run graphify install") did not
+A plain `nestiy install` refreshes only the detected platform, so a stale
+`.nestiy_version` at ANOTHER platform's destination made the warning
+permanent: it named no path, its advice ("run nestiy install") did not
 touch that copy, and only editing the marker by hand cleared it. And a
 reinstall replaced a user-edited SKILL.md wholesale — no diff, no prompt,
 no backup — while printing a line that read like a successful no-op.
@@ -14,9 +14,9 @@ import sys
 
 import pytest
 
-import graphify.__main__ as mainmod
-from graphify.install import __version__
-from graphify.install import _copy_skill_file, _platform_skill_destination
+import nestiy.__main__ as mainmod
+from nestiy.install import __version__
+from nestiy.install import _copy_skill_file, _platform_skill_destination
 
 
 # ---------------------------------------------------------------------------
@@ -24,31 +24,31 @@ from graphify.install import _copy_skill_file, _platform_skill_destination
 # ---------------------------------------------------------------------------
 
 def _stale(tmp_path):
-    d = tmp_path / "skills" / "graphify"
+    d = tmp_path / "skills" / "nestiy"
     d.mkdir(parents=True)
-    (d / "SKILL.md").write_text("---\nname: graphify\n---\nbody\n", encoding="utf-8")
-    (d / ".graphify_version").write_text("0.8.36", encoding="utf-8")
+    (d / "SKILL.md").write_text("---\nname: nestiy\n---\nbody\n", encoding="utf-8")
+    (d / ".nestiy_version").write_text("0.0.36", encoding="utf-8")
     return d / "SKILL.md"
 
 
 def test_the_warning_names_the_stale_destination_and_the_exact_command(tmp_path, capsys):
     mainmod._check_skill_version(_stale(tmp_path), platform_names=["antigravity"])
     err = capsys.readouterr().err
-    assert "0.8.36" in err and __version__ in err
-    assert str(tmp_path / "skills" / "graphify") in err, "the stale path must be named"
-    assert "graphify install --platform antigravity" in err
+    assert "0.0.36" in err and __version__ in err
+    assert str(tmp_path / "skills" / "nestiy") in err, "the stale path must be named"
+    assert "nestiy install --platform antigravity" in err
     assert "only the detected platform" in err
 
 
 def test_without_a_platform_name_the_generic_command_is_kept(tmp_path, capsys):
     mainmod._check_skill_version(_stale(tmp_path))
     err = capsys.readouterr().err
-    assert "graphify install" in err
+    assert "nestiy install" in err
 
 
 def test_a_current_skill_stays_silent(tmp_path, capsys):
     skill = _stale(tmp_path)
-    (skill.parent / ".graphify_version").write_text(__version__, encoding="utf-8")
+    (skill.parent / ".nestiy_version").write_text(__version__, encoding="utf-8")
     mainmod._check_skill_version(skill, platform_names=["claude"])
     assert capsys.readouterr().err == ""
 
@@ -97,4 +97,4 @@ def test_an_unmodified_reinstall_writes_no_backup(sandbox_home, capsys):
 def test_the_version_stamp_is_written_beside_the_skill(sandbox_home):
     _copy_skill_file("claude")
     dst = _platform_skill_destination("claude")
-    assert (dst.parent / ".graphify_version").read_text(encoding="utf-8") == __version__
+    assert (dst.parent / ".nestiy_version").read_text(encoding="utf-8") == __version__

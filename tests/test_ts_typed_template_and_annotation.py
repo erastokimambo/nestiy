@@ -4,7 +4,7 @@ import importlib
 
 import pytest
 
-extractor = importlib.import_module('graphify.extract')
+extractor = importlib.import_module('nestiy.extract')
 extract_js = extractor.extract_js
 
 

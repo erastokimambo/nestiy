@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 
 def _edge_set(G):
@@ -40,7 +40,7 @@ def test_qualified_annotation_does_not_bind_to_private_local_class(tmp_path: Pat
     )
 
     paths = [tmp_path / "app" / "client.py", tmp_path / "tests" / "test_fake.py"]
-    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache")
+    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache")
     G = build_from_json(res, root=str(tmp_path), directed=True)
     edges = _edge_set(G)
 
@@ -67,7 +67,7 @@ def test_bare_underscore_class_does_not_absorb_sibling_reference(tmp_path: Path)
         encoding="utf-8",
     )
     paths = [tmp_path / "producer.py", tmp_path / "private.py"]
-    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache")
+    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache")
     G = build_from_json(res, root=str(tmp_path), directed=True)
     edges = _edge_set(G)
     assert ("references", "producer_build", "private_thing") not in edges, (

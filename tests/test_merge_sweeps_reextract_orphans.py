@@ -11,7 +11,7 @@ from pathlib import Path
 
 from networkx.readwrite import json_graph
 
-from graphify.build import build_from_json, build_merge, take_shrink_accounting
+from nestiy.build import build_from_json, build_merge, take_shrink_accounting
 
 
 def _x(nodes, edges):

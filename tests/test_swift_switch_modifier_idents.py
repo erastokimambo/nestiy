@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract_swift, _swift_switch_modifier_ranges
+from nestiy.extract import extract_swift, _swift_switch_modifier_ranges
 
 # Contextual modifiers that tree-sitter-swift 0.7.4 misreads after `return`
 # in a switch case when the next token is an operator or a member access.

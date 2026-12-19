@@ -1,7 +1,7 @@
 """Module singletons must resolve without inventing edges for shadowed names."""
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, source, service="Svc"):
@@ -13,7 +13,7 @@ def _extract(tmp_path, source, service="Svc"):
     )
     (package / "caller.py").write_text(source, encoding="utf-8")
     result = extract(sorted(package.glob("*.py")), root=tmp_path,
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     nodes = {node["id"]: node for node in result["nodes"]}
     return [edge for edge in result["edges"]
             if edge["relation"] == "calls"

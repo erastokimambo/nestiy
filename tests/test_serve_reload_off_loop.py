@@ -17,7 +17,7 @@ anyio = pytest.importorskip("anyio")
 pytest.importorskip("mcp")
 from mcp import types  # noqa: E402
 
-from graphify import serve as serve_mod  # noqa: E402
+from nestiy import serve as serve_mod  # noqa: E402
 
 # Every test here asserts wall-clock latency; flaky under xdist CPU contention.
 pytestmark = pytest.mark.serial
@@ -59,7 +59,7 @@ async def _send(server, method, params) -> str:
             return (await server.request_handlers[types.CallToolRequest](req)).root.content[0].text
         req = types.ReadResourceRequest(method=method, params=params)
         return (await server.request_handlers[types.ReadResourceRequest](req)).root.contents[0].text
-    # mcp 2.x: graphify's on_* callbacks ignore the request context
+    # mcp 2.x: nestiy's on_* callbacks ignore the request context
     result = await server.get_request_handler(method).handler(None, params)
     return result.content[0].text if method == "tools/call" else result.contents[0].text
 
@@ -92,7 +92,7 @@ def test_concurrent_tool_calls_served_from_current_graph_during_reload(tmp_path,
 
 
 def test_resource_read_not_blocked_by_a_tool_call_reload(tmp_path, monkeypatch):
-    times = _concurrent(_server(tmp_path, monkeypatch), [_call_params(), _read_params("graphify://stats")])
+    times = _concurrent(_server(tmp_path, monkeypatch), [_call_params(), _read_params("nestiy://stats")])
     assert times[1] < DELAY / 2, times
 
 
@@ -101,9 +101,9 @@ def test_project_call_during_default_reload_answers_its_own_graph(tmp_path, monk
     worker thread is answered quickly from the project's graph, and the call
     that triggered the reload is still answered from the default graph."""
     proj = tmp_path / "proj"
-    (proj / "graphify-out").mkdir(parents=True)
+    (proj / "nestiy-out").mkdir(parents=True)
     nodes = [{"id": f"p{i}", "label": f"P{i}", "community": 0} for i in range(3)]
-    (proj / "graphify-out" / "graph.json").write_text(json.dumps({**GRAPH, "nodes": nodes}))
+    (proj / "nestiy-out" / "graph.json").write_text(json.dumps({**GRAPH, "nodes": nodes}))
     server = _server(tmp_path, monkeypatch, slow_only=str(tmp_path / "graph.json"))
     out, took = {}, {}
 
@@ -132,39 +132,39 @@ def _server_no_graph(tmp_path, monkeypatch):
 
 
 def test_read_resource_no_graph_surprises(tmp_path, monkeypatch):
-    """graphify://surprises returns a clear message when no graph is loaded,
+    """nestiy://surprises returns a clear message when no graph is loaded,
     instead of raising AttributeError."""
     server = _server_no_graph(tmp_path, monkeypatch)
-    result = anyio.run(_send, server, *_read_params("graphify://surprises"))
+    result = anyio.run(_send, server, *_read_params("nestiy://surprises"))
     assert "No graph loaded" in result
 
 
 def test_read_resource_no_graph_audit(tmp_path, monkeypatch):
-    """graphify://audit returns a clear message when no graph is loaded,
+    """nestiy://audit returns a clear message when no graph is loaded,
     instead of raising AttributeError."""
     server = _server_no_graph(tmp_path, monkeypatch)
-    result = anyio.run(_send, server, *_read_params("graphify://audit"))
+    result = anyio.run(_send, server, *_read_params("nestiy://audit"))
     assert "No graph loaded" in result
 
 
 def test_read_resource_no_graph_stats(tmp_path, monkeypatch):
-    """graphify://stats returns a clear message when no graph is loaded."""
+    """nestiy://stats returns a clear message when no graph is loaded."""
     server = _server_no_graph(tmp_path, monkeypatch)
-    result = anyio.run(_send, server, *_read_params("graphify://stats"))
+    result = anyio.run(_send, server, *_read_params("nestiy://stats"))
     assert "No graph loaded" in result
 
 
 def test_read_resource_no_graph_god_nodes(tmp_path, monkeypatch):
-    """graphify://god-nodes returns a clear message when no graph is loaded."""
+    """nestiy://god-nodes returns a clear message when no graph is loaded."""
     server = _server_no_graph(tmp_path, monkeypatch)
-    result = anyio.run(_send, server, *_read_params("graphify://god-nodes"))
+    result = anyio.run(_send, server, *_read_params("nestiy://god-nodes"))
     assert "No graph loaded" in result
 
 
 def test_read_resource_no_graph_questions(tmp_path, monkeypatch):
-    """graphify://questions returns a clear message when no graph is loaded."""
+    """nestiy://questions returns a clear message when no graph is loaded."""
     server = _server_no_graph(tmp_path, monkeypatch)
-    result = anyio.run(_send, server, *_read_params("graphify://questions"))
+    result = anyio.run(_send, server, *_read_params("nestiy://questions"))
     assert "No graph loaded" in result
 
 
@@ -172,19 +172,19 @@ def test_read_resource_with_graph_works(tmp_path, monkeypatch):
     """When a valid graph IS loaded, all resources return their normal results."""
     server = _server(tmp_path, monkeypatch)
 
-    surprises = anyio.run(_send, server, *_read_params("graphify://surprises"))
+    surprises = anyio.run(_send, server, *_read_params("nestiy://surprises"))
     assert "No graph loaded" not in surprises
     assert "Surprising cross-community connections" in surprises or "No surprising connections" in surprises
 
-    audit = anyio.run(_send, server, *_read_params("graphify://audit"))
+    audit = anyio.run(_send, server, *_read_params("nestiy://audit"))
     assert "No graph loaded" not in audit
     assert "Total edges" in audit
 
-    stats = anyio.run(_send, server, *_read_params("graphify://stats"))
+    stats = anyio.run(_send, server, *_read_params("nestiy://stats"))
     assert "No graph loaded" not in stats
     assert "Nodes:" in stats
 
-    god_nodes = anyio.run(_send, server, *_read_params("graphify://god-nodes"))
+    god_nodes = anyio.run(_send, server, *_read_params("nestiy://god-nodes"))
     assert "No graph loaded" not in god_nodes
     assert "God nodes" in god_nodes
 
@@ -194,14 +194,14 @@ def test_read_resource_warms_default_graph_on_lazy_creation(tmp_path, monkeypatc
     and return graph data without needing a tool call first."""
     import json
     import anyio
-    from graphify import serve as serve_mod
+    from nestiy import serve as serve_mod
     from mcp import types
 
     # Start server WITHOUT a graph.json
     server = serve_mod._build_server(str(tmp_path / "graph.json"))
 
     # Verify no graph initially
-    result = anyio.run(_send, server, *_read_params("graphify://stats"))
+    result = anyio.run(_send, server, *_read_params("nestiy://stats"))
     assert "No graph loaded" in result
 
     # Now create the graph.json
@@ -210,7 +210,7 @@ def test_read_resource_warms_default_graph_on_lazy_creation(tmp_path, monkeypatc
     graph_path.write_text(json.dumps(graph_data))
 
     # Read resource again - should now warm and return graph data
-    result = anyio.run(_send, server, *_read_params("graphify://stats"))
+    result = anyio.run(_send, server, *_read_params("nestiy://stats"))
     assert "No graph loaded" not in result
     assert "Nodes: 1" in result
 
@@ -220,7 +220,7 @@ def test_read_resource_handles_corrupt_default_graph(tmp_path, monkeypatch):
     raising RuntimeError."""
     import json
     import anyio
-    from graphify import serve as serve_mod
+    from nestiy import serve as serve_mod
 
     # Create a corrupt graph.json
     graph_path = tmp_path / "graph.json"
@@ -231,22 +231,22 @@ def test_read_resource_handles_corrupt_default_graph(tmp_path, monkeypatch):
 
     # Reading any graph resource should return the no-graph message
     # without raising RuntimeError
-    for uri in ["graphify://stats", "graphify://surprises", "graphify://audit",
-                "graphify://god-nodes", "graphify://questions"]:
+    for uri in ["nestiy://stats", "nestiy://surprises", "nestiy://audit",
+                "nestiy://god-nodes", "nestiy://questions"]:
         result = anyio.run(_send, server, *_read_params(uri))
         assert "No graph loaded" in result, f"URI {uri} raised instead of returning no-graph message"
 
 
 def test_read_resource_report_uses_default_graph_path(tmp_path, monkeypatch):
-    """graphify://report returns the default project's report even after
+    """nestiy://report returns the default project's report even after
     active_graph_path pointed to another project via a tool call."""
     import json
     import anyio
-    from graphify import serve as serve_mod
+    from nestiy import serve as serve_mod
     from mcp import types
 
-    # Create default project with graph and report in graphify-out/
-    default_out = tmp_path / "graphify-out"
+    # Create default project with graph and report in nestiy-out/
+    default_out = tmp_path / "nestiy-out"
     default_graph_path = default_out / "graph.json"
     default_out.mkdir(parents=True, exist_ok=True)
     graph_data = {"directed": True, "nodes": [{"id": "a", "label": "A", "community": 0}], "edges": []}
@@ -257,16 +257,16 @@ def test_read_resource_report_uses_default_graph_path(tmp_path, monkeypatch):
 
     # Create a second project with different report
     proj = tmp_path / "proj"
-    (proj / "graphify-out").mkdir(parents=True, exist_ok=True)
+    (proj / "nestiy-out").mkdir(parents=True, exist_ok=True)
     proj_graph_data = {"directed": True, "nodes": [{"id": "b", "label": "B", "community": 1}], "edges": []}
-    (proj / "graphify-out" / "graph.json").write_text(json.dumps({"directed": True, "nodes": [{"id": "b", "label": "B", "community": 1}], "edges": []}))
-    (proj / "graphify-out" / "GRAPH_REPORT.md").write_text("# Project Report\n\nContent from project.")
+    (proj / "nestiy-out" / "graph.json").write_text(json.dumps({"directed": True, "nodes": [{"id": "b", "label": "B", "community": 1}], "edges": []}))
+    (proj / "nestiy-out" / "GRAPH_REPORT.md").write_text("# Project Report\n\nContent from project.")
 
     # Start server with default graph
     server = serve_mod._build_server(str(default_graph_path))
 
     # Read report from default project - should work
-    result = anyio.run(_send, server, *_read_params("graphify://report"))
+    result = anyio.run(_send, server, *_read_params("nestiy://report"))
     assert "Default Project Report" in result
 
     # Now make a tool call with project_path=proj, which mutates active_graph_path
@@ -276,7 +276,7 @@ def test_read_resource_report_uses_default_graph_path(tmp_path, monkeypatch):
 
     # Now read report again - should STILL return default project's report
     # (not the project's report), because report is anchored to _default_graph_path
-    result = anyio.run(_send, server, *_read_params("graphify://report"))
+    result = anyio.run(_send, server, *_read_params("nestiy://report"))
     assert "Default Project Report" in result
     assert "Content from default" in result
     # The project's report should NOT be returned

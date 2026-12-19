@@ -10,8 +10,8 @@ import json
 
 import pytest
 
-import graphify.__main__ as mainmod
-from graphify.cli import EXIT_AMBIGUOUS, EXIT_NOT_FOUND
+import nestiy.__main__ as mainmod
+from nestiy.cli import EXIT_AMBIGUOUS, EXIT_NOT_FOUND
 
 
 def _write_graph(tmp_path):
@@ -45,7 +45,7 @@ def _write_graph(tmp_path):
 
 def _run(monkeypatch, capsys, *argv):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", *argv])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", *argv])
     try:
         mainmod.main()
     except SystemExit as exc:

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 ENUM_A = "pub enum Field {\n    Value(String),\n}\n"
 STRUCT_VALUE = "pub struct Value;\n"

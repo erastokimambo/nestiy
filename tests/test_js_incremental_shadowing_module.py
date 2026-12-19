@@ -30,16 +30,16 @@ _COMMANDS = {
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {node["id"] for node in graph["nodes"]}
     edges = {
         (edge["source"], edge["target"], edge["relation"])
@@ -131,7 +131,7 @@ def test_importer_follows_added_file_that_takes_over_its_import(
 def test_added_file_selects_only_importers_of_the_same_import_path(
     tmp_path: Path, added: str, expected: list[str]
 ) -> None:
-    from graphify.watch import _js_shadowed_importers
+    from nestiy.watch import _js_shadowed_importers
 
     root = tmp_path.resolve()
     _write(root, {"src/index.js": "", "src/use.ts": "", "src/plain.ts": "", added: ""})

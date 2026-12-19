@@ -14,8 +14,8 @@ import json
 
 import networkx as nx
 
-from graphify.exporters.html import to_html
-from graphify.tree_html import emit_html
+from nestiy.exporters.html import to_html
+from nestiy.tree_html import emit_html
 
 DANGEROUS = [
     "foo <!-- bar components the panel",   # unclosed comment opener

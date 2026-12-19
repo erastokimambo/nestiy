@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from graphify.paths import write_json_atomic
+from nestiy.paths import write_json_atomic
 
 
 def test_write_json_atomic_chunked_matches_json_dumps_byte_for_byte(tmp_path: Path) -> None:

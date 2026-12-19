@@ -1,6 +1,6 @@
 """#4807: a doc only partly read during ``--update`` is queued again by the next ``--update``.
 
-Step B3.5 lists the files a subagent read only partway in ``.graphify_partial.txt``. A full
+Step B3.5 lists the files a subagent read only partway in ``.nestiy_partial.txt``. A full
 build's Step 9 passes that list to ``_stamped_manifest_files``, so those files stay unstamped and
 ``detect_incremental`` queues them again (#2225). The ``--update`` runbook writes the manifest
 itself, so it has to pass the list too, and leave it for Step 9 when an agent runs that after the
@@ -41,8 +41,8 @@ LONG_V1 = "".join(f"line {i} about Widget\n" for i in range(3000))
 FULL_BUILD = """
 import sys
 from pathlib import Path
-from graphify.cli import _stamped_manifest_files
-from graphify.detect import detect, save_manifest
+from nestiy.cli import _stamped_manifest_files
+from nestiy.detect import detect, save_manifest
 root = Path(sys.argv[1])
 extraction = {'nodes': [{'id': 'long_widget', 'source_file': 'guide/long.md'},
                         {'id': 'notes_gear', 'source_file': 'notes.md'},
@@ -55,7 +55,7 @@ save_manifest(_stamped_manifest_files(detect(root)['files'], extraction, root), 
 QUEUED = """
 import json, sys
 from pathlib import Path
-from graphify.detect import detect_incremental
+from nestiy.detect import detect_incremental
 root = Path(sys.argv[1]).resolve()
 new = detect_incremental(Path(sys.argv[1]))['new_files']
 print(json.dumps(sorted(Path(f).resolve().relative_to(root).as_posix()
@@ -77,17 +77,17 @@ def _cases(*, step9: bool) -> list:
     """One case per distinct set of blocks (detect, populate, merge, Step 9), named by host."""
     platforms = gen.load_platforms()
     hosts = sorted(m.group(1) for a in gen.render_all(platforms)
-                   if (m := re.fullmatch(r"graphify/skills/(\w+)/references/update\.md", a.path)))
+                   if (m := re.fullmatch(r"nestiy/skills/(\w+)/references/update\.md", a.path)))
     cases: dict[tuple[str, ...], list[str]] = {}
     for host in hosts:
         rendered = {a.path: a.content for a in gen.render_all(platforms, only=host)}
-        update = _bash_blocks(rendered[f"graphify/skills/{host}/references/update.md"])
+        update = _bash_blocks(rendered[f"nestiy/skills/{host}/references/update.md"])
         blocks = (_one(update, "result = detect_incremental("),
                   _one(update, "'all_files': r.get('files'"),
                   _one(update, "build_merge("))
         if step9:
             core = next(text for path, text in rendered.items()
-                        if re.fullmatch(r"graphify/skill(-\w+)?\.md", path))
+                        if re.fullmatch(r"nestiy/skill(-\w+)?\.md", path))
             found = [b for b in _bash_blocks(core) if "Update cumulative cost tracker" in b]
             if not found:  # Step 9 rendered for PowerShell (windows)
                 continue
@@ -99,20 +99,20 @@ def _cases(*, step9: bool) -> list:
 
 def _env() -> dict[str, str]:
     # The blocks are `python -c "..."` strings run by bash, which expands any backticks in them:
-    # keep an installed graphify off PATH so nothing it prints can reach the Python source. Pin
+    # keep an installed nestiy off PATH so nothing it prints can reach the Python source. Pin
     # the output directory, and drop the startup files a non-interactive bash would source.
     path = os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep)
-                           if not (Path(p) / "graphify").exists())
+                           if not (Path(p) / "nestiy").exists())
     env = {k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}
-    return {**env, "PATH": path, "PYTHONPATH": str(REPO_ROOT), "GRAPHIFY_OUT": "graphify-out"}
+    return {**env, "PATH": path, "PYTHONPATH": str(REPO_ROOT), "NESTIY_OUT": "nestiy-out"}
 
 
 def _bash(block: str, proj: Path, root: str) -> str:
-    # Since #4762 the block reads the scan root from the trusted .graphify_root
+    # Since #4762 the block reads the scan root from the trusted .nestiy_root
     # sidecar instead of a substituted literal; write it as Step 1 would.
-    out = proj / "graphify-out"
+    out = proj / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
-    (out / ".graphify_root").write_text(root, encoding="utf-8")
+    (out / ".nestiy_root").write_text(root, encoding="utf-8")
     block = block.replace("IS_DIRECTED", "False")
     # -e: a block that runs more commands after its Python (Step 9's cleanup) must not hide a
     # Python failure behind their exit status.
@@ -134,15 +134,15 @@ def _queued(proj: Path, root: str) -> list[str]:
 
 
 def _built_project(tmp_path: Path, root: str) -> Path:
-    """A project at tmp_path/proj with scan root proj/<root>, as `/graphify <root>` builds it."""
+    """A project at tmp_path/proj with scan root proj/<root>, as `/nestiy <root>` builds it."""
     proj = tmp_path / "proj"
     (proj / root / "guide").mkdir(parents=True)
-    out = proj / "graphify-out"
+    out = proj / "nestiy-out"
     out.mkdir()
     (proj / root / LONG).write_text(LONG_V1, encoding="utf-8")
     (proj / root / "notes.md").write_text("# Notes\nGear\n", encoding="utf-8")
     (proj / root / "short.md").write_text("# Short\nGadget uses Widget\n", encoding="utf-8")
-    (out / ".graphify_python").write_text(sys.executable, encoding="utf-8")
+    (out / ".nestiy_python").write_text(sys.executable, encoding="utf-8")
     _python(FULL_BUILD, proj, root)
     (out / "graph.json").write_text(json.dumps({
         "nodes": [{"id": "long_widget", "label": "Widget", "source_file": LONG},
@@ -158,14 +158,14 @@ def _update(proj: Path, root: str, detect: str, populate: str, merge: str, *,
             nodes: list[dict], partial: list[str] | None) -> None:
     """One --update up to its manifest write: detection, this run's extraction (Part C's
     output), the list B3.5 writes when it runs (None: it did not), then the merge."""
-    out = proj / "graphify-out"
+    out = proj / "nestiy-out"
     _bash(detect, proj, root)
     _bash(populate, proj, root)
-    (out / ".graphify_extract.json").write_text(json.dumps({
+    (out / ".nestiy_extract.json").write_text(json.dumps({
         "nodes": nodes, "edges": [], "hyperedges": [], "input_tokens": 0, "output_tokens": 0,
     }), encoding="utf-8")
     if partial is not None:
-        (out / ".graphify_partial.txt").write_text("\n".join(partial), encoding="utf-8")
+        (out / ".nestiy_partial.txt").write_text("\n".join(partial), encoding="utf-8")
     _bash(merge, proj, root)
 
 
@@ -200,7 +200,7 @@ def test_partly_read_doc_is_queued_again_by_the_next_update(
 
     assert _queued(proj, root) == partly_read
     # What this run read of each is kept until the retry replaces it.
-    extract = proj / "graphify-out" / ".graphify_extract.json"
+    extract = proj / "nestiy-out" / ".nestiy_extract.json"
     merged = {(node.get("label"), node.get("source_file"))
               for node in json.loads(extract.read_text(encoding="utf-8"))["nodes"]}
     assert {("Long Head", LONG), ("Pinion", "notes.md")} <= merged

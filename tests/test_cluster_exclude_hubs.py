@@ -9,7 +9,7 @@ from __future__ import annotations
 import networkx as nx
 import pytest
 
-from graphify.cluster import cluster
+from nestiy.cluster import cluster
 
 
 def _hub_with_private_leaves():

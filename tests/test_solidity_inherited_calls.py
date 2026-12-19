@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     _ilu.find_spec("tree_sitter_solidity") is None,
@@ -169,7 +169,7 @@ def test_a_name_no_base_declares_is_never_matched_corpus_wide(tmp_path: Path):
 
 
 def test_changed_files_rebuild_keeps_inherited_calls(tmp_path: Path):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     files = {
         "Context.sol": _CONTEXT,
@@ -198,7 +198,7 @@ def test_changed_files_rebuild_keeps_inherited_calls(tmp_path: Path):
     assert _rebuild_code(full, no_cluster=True, acquire_lock=False, force=True)
 
     def edges_of(root: Path) -> set[tuple[object, object, object]]:
-        g = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        g = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         label = {n["id"]: n.get("label") for n in g["nodes"]}
         links = g.get("links", g.get("edges", []))
         return {

@@ -49,18 +49,18 @@ raw/
 Install and set up the skill for your platform:
 
 ```bash
-pip install graphifyy
+pip install nestiy
 
-graphify install                        # Claude Code
-graphify install --platform codex       # Codex
-graphify install --platform opencode    # OpenCode
-graphify install --platform claw        # OpenClaw
+nestiy install                        # Claude Code
+nestiy install --platform codex       # Codex
+nestiy install --platform opencode    # OpenCode
+nestiy install --platform claw        # OpenClaw
 ```
 
 Then open your AI coding assistant in this directory and type:
 
 ```
-/graphify ./raw
+/nestiy ./raw
 ```
 
 ## What to expect

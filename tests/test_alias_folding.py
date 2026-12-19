@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 from contextlib import redirect_stderr
 
-from graphify.build import (
+from nestiy.build import (
     _fold_confidence,
     _fold_edge_aliases,
     _fold_node_aliases,

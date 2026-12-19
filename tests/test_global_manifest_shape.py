@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from graphify import global_graph
+from nestiy import global_graph
 
 
 @pytest.mark.parametrize("payload", [None, [], {}, {"repos": []}])

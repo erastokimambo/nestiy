@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _calls(tmp_path: Path, files: dict[str, str], caller: str) -> list[tuple[str, str]]:
@@ -21,7 +21,7 @@ def _calls(tmp_path: Path, files: dict[str, str], caller: str) -> list[tuple[str
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     result = extract(sorted(tmp_path / rel for rel in files), root=tmp_path,
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     node = {n["id"]: n for n in result["nodes"]}
     return sorted(
         (node[e["target"]]["label"], node[e["target"]]["source_file"].replace("\\", "/").rsplit("/", 2)[-2])

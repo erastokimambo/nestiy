@@ -20,9 +20,9 @@ import pytest
 
 pytest.importorskip("tree_sitter_python")
 
-import graphify.extractors.resolution as resolution
-from graphify.extract import extract
-from graphify.extractors.resolution import _parse_python_tree
+import nestiy.extractors.resolution as resolution
+from nestiy.extract import extract
+from nestiy.extractors.resolution import _parse_python_tree
 
 
 class _TrackedSource(bytes):

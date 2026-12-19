@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract, extract_ruby
-from graphify.ruby_resolution import resolve_ruby_member_calls
+from nestiy.extract import extract, extract_ruby
+from nestiy.ruby_resolution import resolve_ruby_member_calls
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────

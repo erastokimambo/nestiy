@@ -4,14 +4,14 @@ import json
 
 import pytest
 
-import graphify.__main__ as mainmod
-from graphify import extract as extract_mod
+import nestiy.__main__ as mainmod
+from nestiy import extract as extract_mod
 
 
 @pytest.fixture
 def typescript_project(tmp_path, monkeypatch):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     root = tmp_path / "source"
     root.mkdir()
     for name in ("alpha", "beta"):
@@ -36,7 +36,7 @@ def _point_to(root, target):
 
 
 def _run(monkeypatch, root, out, *, raw, extra=()):
-    args = ["graphify", "extract", str(root), "--code-only", "--out", str(out), *extra]
+    args = ["nestiy", "extract", str(root), "--code-only", "--out", str(out), *extra]
     if raw:
         args.append("--no-cluster")
     monkeypatch.setattr(mainmod.sys, "argv", args)
@@ -44,7 +44,7 @@ def _run(monkeypatch, root, out, *, raw, extra=()):
         mainmod.main()
     except SystemExit as exc:
         assert exc.code in (None, 0)
-    return json.loads((out / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((out / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _local_caller_edges(graph, caller="caller.ts"):
@@ -81,7 +81,7 @@ def test_extract_refreshes_unchanged_typescript_importers(
         "_origin": "semantic",
     }
     prior["nodes"].append(semantic_note)
-    (out / "graphify-out" / "graph.json").write_text(json.dumps(prior), encoding="utf-8")
+    (out / "nestiy-out" / "graph.json").write_text(json.dumps(prior), encoding="utf-8")
 
     if change == "remove":
         (root / "tsconfig.base.json").unlink()
@@ -97,7 +97,7 @@ def test_extract_refreshes_unchanged_typescript_importers(
         node["id"] == semantic_note["id"] and node.get("_origin") == "semantic"
         for node in warm["nodes"]
     )
-    assert not (root / "graphify-out").exists()
+    assert not (root / "nestiy-out").exists()
 
 
 def test_extract_rechecks_lockfile_but_keeps_ordinary_edits_incremental(
@@ -142,7 +142,7 @@ def test_extract_rechecks_lockfile_but_keeps_ordinary_edits_incremental(
 def test_extract_refreshes_cached_astro_imports(tmp_path, monkeypatch, typescript_project, workers):
     root = typescript_project
     out = tmp_path / "output"
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", str(workers))
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", str(workers))
     if workers > 1:
         for index in range(20):
             (root / f"worker-input-{index}.ts").write_text(
@@ -174,7 +174,7 @@ def test_extract_retries_incomplete_refresh_after_deleting_last_config(
     (root / "tsconfig.base.json").replace(config)
     prior = _run(monkeypatch, root, out, raw=raw)
     assert ("calls", "alpha.ts") in _local_caller_edges(prior)
-    manifest = out / "graphify-out" / "manifest.json"
+    manifest = out / "nestiy-out" / "manifest.json"
     snapshot = manifest.read_bytes()
 
     config.unlink()

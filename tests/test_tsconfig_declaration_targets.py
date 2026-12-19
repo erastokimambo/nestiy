@@ -1,7 +1,7 @@
 """#5223: tsconfig `extends` and `paths` declarations point at scanned files."""
 import pytest
-from graphify.extract import collect_files, extract
-from graphify.build import build_from_json
+from nestiy.extract import collect_files, extract
+from nestiy.build import build_from_json
 
 
 def _edges(tmp_path, files):

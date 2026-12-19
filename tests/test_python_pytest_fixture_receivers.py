@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _RUNNER = "class CliRunner:\n    def invoke(self, cli):\n        return cli\n"
 _OTHER = "class Other:\n    def invoke(self, cli):\n        return cli\n"
@@ -23,7 +23,7 @@ def _calls(tmp_path: Path, files: dict[str, str]):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    r = extract(paths, root=tmp_path, cache_root=tmp_path / "graphify-out", parallel=False)
+    r = extract(paths, root=tmp_path, cache_root=tmp_path / "nestiy-out", parallel=False)
     nodes = {n["id"]: n for n in r["nodes"]}
     owner = {e["target"]: nodes[e["source"]]["label"] for e in r["edges"] if e["relation"] == "method"}
     return {(nodes[e["source"]]["label"], owner.get(e["target"], ""), nodes[e["target"]]["label"])
@@ -106,7 +106,7 @@ def test_yield_fixture_with_iterator_annotation(tmp_path: Path):
 
 
 def test_changed_test_file_rebuild_keeps_the_fixture_edge(tmp_path: Path):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     files = {
         "app/__init__.py": "",
@@ -130,7 +130,7 @@ def test_changed_test_file_rebuild_keeps_the_fixture_edge(tmp_path: Path):
     assert _rebuild_code(full, no_cluster=True, acquire_lock=False, force=True)
 
     def calls_of(root):
-        g = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        g = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         return {(e["source"], e["target"]) for e in g.get("links", g.get("edges", [])) if e["relation"] == "calls"}
 
     assert calls_of(inc) == calls_of(full)
@@ -138,9 +138,9 @@ def test_changed_test_file_rebuild_keeps_the_fixture_edge(tmp_path: Path):
 
 
 def test_schema_bump_retires_entries_cached_without_fixture_markers(tmp_path: Path, monkeypatch):
-    import graphify.cache as cache_mod
-    from graphify.cache import save_cached
-    from graphify.extract import extract_python
+    import nestiy.cache as cache_mod
+    from nestiy.cache import save_cached
+    from nestiy.extract import extract_python
 
     files = {
         "app/__init__.py": "",
@@ -180,7 +180,7 @@ def test_rebuild_after_the_imported_class_moves_matches_a_full_build(tmp_path: P
     # (Only the fixture arm's edges are compared: the unchanged conftest's own
     # `CliRunner()` call is not re-resolved on a changed-files rebuild, the
     # same on 0.9.85, #3570.)
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     files = {
         "app/__init__.py": "",
@@ -205,7 +205,7 @@ def test_rebuild_after_the_imported_class_moves_matches_a_full_build(tmp_path: P
     assert _rebuild_code(full, no_cluster=True, acquire_lock=False, force=True)
 
     def fixture_calls(root):
-        g = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        g = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         return {(e["source"], e["target"]) for e in g.get("links", g.get("edges", []))
                 if e["relation"] == "calls" and e["source"].endswith("test_run")}
 

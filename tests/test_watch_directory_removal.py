@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from graphify import watch as watch_mod
+from nestiy import watch as watch_mod
 
 
 @pytest.mark.parametrize("event_type", ["deleted", "moved"])
@@ -15,7 +15,7 @@ def test_linux_watch_reconciles_removed_subtree(tmp_path, monkeypatch, event_typ
     package = root / "pkg"
     package.mkdir(parents=True)
     if ignored:
-        (root / ".graphifyignore").write_text("pkg/\n", encoding="utf-8")
+        (root / ".nestiyignore").write_text("pkg/\n", encoding="utf-8")
     calls = []
 
     class FakeObserver:

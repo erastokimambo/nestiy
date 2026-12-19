@@ -7,8 +7,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from graphify import cache
-from graphify import detect as detect_mod
+from nestiy import cache
+from nestiy import detect as detect_mod
 
 
 MEDIA_SUFFIXES = [
@@ -63,7 +63,7 @@ def test_detect_keeps_media_without_counting_it(tmp_path, monkeypatch, cached_co
         ("_stat_index_dirty", False),
     ):
         monkeypatch.setattr(cache, name, value)
-    monkeypatch.setenv("GRAPHIFY_MTIME_GRANULARITY_MS", "2000")
+    monkeypatch.setenv("NESTIY_MTIME_GRANULARITY_MS", "2000")
 
     media_paths = [tmp_path / f"media_{index}{suffix}"
                    for index, suffix in enumerate(MEDIA_SUFFIXES)]

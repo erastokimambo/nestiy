@@ -8,7 +8,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.export import to_json
+from nestiy.export import to_json
 
 
 def _reject_constant(value: str) -> None:

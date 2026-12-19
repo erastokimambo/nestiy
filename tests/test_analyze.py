@@ -4,10 +4,10 @@ import random
 import networkx as nx
 import pytest
 from pathlib import Path
-from graphify.build import build_from_json
-from graphify.cluster import cluster
-from graphify.analyze import god_nodes, surprising_connections, _is_concept_node, graph_diff, _surprise_score, _file_category, _is_json_key_node, find_import_cycles, suggest_questions
-from graphify.extract import _make_id
+from nestiy.build import build_from_json
+from nestiy.cluster import cluster
+from nestiy.analyze import god_nodes, surprising_connections, _is_concept_node, graph_diff, _surprise_score, _file_category, _is_json_key_node, find_import_cycles, suggest_questions
+from nestiy.extract import _make_id
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -728,7 +728,7 @@ def test_suggest_questions_bridge_ignores_unclustered_neighbors_and_is_determini
 
 
 def _make_file_node(path: str) -> tuple[str, dict]:
-    """Create a graph node resembling real graphify schema."""
+    """Create a graph node resembling real nestiy schema."""
     nid = _make_id(path)
     return nid, {"label": Path(path).name, "source_file": path, "file_type": "code"}
 
@@ -942,7 +942,7 @@ def _betweenness_case(n: int, m: int, *, directed: bool = False, extras: bool = 
 )
 @pytest.mark.parametrize("by_level", [False, True], ids=["auto", "by_level"])
 def test_betweenness_matches_networkx_bit_for_bit(G, k, by_level, monkeypatch):
-    from graphify import analyze
+    from nestiy import analyze
 
     if by_level:
         # Run every level through numpy, however narrow.
@@ -996,7 +996,7 @@ def _multi_case(directed: bool) -> nx.Graph:
 @pytest.mark.parametrize("by_level", [False, True], ids=["auto", "by_level"])
 def test_betweenness_sums_in_networkx_order(G, k, by_level, monkeypatch):
     """Exact equality on graphs where the order of every sum shows in the result."""
-    from graphify import analyze
+    from nestiy import analyze
 
     if by_level:
         monkeypatch.setattr(analyze, "_MIN_ENTRIES_PER_LEVEL", 0)
@@ -1007,7 +1007,7 @@ def test_betweenness_sums_in_networkx_order(G, k, by_level, monkeypatch):
 def test_betweenness_hands_narrow_searches_to_the_scalar_loop(monkeypatch):
     """Wide sources run by level; once a long chain drags the levels below the
     threshold, the remaining sources go node by node into the same scores."""
-    from graphify import analyze
+    from nestiy import analyze
 
     G = _layered_case(30, 8, 0.3, seed=6)
     nx.add_path(G, [f"chain{i:03d}" for i in range(400)])
@@ -1027,14 +1027,14 @@ def test_betweenness_hands_narrow_searches_to_the_scalar_loop(monkeypatch):
 @pytest.mark.parametrize("size", [1, 300, 1 << 16, (1 << 16) + 1, 200_000])
 def test_descending_order_is_a_stable_descending_sort(size):
     import numpy as np
-    from graphify.analyze import _descending_order
+    from nestiy.analyze import _descending_order
 
     key = np.random.default_rng(size).integers(0, size, 3 * size + 5).astype(np.intp)
     assert np.array_equal(_descending_order(key, size), np.argsort(-key, kind="stable"))
 
 
 def test_god_nodes_and_surprises_return_empty_when_top_n_non_positive():
-    from graphify.analyze import god_nodes, surprising_connections, _is_concept_node
+    from nestiy.analyze import god_nodes, surprising_connections, _is_concept_node
 
     G = nx.Graph()
     G.add_node("hub", label="Auth", source_file="auth.py")
@@ -1052,7 +1052,7 @@ def test_god_nodes_and_surprises_return_empty_when_top_n_non_positive():
 
 
 def test_file_and_json_key_node_checks_handle_non_string_attrs():
-    from graphify.analyze import _is_file_node, _is_json_key_node, god_nodes
+    from nestiy.analyze import _is_file_node, _is_json_key_node, god_nodes
 
     G = nx.Graph()
     G.add_node("n1", label=123, source_file="a.py")
@@ -1100,7 +1100,7 @@ def test_graph_diff_preserves_multigraph_parallel_edges_same_relation():
     assert len(diff["new_edges"]) == 2
     assert {e["confidence"] for e in diff["new_edges"]} == {"EXTRACTED", "INFERRED"}
 def test_find_import_cycles_zero_top_n_returns_empty():
-    from graphify.analyze import find_import_cycles
+    from nestiy.analyze import find_import_cycles
 
     G = nx.DiGraph()
     G.add_node("a", source_file="a.py")
@@ -1113,7 +1113,7 @@ def test_find_import_cycles_zero_top_n_returns_empty():
 
 
 def test_graph_diff_ignores_null_or_empty_src_tgt_and_preserves_zero():
-    from graphify.analyze import graph_diff
+    from nestiy.analyze import graph_diff
 
     G_old = nx.Graph()
     G_old.add_node(0, label="zero")

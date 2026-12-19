@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _run(tmp_path: Path, files: dict[str, str]) -> dict:
@@ -25,7 +25,7 @@ def _run(tmp_path: Path, files: dict[str, str]) -> dict:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    return extract(paths, root=tmp_path, cache_root=tmp_path / "graphify-out", parallel=False)
+    return extract(paths, root=tmp_path, cache_root=tmp_path / "nestiy-out", parallel=False)
 
 
 def _targets(result: dict, source_label: str) -> set[str]:

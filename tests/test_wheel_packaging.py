@@ -1,7 +1,7 @@
 """Packaging guard (#1121 follow-up): the 5 skillgen guards check the *repo tree*,
 not the *built wheel*. A host whose references bundle or always-on block fails to
 match the `package-data` globs would pass `--check`/`--audit-coverage` yet make
-`graphify install` hard-exit with "not found in package" for real users.
+`nestiy install` hard-exit with "not found in package" for real users.
 
 This builds the wheel once and asserts every committed skill artifact ships in it.
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-PKG = REPO / "graphify"
+PKG = REPO / "nestiy"
 
 
 def _has_build() -> bool:
@@ -34,10 +34,10 @@ def _has_build() -> bool:
 
 def _skill_bodies() -> list[Path]:
     """Every distinct skill body a platform installs (the SKILL.md is copied from
-    one of these). A body missing from the wheel makes `graphify install
+    one of these). A body missing from the wheel makes `nestiy install
     --platform <host>` hard-exit "not found in package" — the exact failure that
     motivated adding the agents platform's skill-agents.md to package-data."""
-    from graphify.__main__ import _PLATFORM_CONFIG
+    from nestiy.__main__ import _PLATFORM_CONFIG
 
     names = {cfg["skill_file"] for cfg in _PLATFORM_CONFIG.values()}
     return sorted({PKG / name for name in names})
@@ -74,7 +74,7 @@ def _wheel_build_lock():
         yield
         return
     key = hashlib.sha256(str(REPO).encode()).hexdigest()[:16]
-    lock_path = Path(tempfile.gettempdir()) / f"graphify-wheel-build-{key}.lock"
+    lock_path = Path(tempfile.gettempdir()) / f"nestiy-wheel-build-{key}.lock"
     with open(lock_path, "a+") as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         try:
@@ -99,7 +99,7 @@ def wheel_namelist(tmp_path_factory) -> set[str]:
         # below exist to catch (or a genuinely broken checkout); skipping hid
         # exactly that, reporting 133 green skips instead (#4603).
         pytest.fail(f"wheel build failed in this env:\n{proc.stderr[-800:]}")
-    wheels = list(out.glob("graphifyy-*.whl"))
+    wheels = list(out.glob("nestiy-*.whl"))
     assert wheels, "no wheel produced"
     with zipfile.ZipFile(max(wheels, key=lambda p: p.stat().st_mtime)) as z:
         return set(z.namelist())
@@ -111,9 +111,9 @@ def wheel_namelist(tmp_path_factory) -> set[str]:
     ids=lambda p: str(p.relative_to(PKG)),
 )
 def test_skill_artifact_ships_in_wheel(artifact: Path, wheel_namelist: set[str]) -> None:
-    rel = "graphify/" + artifact.relative_to(PKG).as_posix()
+    rel = "nestiy/" + artifact.relative_to(PKG).as_posix()
     assert rel in wheel_namelist, (
         f"{rel} is committed in the repo but NOT in the built wheel — "
-        f"`graphify install` would hard-exit for this host. Check the "
+        f"`nestiy install` would hard-exit for this host. Check the "
         f"[tool.setuptools.package-data] globs in pyproject.toml."
     )

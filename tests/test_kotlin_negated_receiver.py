@@ -1,4 +1,4 @@
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_negated_object_call_keeps_imported_receiver(tmp_path):

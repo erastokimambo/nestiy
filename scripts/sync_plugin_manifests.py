@@ -22,14 +22,14 @@ def sync_manifests(version: str | None = None, root: Path | None = None) -> list
     """Update plugin manifest versions, uvx pin args, and bundled skills/ directory."""
     repo = root or ROOT
     ver = version or read_package_version(repo / "pyproject.toml")
-    pkg_spec = f"graphifyy[sql,mcp]=={ver}"
+    pkg_spec = f"nestiy[sql,mcp]=={ver}"
     updated: list[Path] = []
 
     marketplace_path = repo / ".claude-plugin" / "marketplace.json"
     marketplace = json.loads(marketplace_path.read_text(encoding="utf-8"))
     marketplace["metadata"]["version"] = ver
     for plugin in marketplace.get("plugins", []):
-        if plugin.get("name") == "graphify":
+        if plugin.get("name") == "nestiy":
             plugin["version"] = ver
     marketplace_path.write_text(json.dumps(marketplace, indent=2) + "\n", encoding="utf-8")
     updated.append(marketplace_path)
@@ -38,7 +38,7 @@ def sync_manifests(version: str | None = None, root: Path | None = None) -> list
         p = repo / rel
         data = json.loads(p.read_text(encoding="utf-8"))
         data["version"] = ver
-        data["mcpServers"]["graphify"]["args"] = ["--from", pkg_spec, "graphify-mcp"]
+        data["mcpServers"]["nestiy"]["args"] = ["--from", pkg_spec, "nestiy-mcp"]
         p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         updated.append(p)
 
@@ -49,19 +49,19 @@ def sync_manifests(version: str | None = None, root: Path | None = None) -> list
             for hook in entry.get("hooks", []):
                 cmd = hook.get("command", "")
                 hook["command"] = re.sub(
-                    r"graphifyy\[sql,mcp\]==\S+",
+                    r"nestiy\[sql,mcp\]==\S+",
                     pkg_spec,
                     cmd,
                 )
     hooks_path.write_text(json.dumps(hooks_data, indent=2) + "\n", encoding="utf-8")
     updated.append(hooks_path)
 
-    skill_dst = repo / "skills" / "graphify"
+    skill_dst = repo / "skills" / "nestiy"
     refs_dst = skill_dst / "references"
     refs_dst.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(repo / "graphify" / "skill.md", skill_dst / "SKILL.md")
+    shutil.copyfile(repo / "nestiy" / "skill.md", skill_dst / "SKILL.md")
     updated.append(skill_dst / "SKILL.md")
-    for src_ref in sorted((repo / "graphify" / "skills" / "claude" / "references").glob("*.md")):
+    for src_ref in sorted((repo / "nestiy" / "skills" / "claude" / "references").glob("*.md")):
         dst_ref = refs_dst / src_ref.name
         shutil.copyfile(src_ref, dst_ref)
         updated.append(dst_ref)

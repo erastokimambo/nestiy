@@ -11,7 +11,7 @@ import sys
 import types
 from types import SimpleNamespace
 
-from graphify import llm
+from nestiy import llm
 
 _NODE_JSON = '{"nodes": [{"id": "a", "label": "A"}], "edges": [], "hyperedges": []}'
 

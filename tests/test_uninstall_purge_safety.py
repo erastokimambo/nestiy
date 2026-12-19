@@ -1,12 +1,12 @@
-"""`graphify uninstall --purge` must only ever delete the output directory.
+"""`nestiy uninstall --purge` must only ever delete the output directory.
 
-Regression: a set-but-empty ``GRAPHIFY_OUT`` (``GRAPHIFY_OUT=`` in a ``.env``,
-docker-compose or CI config) or ``GRAPHIFY_OUT=.`` made the purge target
+Regression: a set-but-empty ``NESTIY_OUT`` (``NESTIY_OUT=`` in a ``.env``,
+docker-compose or CI config) or ``NESTIY_OUT=.`` made the purge target
 ``<project>/""`` == the project itself, and ``rmtree`` deleted the whole project.
 Two independent layers guard against it: ``paths._out_from_env`` never yields
 the project (or a parent) as the output dir, and ``uninstall_all`` refuses to
 purge a target that would take the project, home or a filesystem root with it,
-even when an absolute ``GRAPHIFY_OUT`` bypasses the first layer.
+even when an absolute ``NESTIY_OUT`` bypasses the first layer.
 """
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-import graphify.hooks as hooks_mod
-import graphify.install as install_mod
-from graphify import paths
+import nestiy.hooks as hooks_mod
+import nestiy.install as install_mod
+from nestiy import paths
 
 _PLATFORM_UNINSTALLERS = [
     "claude_uninstall",
@@ -40,13 +40,13 @@ def env(tmp_path, monkeypatch, _sandbox_home):
     purge step can touch the filesystem. HOME / USERPROFILE / Path.home() already
     point at the conftest sandbox home. Returns the stub call log."""
     home = _sandbox_home
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
 
     project = tmp_path / "parent" / "project"
     (project / "src").mkdir(parents=True)
     (project / "src" / "important.py").write_text("x = 1\n", encoding="utf-8")
-    (project / "graphify-out").mkdir()
-    (project / "graphify-out" / "graph.json").write_text("{}", encoding="utf-8")
+    (project / "nestiy-out").mkdir()
+    (project / "nestiy-out" / "graph.json").write_text("{}", encoding="utf-8")
 
     calls: list[str] = []
     for name in _PLATFORM_UNINSTALLERS:
@@ -58,10 +58,10 @@ def env(tmp_path, monkeypatch, _sandbox_home):
 
 
 def _purge_with_env(monkeypatch, project, value):
-    """Run the real purge with GRAPHIFY_OUT resolved exactly as paths.py does at
+    """Run the real purge with NESTIY_OUT resolved exactly as paths.py does at
     import time (no module reload, so no state leaks into other tests)."""
-    monkeypatch.setenv("GRAPHIFY_OUT", value)
-    monkeypatch.setattr(install_mod, "_GRAPHIFY_OUT", paths._out_from_env())
+    monkeypatch.setenv("NESTIY_OUT", value)
+    monkeypatch.setattr(install_mod, "_NESTIY_OUT", paths._out_from_env())
     install_mod.uninstall_all(project_dir=project, purge=True)
 
 
@@ -74,58 +74,58 @@ def _assert_project_intact(project):
 
 
 @pytest.mark.parametrize("value", ["", "   ", "\t"])
-def test_blank_graphify_out_falls_back_to_default(monkeypatch, value):
-    monkeypatch.setenv("GRAPHIFY_OUT", value)
-    assert paths._out_from_env() == "graphify-out"
+def test_blank_nestiy_out_falls_back_to_default(monkeypatch, value):
+    monkeypatch.setenv("NESTIY_OUT", value)
+    assert paths._out_from_env() == "nestiy-out"
 
 
 @pytest.mark.parametrize("value", [".", "./", "..", "../..", " . "])
-def test_project_or_parent_graphify_out_falls_back_with_warning(monkeypatch, capsys, value):
-    monkeypatch.setenv("GRAPHIFY_OUT", value)
-    assert paths._out_from_env() == "graphify-out"
-    assert "warning: GRAPHIFY_OUT=" in capsys.readouterr().err
+def test_project_or_parent_nestiy_out_falls_back_with_warning(monkeypatch, capsys, value):
+    monkeypatch.setenv("NESTIY_OUT", value)
+    assert paths._out_from_env() == "nestiy-out"
+    assert "warning: NESTIY_OUT=" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("value", ["custom-out", "../shared-out", "out/graphify"])
-def test_valid_relative_graphify_out_is_kept(monkeypatch, capsys, value):
-    monkeypatch.setenv("GRAPHIFY_OUT", value)
+@pytest.mark.parametrize("value", ["custom-out", "../shared-out", "out/nestiy"])
+def test_valid_relative_nestiy_out_is_kept(monkeypatch, capsys, value):
+    monkeypatch.setenv("NESTIY_OUT", value)
     assert paths._out_from_env() == value
     assert capsys.readouterr().err == ""
 
 
-def test_graphify_out_is_stripped(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_OUT", "  custom-out  ")
+def test_nestiy_out_is_stripped(monkeypatch):
+    monkeypatch.setenv("NESTIY_OUT", "  custom-out  ")
     assert paths._out_from_env() == "custom-out"
 
 
-def test_absolute_graphify_out_is_kept(monkeypatch, tmp_path):
-    monkeypatch.setenv("GRAPHIFY_OUT", str(tmp_path / "shared-out"))
+def test_absolute_nestiy_out_is_kept(monkeypatch, tmp_path):
+    monkeypatch.setenv("NESTIY_OUT", str(tmp_path / "shared-out"))
     assert paths._out_from_env() == str(tmp_path / "shared-out")
 
 
-def test_unset_graphify_out_is_default(monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
-    assert paths._out_from_env() == "graphify-out"
+def test_unset_nestiy_out_is_default(monkeypatch):
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
+    assert paths._out_from_env() == "nestiy-out"
 
 
 # -- End to end: the purge never deletes the project ------------------------
 
 
 @pytest.mark.parametrize("value", ["", "   ", ".", ".."])
-def test_purge_with_bad_graphify_out_only_removes_default_out(env, monkeypatch, value):
+def test_purge_with_bad_nestiy_out_only_removes_default_out(env, monkeypatch, value):
     project = env["project"]
     _purge_with_env(monkeypatch, project, value)
     _assert_project_intact(project)
-    assert not (project / "graphify-out").exists()
+    assert not (project / "nestiy-out").exists()
     # ".." must not have reached the parent of the project either.
     assert project.parent.is_dir()
 
 
-def test_purge_default_removes_only_graphify_out(env):
+def test_purge_default_removes_only_nestiy_out(env):
     project = env["project"]
     install_mod.uninstall_all(project_dir=project, purge=True)
     _assert_project_intact(project)
-    assert not (project / "graphify-out").exists()
+    assert not (project / "nestiy-out").exists()
 
 
 def test_purge_custom_relative_out(env, monkeypatch):
@@ -135,7 +135,7 @@ def test_purge_custom_relative_out(env, monkeypatch):
     _purge_with_env(monkeypatch, project, "custom-out")
     _assert_project_intact(project)
     assert not (project / "custom-out").exists()
-    assert (project / "graphify-out").exists()  # not the configured dir
+    assert (project / "nestiy-out").exists()  # not the configured dir
 
 
 def test_purge_custom_absolute_out_outside_project(env, monkeypatch):
@@ -156,7 +156,7 @@ def _assert_refused(env, capsys, excinfo):
     assert excinfo.value.code == 1
     assert "refusing --purge" in capsys.readouterr().err
     _assert_project_intact(env["project"])
-    assert (env["project"] / "graphify-out" / "graph.json").is_file()
+    assert (env["project"] / "nestiy-out" / "graph.json").is_file()
     assert env["calls"] == [], "a refused purge must not run any uninstaller"
 
 
@@ -194,14 +194,14 @@ def test_unsafe_purge_reason_rejects_filesystem_roots(env):
 
 def test_unsafe_purge_reason_allows_out_dirs(env):
     project = env["project"]
-    assert install_mod._unsafe_purge_reason(project / "graphify-out", project) is None
+    assert install_mod._unsafe_purge_reason(project / "nestiy-out", project) is None
     assert install_mod._unsafe_purge_reason(env["tmp"] / "shared-out", project) is None
 
 
 @pytest.mark.parametrize("value", ["", "."])
 def test_purge_refuses_project_when_layer_one_is_bypassed(env, monkeypatch, capsys, value):
     """The safety net must hold on its own, even if a bad value reaches install."""
-    monkeypatch.setattr(install_mod, "_GRAPHIFY_OUT", value)
+    monkeypatch.setattr(install_mod, "_NESTIY_OUT", value)
     with pytest.raises(SystemExit) as excinfo:
         install_mod.uninstall_all(project_dir=env["project"], purge=True)
     _assert_refused(env, capsys, excinfo)
@@ -209,7 +209,7 @@ def test_purge_refuses_project_when_layer_one_is_bypassed(env, monkeypatch, caps
 
 def test_uninstall_without_purge_ignores_unsafe_out(env, monkeypatch):
     """The safety check gates only the purge; plain uninstall is unchanged."""
-    monkeypatch.setattr(install_mod, "_GRAPHIFY_OUT", "")
+    monkeypatch.setattr(install_mod, "_NESTIY_OUT", "")
     install_mod.uninstall_all(project_dir=env["project"], purge=False)
     _assert_project_intact(env["project"])
     assert "claude_uninstall" in env["calls"]

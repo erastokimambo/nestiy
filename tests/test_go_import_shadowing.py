@@ -1,4 +1,4 @@
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_go_selector_respects_import_shadowing(tmp_path):

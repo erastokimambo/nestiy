@@ -15,8 +15,8 @@ from pathlib import Path
 import tree_sitter_python as tsp
 from tree_sitter import Language, Parser
 
-from graphify.extract import extract_python
-from graphify.extractors.engine import _python_collect_type_refs
+from nestiy.extract import extract_python
+from nestiy.extractors.engine import _python_collect_type_refs
 
 
 def _refs(annotation: str) -> list[tuple[str, str]]:

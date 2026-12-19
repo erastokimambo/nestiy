@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from graphify.install import _install_kilo_plugin, _uninstall_kilo_plugin
+from nestiy.install import _install_kilo_plugin, _uninstall_kilo_plugin
 
 _USER_CONFIG = (
     b'{\n  "model": "anthropic/claude-haiku",\n'
@@ -23,7 +23,7 @@ _USER_CONFIG = (
 
 
 def _plugin_uri(project_dir):
-    return (project_dir / ".kilo" / "plugins" / "graphify.js").resolve().as_uri()
+    return (project_dir / ".kilo" / "plugins" / "nestiy.js").resolve().as_uri()
 
 
 def _seed(project_dir, name, content: bytes):
@@ -43,7 +43,7 @@ def test_unparseable_kilo_json_aborts_without_clobbering(tmp_path, capsys):
     assert str(config) in capsys.readouterr().err
     assert config.read_bytes() == _USER_CONFIG
     # Nothing half-installed: the plugin is not written when registration is refused.
-    assert not (tmp_path / ".kilo" / "plugins" / "graphify.js").exists()
+    assert not (tmp_path / ".kilo" / "plugins" / "nestiy.js").exists()
 
 
 def test_non_object_kilo_json_aborts_without_clobbering(tmp_path, capsys):

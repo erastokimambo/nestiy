@@ -1,4 +1,4 @@
-"""The shared Path.resolve() memo (graphify.paths.resolve_cached).
+"""The shared Path.resolve() memo (nestiy.paths.resolve_cached).
 
 detect(), the cache layer and extract() all go through one memo. It must give
 exactly what Path.resolve() gives, follow a chdir for relative paths, and be
@@ -10,10 +10,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify import paths
-from graphify.detect import detect
-from graphify.extract import extract
-from graphify.extractors import resolution
+from nestiy import paths
+from nestiy.detect import detect
+from nestiy.extract import extract
+from nestiy.extractors import resolution
 
 
 def test_resolve_cached_matches_path_resolve(tmp_path, monkeypatch):

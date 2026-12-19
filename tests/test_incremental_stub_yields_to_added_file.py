@@ -41,16 +41,16 @@ _ADDED = {
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {node["id"] for node in graph["nodes"]}
     edges = {
         (edge["source"], edge["target"], edge["relation"])
@@ -115,13 +115,13 @@ def test_carried_stub_yields_to_unique_alias_and_is_dropped(path: str) -> None:
     """``b`` is both a carried-over stub and the alias of ``src_app_util_b``."""
     data = _extraction(["b"], "b")
     if path == "clustered":
-        from graphify.build import build_from_json
+        from nestiy.build import build_from_json
 
         graph = build_from_json(data)
         assert graph.has_edge("src_app_a", "src_app_util_b")
         assert "b" not in graph
     else:
-        from graphify.build import finalize_raw_graph_endpoints
+        from nestiy.build import finalize_raw_graph_endpoints
 
         raw = {"nodes": data["nodes"], "links": data["edges"]}
         finalize_raw_graph_endpoints(raw)
@@ -134,12 +134,12 @@ def test_carried_stub_without_an_alias_is_kept(path: str) -> None:
     """A genuinely external import keeps its stub: nothing else answers to it."""
     data = _extraction(["org_lib_thing"], "org_lib_thing")
     if path == "clustered":
-        from graphify.build import build_from_json
+        from nestiy.build import build_from_json
 
         graph = build_from_json(data)
         assert graph.has_edge("src_app_a", "org_lib_thing")
     else:
-        from graphify.build import finalize_raw_graph_endpoints
+        from nestiy.build import finalize_raw_graph_endpoints
 
         raw = {"nodes": data["nodes"], "links": data["edges"]}
         finalize_raw_graph_endpoints(raw)

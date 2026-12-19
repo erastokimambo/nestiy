@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
-from graphify.extractors import resolution
+from nestiy.extract import extract
+from nestiy.extractors import resolution
 
 _SOURCES = {
     "base.ts": (
@@ -55,7 +55,7 @@ def _write_corpus(root: Path) -> list[Path]:
 
 
 def _extract_with_workers(root, paths, monkeypatch, workers):
-    monkeypatch.setenv("GRAPHIFY_JS_FACT_WORKERS", str(workers))
+    monkeypatch.setenv("NESTIY_JS_FACT_WORKERS", str(workers))
     seen: dict = {"parses": 0}
     real_parse = resolution._parse_js_tree
     real_apply = resolution._apply_symbol_resolution_facts
@@ -102,13 +102,13 @@ def test_parallel_js_facts_match_serial_through_extract(tmp_path: Path, monkeypa
 
 
 def test_fact_worker_count_respects_threshold_and_hook_cap(monkeypatch) -> None:
-    monkeypatch.delenv("GRAPHIFY_JS_FACT_WORKERS", raising=False)
-    monkeypatch.delenv("GRAPHIFY_MAX_WORKERS", raising=False)
-    env = "GRAPHIFY_JS_FACT_WORKERS"
+    monkeypatch.delenv("NESTIY_JS_FACT_WORKERS", raising=False)
+    monkeypatch.delenv("NESTIY_MAX_WORKERS", raising=False)
+    env = "NESTIY_JS_FACT_WORKERS"
     assert resolution._fact_workers(resolution._PY_FACTS_PARALLEL_MIN_FILES - 1, env) == 1
     assert resolution._fact_workers(50_000, env) >= 1
-    # The Windows git hooks pin GRAPHIFY_MAX_WORKERS=1 to keep a rebuild in one process.
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    # The Windows git hooks pin NESTIY_MAX_WORKERS=1 to keep a rebuild in one process.
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     assert resolution._fact_workers(50_000, env) == 1
     monkeypatch.setenv(env, "3")
     assert resolution._fact_workers(50_000, env) == 3
@@ -116,7 +116,7 @@ def test_fact_worker_count_respects_threshold_and_hook_cap(monkeypatch) -> None:
 
 def test_apply_resolves_each_source_file_once(tmp_path: Path, monkeypatch) -> None:
     paths = _write_corpus(tmp_path)
-    monkeypatch.setenv("GRAPHIFY_JS_FACT_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_JS_FACT_WORKERS", "1")
     resolved: list[str] = []
     real = resolution._js_source_path
 

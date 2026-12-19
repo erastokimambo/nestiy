@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _HISTORY = """#include <chrono>
 namespace { using seconds = std::chrono::duration<double>; }
@@ -29,7 +29,7 @@ def _run(tmp_path: Path, files: dict[str, str]):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    return extract(paths, cache_root=tmp_path / "graphify-out", parallel=False)
+    return extract(paths, cache_root=tmp_path / "nestiy-out", parallel=False)
 
 
 def _by_id(result: dict) -> dict[str, dict]:

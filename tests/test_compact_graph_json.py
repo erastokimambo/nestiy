@@ -16,13 +16,13 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.watch import _rebuild_code
+from nestiy.watch import _rebuild_code
 
 PYTHON = sys.executable
 
 
 def _run(args, cwd):
-    return subprocess.run([PYTHON, "-m", "graphify"] + args, cwd=cwd, capture_output=True, text=True)
+    return subprocess.run([PYTHON, "-m", "nestiy"] + args, cwd=cwd, capture_output=True, text=True)
 
 
 def _assert_one_line(path: Path):
@@ -57,7 +57,7 @@ def _corpus(tmp_path: Path) -> Path:
 
 
 def test_to_json_writes_one_compact_line(tmp_path):
-    from graphify.export import to_json
+    from nestiy.export import to_json
 
     G = nx.Graph()
     G.add_node("a", label="a", file_type="code", source_file="a.py", community=0)
@@ -77,7 +77,7 @@ def test_update_writes_one_compact_line(tmp_path, no_cluster):
     corpus = _corpus(tmp_path)
     assert _rebuild_code(corpus, no_cluster=no_cluster, acquire_lock=False) is True
 
-    data = _assert_one_line(corpus / "graphify-out" / "graph.json")
+    data = _assert_one_line(corpus / "nestiy-out" / "graph.json")
     labels = {n["label"] for n in data["nodes"]}
     assert {"alpha()", "beta()"} <= labels
 
@@ -87,7 +87,7 @@ def test_update_rewrites_existing_indented_graph_compact(tmp_path, no_cluster):
     """An unchanged graph still checked in with indent=2 must not stay that way
     forever: the topology/graph-equality skips compare parsed data, not bytes."""
     corpus = _corpus(tmp_path)
-    graph = corpus / "graphify-out" / "graph.json"
+    graph = corpus / "nestiy-out" / "graph.json"
     assert _rebuild_code(corpus, no_cluster=no_cluster, acquire_lock=False) is True
     before = _assert_one_line(graph)
 
@@ -105,7 +105,7 @@ def test_update_rewrites_existing_indented_graph_compact(tmp_path, no_cluster):
 def test_update_leaves_compact_graph_untouched(tmp_path, no_cluster):
     """The legacy rewrite must not make every update rewrite a compact graph."""
     corpus = _corpus(tmp_path)
-    graph = corpus / "graphify-out" / "graph.json"
+    graph = corpus / "nestiy-out" / "graph.json"
     assert _rebuild_code(corpus, no_cluster=no_cluster, acquire_lock=False) is True
     before = graph.stat()
 
@@ -134,8 +134,8 @@ def test_merge_driver_output_is_one_line_union(tmp_path):
 
 
 def test_merge_graphs_output_is_one_line(tmp_path):
-    a = tmp_path / "r1" / "graphify-out" / "graph.json"
-    b = tmp_path / "r2" / "graphify-out" / "graph.json"
+    a = tmp_path / "r1" / "nestiy-out" / "graph.json"
+    b = tmp_path / "r2" / "nestiy-out" / "graph.json"
     _graph_file(a, ["x"])
     _graph_file(b, ["y"])
     out = tmp_path / "merged.json"
@@ -148,7 +148,7 @@ def test_merge_graphs_output_is_one_line(tmp_path):
 
 
 def test_prune_output_is_one_line(tmp_path):
-    from graphify.cli import _prune_graph_json_sources
+    from nestiy.cli import _prune_graph_json_sources
 
     graph = tmp_path / "graph.json"
     data = _graph_file(graph, ["keep", "drop"], indent=2)
@@ -165,7 +165,7 @@ def test_prune_filters_nested_hyperedges(tmp_path):
     """#5937: the prune must scrub graph.hyperedges (the slot loaders read),
     not only the top-level list, and surviving hyperedges must not keep
     members whose nodes were just removed."""
-    from graphify.cli import _prune_graph_json_sources
+    from nestiy.cli import _prune_graph_json_sources
 
     graph = tmp_path / "graph.json"
     data = _graph_file(graph, ["keep", "drop"])
@@ -190,7 +190,7 @@ def test_prune_filters_nested_hyperedges(tmp_path):
 def test_prune_drops_hyperedge_when_no_member_survives(tmp_path):
     """#5937: a kept hyperedge whose members were all pruned is dropped
     (single-member hyperedges are legal, so only empty ones drop)."""
-    from graphify.cli import _prune_graph_json_sources
+    from nestiy.cli import _prune_graph_json_sources
 
     graph = tmp_path / "graph.json"
     data = _graph_file(graph, ["keep", "drop"])
@@ -211,7 +211,7 @@ def test_prune_tolerates_malformed_hyperedge_member(tmp_path):
     """Review finding on #5937's fix: a non-hashable member (list/dict) in
     hyperedge.nodes must not abort pruning with TypeError; it is dropped,
     mirroring build_merge's member validation."""
-    from graphify.cli import _prune_graph_json_sources
+    from nestiy.cli import _prune_graph_json_sources
 
     graph = tmp_path / "graph.json"
     data = _graph_file(graph, ["keep", "drop"])
@@ -231,7 +231,7 @@ def test_prune_tolerates_malformed_hyperedge_member(tmp_path):
 def test_prune_writes_nested_only_change(tmp_path):
     """#5937: the no-change guard must not skip the write when only the
     nested hyperedge slot changes (no nodes/edges/top-level changes)."""
-    from graphify.cli import _prune_graph_json_sources
+    from nestiy.cli import _prune_graph_json_sources
 
     graph = tmp_path / "graph.json"
     data = _graph_file(graph, ["keep"])
@@ -255,12 +255,12 @@ def test_extract_no_cluster_output_is_one_line(tmp_path):
     r = _run(["extract", str(corpus), "--out", str(out), "--no-cluster", "--code-only"], tmp_path)
 
     assert r.returncode == 0, r.stderr
-    data = _assert_one_line(out / "graphify-out" / "graph.json")
+    data = _assert_one_line(out / "nestiy-out" / "graph.json")
     assert {"alpha()", "beta()"} <= {n["label"] for n in data["nodes"]}
 
 
 def test_global_graph_output_is_one_line(tmp_path, monkeypatch):
-    import graphify.global_graph as gg
+    import nestiy.global_graph as gg
 
     monkeypatch.setattr(gg, "_GLOBAL_DIR", tmp_path)
     monkeypatch.setattr(gg, "_GLOBAL_GRAPH", tmp_path / "global-graph.json")
@@ -277,7 +277,7 @@ def test_prune_filters_legacy_hyperedge_member_fields(tmp_path):
     """Review finding on #5937's fix: hyperedges whose membership lives in
     the legacy `members` or `node_ids` fields must be filtered too, not
     only `nodes`, or the saved graph keeps references to removed nodes."""
-    from graphify.cli import _prune_graph_json_sources
+    from nestiy.cli import _prune_graph_json_sources
 
     for field in ("members", "node_ids"):
         graph = tmp_path / f"graph_{field}.json"

@@ -1,14 +1,14 @@
 """Calls in a C++ constructor's member-initializer list belong to the constructor.
 
 tree-sitter-cpp puts the list (`S() : v(make()) {}`) beside the function body,
-not inside it, and graphify walked only the body for calls, so every call in
+not inside it, and nestiy walked only the body for calls, so every call in
 the list was lost. A constructor written as a function-try-block
 (`S::S() try : v(make()) {} catch (...) {}`) lost all of its calls: with no
 return type, its `try` statement is not on the `body` field at all.
 """
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytest.importorskip("tree_sitter_cpp")
 

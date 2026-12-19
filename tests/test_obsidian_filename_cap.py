@@ -7,7 +7,7 @@ import os
 import networkx as nx
 import pytest
 
-from graphify.export import to_obsidian, to_canvas
+from nestiy.export import to_obsidian, to_canvas
 
 
 def _graph(labels: list[str]) -> tuple[nx.Graph, dict[int, list[str]]]:

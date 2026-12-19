@@ -1,6 +1,6 @@
 """effective_suffix and _memo_cwd memoization return the unmemoized result.
 
-Both functions are hot in a build (830k and 418k calls on graphify's own source)
+Both functions are hot in a build (830k and 418k calls on nestiy's own source)
 and both memoize a pure function of their string argument. These tests pin the
 memoized output against the pre-memo implementation (the oracle) and check that
 the mutable half — language overrides for effective_suffix, the cwd for a
@@ -10,8 +10,8 @@ relative path — is still read on every call.
 import os
 from pathlib import Path
 
-from graphify import rcfile
-from graphify.extractors.resolution import _memo_cwd, _is_absolute_path_str
+from nestiy import rcfile
+from nestiy.extractors.resolution import _memo_cwd, _is_absolute_path_str
 
 CASES = [
     "a.py", "a.PY", "a.tar.gz", ".bashrc", "a.", "a", "", ".", "..",

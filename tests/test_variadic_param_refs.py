@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 CASES = {
     "go": ("tree_sitter_go", "x.go", "package p\n\ntype Opt struct{}\n\nfunc Plain(o Opt) {}\nfunc Vari(os ...Opt) {}\n",
@@ -37,7 +37,7 @@ CASES = {
 def _refs_to_opt(tmp_path: Path, name: str, src: str) -> dict[str, str]:
     path = tmp_path / name
     path.write_text(src, encoding="utf-8")
-    result = extract([path], root=tmp_path, cache_root=tmp_path / "graphify-out", parallel=False)
+    result = extract([path], root=tmp_path, cache_root=tmp_path / "nestiy-out", parallel=False)
     label = {n["id"]: n["label"] for n in result["nodes"]}
     opt = [n for n in result["nodes"] if n["label"] == "Opt"]
     assert len(opt) == 1 and opt[0]["source_file"], "the local Opt declaration is the target"

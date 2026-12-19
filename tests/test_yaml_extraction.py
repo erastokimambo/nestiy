@@ -1,7 +1,7 @@
 """Structural YAML extraction (#2214).
 
 YAML was previously classified as a document, so AST-only / code-only runs
-(``graphify update``) produced zero nodes from config-heavy repositories
+(``nestiy update``) produced zero nodes from config-heavy repositories
 (Helm charts, Kubernetes manifests, CI pipelines). These tests pin the new
 structural path: ``.yaml``/``.yml`` classify as code and ``extract_yaml``
 emits deterministic file/key nodes.
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.detect import FileType, classify_file
-from graphify.extractors.yaml_config import extract_yaml
+from nestiy.detect import FileType, classify_file
+from nestiy.extractors.yaml_config import extract_yaml
 
 
 def _write(path: Path, text: str) -> Path:
@@ -240,7 +240,7 @@ def test_merge_key_sequence_earlier_map_wins(tmp_path):
     (which reverses the sequence so the first map's keys override). Here both anchors
     define ``common``; ``*a`` is first, so ``services.web.common`` must resolve to
     ``*a``'s mapping (key node at L2), not ``*b``'s (L5)."""
-    from graphify.extractors.yaml_config import _make_id, _file_stem
+    from nestiy.extractors.yaml_config import _make_id, _file_stem
 
     text = (
         "x-a: &a\n  common:\n    from_a: 1\n"   # L1-L3
@@ -264,10 +264,10 @@ def test_merge_key_sequence_earlier_map_wins(tmp_path):
 
 def test_github_workflow_run_steps_emit_script_edges(tmp_path):
     """#5565: GitHub Actions workflow bash `run:` steps emit edges to scripts they execute."""
-    from graphify.affected import affected_nodes
-    from graphify.build import build_from_json
-    from graphify.detect import detect
-    from graphify.extract import extract
+    from nestiy.affected import affected_nodes
+    from nestiy.build import build_from_json
+    from nestiy.detect import detect
+    from nestiy.extract import extract
 
     wf = tmp_path / ".github" / "workflows"
     scripts = tmp_path / "scripts"
@@ -307,7 +307,7 @@ def test_github_workflow_run_steps_emit_script_edges(tmp_path):
 def test_github_workflow_multiline_flags_working_dir_and_source(tmp_path):
     """#5565: Multiline `run: |`, flags (`-euo pipefail`), `working-directory`,
     `$GITHUB_WORKSPACE`, Python interpreter invocations, and `source` calls."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     wf = tmp_path / ".github" / "workflows"
     scripts = tmp_path / "scripts"
@@ -376,7 +376,7 @@ def test_github_workflow_multiline_flags_working_dir_and_source(tmp_path):
 def test_github_workflow_v8_bash_features_and_sibling_calls(tmp_path):
     """#5565 on v8 `bash.py`: `$(dirname "$0")` (#5575), tracked dir vars (#5597/#5560),
     inline script-dir `source` (#5562), `$(fn)` in arg (#5561), and sibling calls (#5589)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     wf = tmp_path / ".github" / "workflows"
     scripts = tmp_path / "scripts"
@@ -424,7 +424,7 @@ def test_github_workflow_v8_bash_features_and_sibling_calls(tmp_path):
 
 def test_github_workflow_shell_and_runner_gates(tmp_path):
     """#5565: Only bash/unset shells (on non-Windows runners) parse `run:` as bash."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     wf = tmp_path / ".github" / "workflows"
     scripts = tmp_path / "scripts"
@@ -486,7 +486,7 @@ def test_github_workflow_fail_closed_and_security(tmp_path, monkeypatch):
     traversal, UNC paths, and non-workflow YAMLs fail closed without probing outside root."""
     import builtins
     import pathlib
-    from graphify.extractors.base import set_active_scan_root
+    from nestiy.extractors.base import set_active_scan_root
 
     repo = tmp_path / "repo"
     wf = repo / ".github" / "workflows"
@@ -590,7 +590,7 @@ def test_github_workflow_fail_closed_and_security(tmp_path, monkeypatch):
 def test_composite_action_run_steps_and_non_composite_action(tmp_path):
     """#5565: Composite action `action.yml` bash steps emit script edges (explicit shell required);
     non-composite actions (e.g. node20) emit no bash edges."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     act_dir = tmp_path / ".github" / "actions" / "check"
     node_act_dir = tmp_path / ".github" / "actions" / "node_act"
@@ -639,7 +639,7 @@ def test_composite_action_run_steps_and_non_composite_action(tmp_path):
 
 def test_composite_action_outside_github_dir(tmp_path):
     """#5565: Composite action.yml located outside .github/ anchors to the active scan root."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     custom_act_dir = tmp_path / "actions" / "my-action"
     scripts = tmp_path / "scripts"
@@ -708,7 +708,7 @@ def test_github_workflow_parses_in_memory_without_shell_or_tempfile(tmp_path, mo
 
 def test_github_workflow_relative_path_extract_pipeline(tmp_path, monkeypatch):
     """#5565: Relative-path extract() canonicalizes workflow edges and resolves sourced calls."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     wf = tmp_path / ".github" / "workflows"
     scripts = tmp_path / "scripts"
@@ -763,7 +763,7 @@ def test_github_workflow_bash_shopt_flag_O(tmp_path):
 
 def test_github_workflow_unknown_or_matrix_runs_on_skips_default_bash(tmp_path):
     """#5565: Expression-valued or unknown `runs-on` does not default `run:` to Bash."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     wf = tmp_path / ".github" / "workflows"
     scripts = tmp_path / "scripts"

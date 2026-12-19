@@ -13,7 +13,7 @@ import pytest
 
 tsr = pytest.importorskip("tree_sitter_rust")
 
-from graphify.extractors.rust import extract_rust
+from nestiy.extractors.rust import extract_rust
 
 
 def _extract(tmp_path: Path, body: str) -> dict:

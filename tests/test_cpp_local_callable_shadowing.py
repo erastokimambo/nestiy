@@ -1,6 +1,6 @@
 """Local C++ values cannot bind to same-named corpus symbols."""
 import pytest
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 @pytest.mark.parametrize("declaration", ["auto box = [](int x){return x;};", "std::function<int(int)> box = [](int x){return x;};", "TFunction<int(int)> box;"])

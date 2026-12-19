@@ -1,37 +1,37 @@
-"""Tests for graphify install --platform routing."""
+"""Tests for nestiy install --platform routing."""
 import os
 from pathlib import Path
 import sys
 from unittest.mock import patch
 import pytest
 
-from graphify.install import _PLATFORM_CONFIG
+from nestiy.install import _PLATFORM_CONFIG
 
 
 PLATFORMS = {
-    "claude": (".claude/skills/graphify/SKILL.md",),
-    "codebuddy": (".codebuddy/skills/graphify/SKILL.md",),
-    "codex": (".codex/skills/graphify/SKILL.md",),
-    "opencode": (".config/opencode/skills/graphify/SKILL.md",),
+    "claude": (".claude/skills/nestiy/SKILL.md",),
+    "codebuddy": (".codebuddy/skills/nestiy/SKILL.md",),
+    "codex": (".codex/skills/nestiy/SKILL.md",),
+    "opencode": (".config/opencode/skills/nestiy/SKILL.md",),
     "kilo": (
-        ".config/kilo/skills/graphify/SKILL.md",
-        ".config/kilo/command/graphify.md",
+        ".config/kilo/skills/nestiy/SKILL.md",
+        ".config/kilo/command/nestiy.md",
     ),
-    "claw": (".openclaw/skills/graphify/SKILL.md",),
-    "droid": (".factory/skills/graphify/SKILL.md",),
-    "trae": (".trae/skills/graphify/SKILL.md",),
-    "trae-cn": (".trae-cn/skills/graphify/SKILL.md",),
-    "windows": (".claude/skills/graphify/SKILL.md",),
+    "claw": (".openclaw/skills/nestiy/SKILL.md",),
+    "droid": (".factory/skills/nestiy/SKILL.md",),
+    "trae": (".trae/skills/nestiy/SKILL.md",),
+    "trae-cn": (".trae-cn/skills/nestiy/SKILL.md",),
+    "windows": (".claude/skills/nestiy/SKILL.md",),
 }
 
 
 def _install(tmp_path, platform):
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     old_cwd = Path.cwd()
     try:
         os.chdir(tmp_path)
-        with patch("graphify.__main__.Path.home", return_value=tmp_path):
+        with patch("nestiy.__main__.Path.home", return_value=tmp_path):
             install(platform=platform)
     finally:
         os.chdir(old_cwd)
@@ -39,7 +39,7 @@ def _install(tmp_path, platform):
 
 def test_install_default_claude(tmp_path):
     _install(tmp_path, "claude")
-    assert (tmp_path / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_survives_a_winerror_17_replace(tmp_path, monkeypatch):
@@ -68,7 +68,7 @@ def test_install_survives_a_winerror_17_replace(tmp_path, monkeypatch):
     finally:
         monkeypatch.setattr(os, "replace", real_replace)
 
-    skill = tmp_path / ".aider" / "graphify" / "SKILL.md"
+    skill = tmp_path / ".aider" / "nestiy" / "SKILL.md"
     assert skill.exists()
     assert not any(p.name.endswith(".tmp") for p in skill.parent.iterdir())
 
@@ -77,7 +77,7 @@ def test_install_claude_md_honors_claude_config_dir(tmp_path, monkeypatch):
     """#2694: with CLAUDE_CONFIG_DIR set, the always-on registration lands in
     $CLAUDE_CONFIG_DIR/CLAUDE.md — not the default ~/.claude/CLAUDE.md, which the
     old code mutated regardless of the relocated profile."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
@@ -87,7 +87,7 @@ def test_install_claude_md_honors_claude_config_dir(tmp_path, monkeypatch):
     old = os.getcwd()
     try:
         os.chdir(tmp_path)
-        with patch("graphify.__main__.Path.home", return_value=home):
+        with patch("nestiy.__main__.Path.home", return_value=home):
             install(platform="claude")
     finally:
         os.chdir(old)
@@ -95,7 +95,7 @@ def test_install_claude_md_honors_claude_config_dir(tmp_path, monkeypatch):
     cfg_md = config / "CLAUDE.md"
     assert cfg_md.exists(), "registration did not land in $CLAUDE_CONFIG_DIR"
     text = cfg_md.read_text()
-    assert "# graphify" in text
+    assert "# nestiy" in text
     assert str(config) in text, "skill reference does not point into the config dir"
     assert not (home / ".claude" / "CLAUDE.md").exists(), "default profile was mutated"
 
@@ -103,20 +103,20 @@ def test_install_claude_md_honors_claude_config_dir(tmp_path, monkeypatch):
 def test_install_claude_md_defaults_to_home_when_config_dir_unset(tmp_path, monkeypatch):
     """Env unset: behavior is unchanged — the block lands in ~/.claude/CLAUDE.md
     with the tilde skill reference."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     old = os.getcwd()
     try:
         os.chdir(tmp_path)
-        with patch("graphify.__main__.Path.home", return_value=tmp_path):
+        with patch("nestiy.__main__.Path.home", return_value=tmp_path):
             install(platform="claude")
     finally:
         os.chdir(old)
 
     md = tmp_path / ".claude" / "CLAUDE.md"
     assert md.exists()
-    assert "~/.claude/skills/graphify/SKILL.md" in md.read_text()
+    assert "~/.claude/skills/nestiy/SKILL.md" in md.read_text()
 
 
 def _deny_writes_to(target: Path, monkeypatch):
@@ -139,7 +139,7 @@ def test_install_survives_unwritable_claude_md(tmp_path, monkeypatch, capsys):
     afterwards, so an unguarded write left a half-completed install plus a
     traceback on nix/home-manager, chezmoi and stow-with-read-only-sources.
     """
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
@@ -149,11 +149,11 @@ def test_install_survives_unwritable_claude_md(tmp_path, monkeypatch, capsys):
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         _deny_writes_to(target, monkeypatch)
         install(platform="claude")  # must not raise
 
-    assert (home / ".claude" / "skills" / "graphify" / "SKILL.md").exists(), (
+    assert (home / ".claude" / "skills" / "nestiy" / "SKILL.md").exists(), (
         "skill files should still be installed"
     )
     assert target.read_text() == "# my rules\n", "unwritable file must be untouched"
@@ -164,7 +164,7 @@ def test_install_survives_unwritable_claude_md(tmp_path, monkeypatch, capsys):
 
 def test_install_survives_unwritable_codebuddy_md(tmp_path, monkeypatch, capsys):
     """#3474 (same shape): an unwritable CODEBUDDY.md must not abort the install."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
@@ -173,25 +173,25 @@ def test_install_survives_unwritable_codebuddy_md(tmp_path, monkeypatch, capsys)
     target.write_text("# my rules\n")
 
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         _deny_writes_to(target, monkeypatch)
         install(platform="codebuddy")  # must not raise
 
-    assert (home / ".codebuddy" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (home / ".codebuddy" / "skills" / "nestiy" / "SKILL.md").exists()
     assert target.read_text() == "# my rules\n"
     assert "skipped" in capsys.readouterr().err
 
 
 def test_install_claude_md_success_output_unchanged(tmp_path, monkeypatch, capsys):
     """Regression guard: the writable path still reports the same messages."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
 
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         install(platform="claude")
         first = capsys.readouterr().out
         install(platform="claude")
@@ -207,7 +207,7 @@ def test_install_claude_md_names_the_symlink_target_it_wrote(tmp_path, monkeypat
     """#3805: a symlinked ~/.claude/CLAUDE.md gets the block written into the
     file it points to, so the output must name that file too. It used to print
     only the link path, and the rules file elsewhere changed without a word."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     (home / ".claude").mkdir(parents=True)
@@ -219,11 +219,11 @@ def test_install_claude_md_names_the_symlink_target_it_wrote(tmp_path, monkeypat
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         install(platform="claude")
 
     assert link.is_symlink(), "the link itself must be left in place"
-    assert "# graphify\n" in rules.read_text(encoding="utf-8")
+    assert "# nestiy\n" in rules.read_text(encoding="utf-8")
     out = capsys.readouterr().out
     verb = "skill registered in" if existing else "created at"
     assert f"  CLAUDE.md        ->  {verb} {link} -> {rules.resolve()}\n" in out, out
@@ -232,11 +232,11 @@ def test_install_claude_md_names_the_symlink_target_it_wrote(tmp_path, monkeypat
 @pytest.mark.skipif(sys.platform == "win32", reason="symlinks need admin rights on Windows")
 def test_uninstall_claude_md_names_the_symlink_target_it_edited(tmp_path, capsys):
     """#3805, removal side: the project-scoped cleanup edits the symlink target too."""
-    from graphify.install import _remove_claude_skill_registration
+    from nestiy.install import _remove_claude_skill_registration
 
     (tmp_path / ".claude").mkdir()
     rules = tmp_path / "rules.md"
-    rules.write_text("# my rules\n\n# graphify\n- skill line\n", encoding="utf-8")
+    rules.write_text("# my rules\n\n# nestiy\n- skill line\n", encoding="utf-8")
     link = tmp_path / ".claude" / "CLAUDE.md"
     link.symlink_to(rules)
 
@@ -248,29 +248,29 @@ def test_uninstall_claude_md_names_the_symlink_target_it_edited(tmp_path, capsys
 
 
 def test_install_claude_md_does_not_skip_on_an_unrelated_mention_of_the_word(tmp_path, monkeypatch):
-    """#3668: the idempotency guard used to be a bare `"graphify" in content`
+    """#3668: the idempotency guard used to be a bare `"nestiy" in content`
     substring check, so any pre-existing mention of the word anywhere in the
     file (a note to self, an unrelated project instruction) was wrongly
     treated as "already registered" and the real block never got written."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
     claude_md = home / ".claude" / "CLAUDE.md"
     claude_md.parent.mkdir(parents=True)
-    claude_md.write_text("See https://github.com/Graphify-Labs/graphify for details.\n", encoding="utf-8")
+    claude_md.write_text("See https://github.com/erastokimambo/nestiy for details.\n", encoding="utf-8")
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         install(platform="claude")
 
     content = claude_md.read_text(encoding="utf-8")
-    assert "# graphify\n" in content, (
+    assert "# nestiy\n" in content, (
         f"an unrelated mention of the word must not suppress the real "
         f"registration block; got {content!r}"
     )
-    assert "See https://github.com/Graphify-Labs/graphify for details." in content, (
+    assert "See https://github.com/erastokimambo/nestiy for details." in content, (
         "the user's own pre-existing content must survive"
     )
 
@@ -278,27 +278,27 @@ def test_install_claude_md_does_not_skip_on_an_unrelated_mention_of_the_word(tmp
 def test_install_claude_md_refreshes_a_stale_registration_block(tmp_path, monkeypatch):
     """#3668: a previously-installed block that has since been hand-edited (or
     predates a skill-path change) must be refreshed on re-install, not
-    silently left stale because the bare word "graphify" is still present."""
-    from graphify.__main__ import install
+    silently left stale because the bare word "nestiy" is still present."""
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
     claude_md = home / ".claude" / "CLAUDE.md"
     claude_md.parent.mkdir(parents=True)
     claude_md.write_text(
-        "# graphify\n- an old, hand-edited line that does not match the "
+        "# nestiy\n- an old, hand-edited line that does not match the "
         "current registration text\n",
         encoding="utf-8",
     )
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         install(platform="claude")
 
     content = claude_md.read_text(encoding="utf-8")
     assert "hand-edited line" not in content, "the stale block must be replaced, not kept"
-    assert "Trigger: `/graphify`" in content, "the current registration text must be written"
+    assert "Trigger: `/nestiy`" in content, "the current registration text must be written"
 
 
 def test_register_always_on_block_writes_without_newline_translation(tmp_path, monkeypatch):
@@ -307,7 +307,7 @@ def test_register_always_on_block_writes_without_newline_translation(tmp_path, m
     lines. newline="" must be passed so no translation happens. The bug
     itself is only observable on Windows, so this checks the call was made
     correctly rather than depending on the host OS's own newline handling."""
-    from graphify import install as install_mod
+    from nestiy import install as install_mod
 
     target = tmp_path / "CLAUDE.md"
     target.write_text("Some existing notes.\n", encoding="utf-8")
@@ -334,138 +334,138 @@ def test_register_always_on_block_writes_without_newline_translation(tmp_path, m
 
 def test_install_codebuddy(tmp_path):
     _install(tmp_path, "codebuddy")
-    assert (tmp_path / ".codebuddy" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".codebuddy" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_codex(tmp_path):
     _install(tmp_path, "codex")
-    assert (tmp_path / ".codex" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".codex" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_opencode(tmp_path):
     _install(tmp_path, "opencode")
     assert (
-        tmp_path / ".config" / "opencode" / "skills" / "graphify" / "SKILL.md"
+        tmp_path / ".config" / "opencode" / "skills" / "nestiy" / "SKILL.md"
     ).exists()
 
 
 def test_install_positional_platform_opencode(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["graphify", "install", "opencode"])
-    with patch("graphify.__main__.Path.home", return_value=tmp_path):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "install", "opencode"])
+    with patch("nestiy.__main__.Path.home", return_value=tmp_path):
         main()
-    assert (tmp_path / ".config" / "opencode" / "skills" / "graphify" / "SKILL.md").exists()
-    assert not (tmp_path / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".config" / "opencode" / "skills" / "nestiy" / "SKILL.md").exists()
+    assert not (tmp_path / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_project_claude_writes_project_scope(tmp_path, monkeypatch, capsys):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr(sys, "argv", ["graphify", "install", "--project"])
-    with patch("graphify.__main__.Path.home", return_value=home):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
         main()
-    assert (project / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (project / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
     assert (project / ".claude" / "CLAUDE.md").exists()
-    assert not (home / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
-    assert ".claude/skills/graphify/SKILL.md" in (project / ".claude" / "CLAUDE.md").read_text()
-    assert "~/.claude/skills/graphify/SKILL.md" not in (project / ".claude" / "CLAUDE.md").read_text()
+    assert not (home / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
+    assert ".claude/skills/nestiy/SKILL.md" in (project / ".claude" / "CLAUDE.md").read_text()
+    assert "~/.claude/skills/nestiy/SKILL.md" not in (project / ".claude" / "CLAUDE.md").read_text()
     assert "git add .claude/" in capsys.readouterr().out
 
 
 def test_install_project_codex_writes_skill_and_agents(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr(sys, "argv", ["graphify", "install", "--project", "--platform", "codex"])
-    with patch("graphify.__main__.Path.home", return_value=home):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "install", "--project", "--platform", "codex"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
         main()
-    assert (project / ".codex" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (project / ".codex" / "skills" / "nestiy" / "SKILL.md").exists()
     assert (project / "AGENTS.md").exists()
     assert (project / ".codex" / "hooks.json").exists()
-    assert not (home / ".codex" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (home / ".codex" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_claude_subcommand_project_install_and_uninstall_are_project_scoped(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
-    user_skill = home / ".claude" / "skills" / "graphify" / "SKILL.md"
+    user_skill = home / ".claude" / "skills" / "nestiy" / "SKILL.md"
     user_skill.parent.mkdir(parents=True)
     user_skill.write_text("user skill")
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "claude", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "claude", "install", "--project"])
         main()
-        assert (project / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+        assert (project / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
         assert (project / ".claude" / "CLAUDE.md").exists()
         assert (project / "CLAUDE.md").exists()
         assert user_skill.exists()
 
-        monkeypatch.setattr(sys, "argv", ["graphify", "claude", "uninstall", "--project"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "claude", "uninstall", "--project"])
         main()
 
     assert user_skill.exists()
-    assert not (project / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (project / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
     assert not (project / ".claude" / "CLAUDE.md").exists()
     assert not (project / "CLAUDE.md").exists()
 
 
 def test_codex_subcommand_project_install_and_uninstall_are_project_scoped(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
-    user_skill = home / ".codex" / "skills" / "graphify" / "SKILL.md"
+    user_skill = home / ".codex" / "skills" / "nestiy" / "SKILL.md"
     user_skill.parent.mkdir(parents=True)
     user_skill.write_text("user skill")
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "codex", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "codex", "install", "--project"])
         main()
-        assert (project / ".codex" / "skills" / "graphify" / "SKILL.md").exists()
+        assert (project / ".codex" / "skills" / "nestiy" / "SKILL.md").exists()
         assert (project / "AGENTS.md").exists()
         assert (project / ".codex" / "hooks.json").exists()
         assert user_skill.exists()
 
-        monkeypatch.setattr(sys, "argv", ["graphify", "codex", "uninstall", "--project"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "codex", "uninstall", "--project"])
         main()
 
     assert user_skill.exists()
-    assert not (project / ".codex" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (project / ".codex" / "skills" / "nestiy" / "SKILL.md").exists()
     assert not (project / "AGENTS.md").exists()
     hooks_path = project / ".codex" / "hooks.json"
     assert hooks_path.exists()
-    assert "graphify" not in hooks_path.read_text()
+    assert "nestiy" not in hooks_path.read_text()
 
 
 def test_antigravity_install_project_writes_project_skill(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr(sys, "argv", ["graphify", "antigravity", "install", "--project"])
-    with patch("graphify.__main__.Path.home", return_value=home):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "antigravity", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
         main()
-    assert (project / ".agents" / "skills" / "graphify" / "SKILL.md").exists()
-    assert not (home / ".agents" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (project / ".agents" / "skills" / "nestiy" / "SKILL.md").exists()
+    assert not (home / ".agents" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_help_does_not_install_default(tmp_path, monkeypatch, capsys):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["graphify", "install", "opencode", "--help"])
-    with patch("graphify.__main__.Path.home", return_value=tmp_path):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "install", "opencode", "--help"])
+    with patch("nestiy.__main__.Path.home", return_value=tmp_path):
         main()
     out = capsys.readouterr().out
-    assert "Usage: graphify install" in out
+    assert "Usage: nestiy install" in out
     assert "opencode" in out
     assert not (tmp_path / ".claude").exists()
     assert not (tmp_path / ".config").exists()
@@ -473,27 +473,27 @@ def test_install_help_does_not_install_default(tmp_path, monkeypatch, capsys):
 
 def test_install_claw(tmp_path):
     _install(tmp_path, "claw")
-    assert (tmp_path / ".openclaw" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".openclaw" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_droid(tmp_path):
     _install(tmp_path, "droid")
-    assert (tmp_path / ".factory" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".factory" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_trae(tmp_path):
     _install(tmp_path, "trae")
-    assert (tmp_path / ".trae" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".trae" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_trae_cn(tmp_path):
     _install(tmp_path, "trae-cn")
-    assert (tmp_path / ".trae-cn" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".trae-cn" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_windows(tmp_path):
     _install(tmp_path, "windows")
-    assert (tmp_path / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (tmp_path / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_install_unknown_platform_exits(tmp_path):
@@ -503,40 +503,40 @@ def test_install_unknown_platform_exits(tmp_path):
 
 def test_codex_skill_contains_spawn_agent():
     """Codex skill file must reference spawn_agent."""
-    import graphify
+    import nestiy
 
-    skill = (Path(graphify.__file__).parent / "skill-codex.md").read_text()
+    skill = (Path(nestiy.__file__).parent / "skill-codex.md").read_text()
     assert "spawn_agent" in skill
 
 
-def test_codex_skill_uses_graphify_with_existing_graph():
+def test_codex_skill_uses_nestiy_with_existing_graph():
     """Codex skill must keep graph-first orientation in the lean-core split.
 
     The progressive-disclosure split drops codex's old monolith-only "dirty
     graph output" blurb; the graph-first intent now lives in the shared core's
     fast-path block, which jumps straight to the query flow when a graph exists.
     """
-    import graphify
-    skill = (Path(graphify.__file__).parent / "skill-codex.md").read_text(encoding="utf-8")
+    import nestiy
+    skill = (Path(nestiy.__file__).parent / "skill-codex.md").read_text(encoding="utf-8")
     assert "Fast path — existing graph" in skill
-    assert "skip Steps 1–5 entirely and jump straight to `## For /graphify query`" in skill
-    assert "graphify query" in skill
-    assert "graphify explain" in skill
-    assert "graphify path" in skill
+    assert "skip Steps 1–5 entirely and jump straight to `## For /nestiy query`" in skill
+    assert "nestiy query" in skill
+    assert "nestiy explain" in skill
+    assert "nestiy path" in skill
 
 
 def test_codex_agents_install_mentions_dirty_graph_output(tmp_path):
     _agents_install(tmp_path, "codex")
     content = (tmp_path / "AGENTS.md").read_text()
-    assert "Dirty graphify-out/ files are expected" in content
-    assert "not a reason to skip graphify" in content
+    assert "Dirty nestiy-out/ files are expected" in content
+    assert "not a reason to skip nestiy" in content
 
 
 def test_opencode_skill_contains_mention():
     """OpenCode skill file must reference @mention."""
-    import graphify
+    import nestiy
 
-    skill = (Path(graphify.__file__).parent / "skill-opencode.md").read_text()
+    skill = (Path(nestiy.__file__).parent / "skill-opencode.md").read_text()
     assert "@mention" in skill
 
 
@@ -550,9 +550,9 @@ def test_opencode_skill_uses_opencode_agent_guidance():
     canonical example for every host; that lives in the shared core, not in
     opencode's dispatch slot.)
     """
-    import graphify
+    import nestiy
 
-    skill = (Path(graphify.__file__).parent / "skill-opencode.md").read_text()
+    skill = (Path(nestiy.__file__).parent / "skill-opencode.md").read_text()
     assert "@mention" in skill
     assert "@agent" in skill
     # Scope the agent-type check to opencode's dispatch slot (B2 -> B3).
@@ -564,18 +564,18 @@ def test_opencode_skill_uses_opencode_agent_guidance():
 
 def test_kilo_skill_mentions_task_tool():
     """Kilo skill file should use the native Task tool flow."""
-    import graphify
+    import nestiy
 
-    skill = (Path(graphify.__file__).parent / "skill-kilo.md").read_text()
+    skill = (Path(nestiy.__file__).parent / "skill-kilo.md").read_text()
     assert "Task" in skill
 
 
 def test_kilo_skill_avoids_double_quoted_python_c_fstring_dict_keys():
     """Kilo runs snippets through double-quoted python -c strings."""
     import re
-    import graphify
+    import nestiy
 
-    skill = (Path(graphify.__file__).parent / "skill-kilo.md").read_text()
+    skill = (Path(nestiy.__file__).parent / "skill-kilo.md").read_text()
     assert not re.search(r"print\(f'.*\[[\"'][^\"']+[\"']\]", skill)
 
 
@@ -586,9 +586,9 @@ def test_claw_skill_uses_agent_tool_dispatch():
     the same agent-tool-disk dispatch as claude (per-platform-deltas), so its B2
     slot uses the Agent tool and must not carry the Codex or OpenCode mechanics.
     """
-    import graphify
+    import nestiy
 
-    skill = (Path(graphify.__file__).parent / "skill-claw.md").read_text()
+    skill = (Path(nestiy.__file__).parent / "skill-claw.md").read_text()
     b2 = skill[skill.index("**Step B2"):skill.index("**Step B3")]
     assert 'subagent_type="general-purpose"' in b2
     assert "spawn_agent" not in skill
@@ -597,9 +597,9 @@ def test_claw_skill_uses_agent_tool_dispatch():
 
 def test_all_skill_files_exist_in_package():
     """All installable platform skill files must be present in the installed package."""
-    import graphify
+    import nestiy
 
-    pkg = Path(graphify.__file__).parent
+    pkg = Path(nestiy.__file__).parent
     for name in (
         "skill.md",
         "skill-codex.md",
@@ -615,9 +615,9 @@ def test_all_skill_files_exist_in_package():
 
 
 def test_kilo_command_file_exists_in_package():
-    import graphify
+    import nestiy
 
-    pkg = Path(graphify.__file__).parent
+    pkg = Path(nestiy.__file__).parent
     assert (pkg / "command-kilo.md").exists()
 
 
@@ -635,27 +635,27 @@ def test_codex_install_does_not_write_claude_md(tmp_path):
 # --- CodeBuddy CODEBUDDY.md + hook install/uninstall tests ---
 
 def test_codebuddy_install_writes_codebuddy_md(tmp_path):
-    from graphify.__main__ import codebuddy_install
+    from nestiy.__main__ import codebuddy_install
     codebuddy_install(tmp_path)
     md = tmp_path / "CODEBUDDY.md"
     assert md.exists()
-    assert "graphify-out/GRAPH_REPORT.md" in md.read_text()
+    assert "nestiy-out/GRAPH_REPORT.md" in md.read_text()
 
 
 def test_codebuddy_install_writes_hook(tmp_path):
     import json as _json
-    from graphify.__main__ import codebuddy_install
+    from nestiy.__main__ import codebuddy_install
     codebuddy_install(tmp_path)
     settings = _json.loads((tmp_path / ".codebuddy" / "settings.json").read_text())
     hooks = settings["hooks"]["PreToolUse"]
-    assert any("graphify" in str(h) for h in hooks)
+    assert any("nestiy" in str(h) for h in hooks)
 
 
 def test_claude_hook_is_shell_agnostic(tmp_path):
     # #522: the installed PreToolUse hooks must be plain exe invocations, not
     # POSIX bash (which fails on Windows cmd.exe/PowerShell).
     import json as _json
-    from graphify.__main__ import _install_claude_hook
+    from nestiy.__main__ import _install_claude_hook
     _install_claude_hook(tmp_path)
     hooks = _json.loads((tmp_path / ".claude" / "settings.json").read_text())["hooks"]["PreToolUse"]
     matchers = {h["matcher"] for h in hooks}
@@ -664,47 +664,47 @@ def test_claude_hook_is_shell_agnostic(tmp_path):
         cmd = h["hooks"][0]["command"]
         for token in ("$(", "case ", "[ -f", "&&", "||", ";;", "echo '"):
             assert token not in cmd, f"shell syntax {token!r} in {cmd!r}"
-        assert "graphify" in cmd and "hook-guard" in cmd
+        assert "nestiy" in cmd and "hook-guard" in cmd
 
 
 def test_claude_hook_install_idempotent_and_replaces_old_bash_hook(tmp_path):
     import json as _json
-    from graphify.__main__ import _install_claude_hook
+    from nestiy.__main__ import _install_claude_hook
     settings_path = tmp_path / ".claude" / "settings.json"
     settings_path.parent.mkdir(parents=True)
-    # Pre-seed a legacy bash-style graphify hook (the thing #522 shipped before).
+    # Pre-seed a legacy bash-style nestiy hook (the thing #522 shipped before).
     settings_path.write_text(_json.dumps({"hooks": {"PreToolUse": [
         {"matcher": "Bash", "hooks": [{"type": "command",
-         "command": "[ -f graphify-out/graph.json ] && echo '{...}' || true"}]},
+         "command": "[ -f nestiy-out/graph.json ] && echo '{...}' || true"}]},
     ]}}), encoding="utf-8")
     _install_claude_hook(tmp_path)
     _install_claude_hook(tmp_path)  # second install must not duplicate
     hooks = _json.loads(settings_path.read_text())["hooks"]["PreToolUse"]
-    graphify_hooks = [h for h in hooks if "graphify" in str(h)]
-    assert len(graphify_hooks) == 2, "exactly the Bash + Read|Glob guards, no dupes"
+    nestiy_hooks = [h for h in hooks if "nestiy" in str(h)]
+    assert len(nestiy_hooks) == 2, "exactly the Bash + Read|Glob guards, no dupes"
     # the legacy bash payload must be gone
-    assert not any("[ -f graphify-out" in h["hooks"][0]["command"] for h in graphify_hooks)
+    assert not any("[ -f nestiy-out" in h["hooks"][0]["command"] for h in nestiy_hooks)
 
 
 def test_codebuddy_install_idempotent(tmp_path):
-    from graphify.__main__ import codebuddy_install
+    from nestiy.__main__ import codebuddy_install
     codebuddy_install(tmp_path)
     codebuddy_install(tmp_path)
     md = tmp_path / "CODEBUDDY.md"
-    assert md.read_text().count("## graphify") == 1
+    assert md.read_text().count("## nestiy") == 1
 
 
 def test_codebuddy_install_merges_existing_codebuddy_md(tmp_path):
-    from graphify.__main__ import codebuddy_install
+    from nestiy.__main__ import codebuddy_install
     (tmp_path / "CODEBUDDY.md").write_text("# My project rules\n")
     codebuddy_install(tmp_path)
     content = (tmp_path / "CODEBUDDY.md").read_text()
     assert "# My project rules" in content
-    assert "graphify-out/GRAPH_REPORT.md" in content
+    assert "nestiy-out/GRAPH_REPORT.md" in content
 
 
 def test_codebuddy_uninstall_removes_section(tmp_path):
-    from graphify.__main__ import codebuddy_install, codebuddy_uninstall
+    from nestiy.__main__ import codebuddy_install, codebuddy_uninstall
     codebuddy_install(tmp_path)
     codebuddy_uninstall(tmp_path)
     md = tmp_path / "CODEBUDDY.md"
@@ -713,162 +713,162 @@ def test_codebuddy_uninstall_removes_section(tmp_path):
 
 def test_codebuddy_uninstall_removes_hook(tmp_path):
     import json as _json
-    from graphify.__main__ import codebuddy_install, codebuddy_uninstall
+    from nestiy.__main__ import codebuddy_install, codebuddy_uninstall
     codebuddy_install(tmp_path)
     codebuddy_uninstall(tmp_path)
     settings_path = tmp_path / ".codebuddy" / "settings.json"
     if settings_path.exists():
         settings = _json.loads(settings_path.read_text())
         hooks = settings.get("hooks", {}).get("PreToolUse", [])
-        assert not any("graphify" in str(h) for h in hooks)
+        assert not any("nestiy" in str(h) for h in hooks)
 
 
 def test_codebuddy_uninstall_noop_if_not_installed(tmp_path):
-    from graphify.__main__ import codebuddy_uninstall
+    from nestiy.__main__ import codebuddy_uninstall
     codebuddy_uninstall(tmp_path)  # should not raise
 
 
 def test_uninstall_project_removes_project_skill_only(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
-    user_skill = home / ".codex" / "skills" / "graphify" / "SKILL.md"
+    user_skill = home / ".codex" / "skills" / "nestiy" / "SKILL.md"
     user_skill.parent.mkdir(parents=True)
     user_skill.write_text("user skill")
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "install", "--project", "--platform", "codex"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "install", "--project", "--platform", "codex"])
         main()
-        monkeypatch.setattr(sys, "argv", ["graphify", "uninstall", "--project", "--platform", "codex"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "uninstall", "--project", "--platform", "codex"])
         main()
     assert user_skill.exists()
-    assert not (project / ".codex" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (project / ".codex" / "skills" / "nestiy" / "SKILL.md").exists()
     assert not (project / "AGENTS.md").exists()
 
 
 def test_uninstall_project_without_platform_removes_project_installs(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
-    user_skill = home / ".claude" / "skills" / "graphify" / "SKILL.md"
+    user_skill = home / ".claude" / "skills" / "nestiy" / "SKILL.md"
     user_skill.parent.mkdir(parents=True)
     user_skill.write_text("user skill")
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "install", "--project"])
         main()
-        monkeypatch.setattr(sys, "argv", ["graphify", "uninstall", "--project"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "uninstall", "--project"])
         main()
     assert user_skill.exists()
-    assert not (project / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (project / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
     assert not (project / ".claude" / "CLAUDE.md").exists()
 
 
 @pytest.mark.parametrize("platform", sorted(_PLATFORM_CONFIG))
 def test_uninstall_removes_every_platform_user_skill(tmp_path, monkeypatch, platform):
-    """Bare `graphify uninstall` removes the user-scope skill `install --platform X`
+    """Bare `nestiy uninstall` removes the user-scope skill `install --platform X`
     wrote for every platform, not only claude/codebuddy/amp/agents."""
-    from graphify.__main__ import main
-    from graphify.install import _platform_skill_destination
+    from nestiy.__main__ import main
+    from nestiy.install import _platform_skill_destination
     home = tmp_path / "home"
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "install", "--platform", platform])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "install", "--platform", platform])
         main()
         skill = _platform_skill_destination(platform)
         assert skill.exists()
-        monkeypatch.setattr(sys, "argv", ["graphify", "uninstall"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "uninstall"])
         main()
     assert not skill.parent.exists()
-    assert not (home / ".config" / "kilo" / "command" / "graphify.md").exists()
+    assert not (home / ".config" / "kilo" / "command" / "nestiy.md").exists()
 
 
 def test_antigravity_uninstall_project_removes_project_skill_only(tmp_path, monkeypatch):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     # Global skill lives at ~/.gemini/config/skills/ (per #1079 fix)
-    global_skill = home / ".gemini" / "config" / "skills" / "graphify" / "SKILL.md"
+    global_skill = home / ".gemini" / "config" / "skills" / "nestiy" / "SKILL.md"
     global_skill.parent.mkdir(parents=True)
     global_skill.write_text("global skill")
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "antigravity", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "antigravity", "install", "--project"])
         main()
-        monkeypatch.setattr(sys, "argv", ["graphify", "antigravity", "uninstall", "--project"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "antigravity", "uninstall", "--project"])
         main()
     assert global_skill.exists(), "project uninstall must not touch global skill"
-    assert not (project / ".agents" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (project / ".agents" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_antigravity_global_install_writes_gemini_config_skills(tmp_path, monkeypatch):
-    """Global `graphify antigravity install` must write to ~/.gemini/config/skills/ (#1079)."""
-    from graphify.__main__ import main
+    """Global `nestiy antigravity install` must write to ~/.gemini/config/skills/ (#1079)."""
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "antigravity", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "antigravity", "install"])
         main()
-    global_skill = home / ".gemini" / "config" / "skills" / "graphify" / "SKILL.md"
-    wrong_skill = home / ".agents" / "skills" / "graphify" / "SKILL.md"
+    global_skill = home / ".gemini" / "config" / "skills" / "nestiy" / "SKILL.md"
+    wrong_skill = home / ".agents" / "skills" / "nestiy" / "SKILL.md"
     assert global_skill.exists(), f"skill missing from correct global path {global_skill}"
     assert not wrong_skill.exists(), f"skill incorrectly written to {wrong_skill}"
     # rules + workflow go workspace-local, not in home
-    assert (project / ".agents" / "rules" / "graphify.md").exists()
-    assert (project / ".agents" / "workflows" / "graphify.md").exists()
+    assert (project / ".agents" / "rules" / "nestiy.md").exists()
+    assert (project / ".agents" / "workflows" / "nestiy.md").exists()
 
 
 def test_antigravity_global_uninstall_removes_gemini_config_skill(tmp_path, monkeypatch):
-    """Global `graphify antigravity uninstall` must remove from ~/.gemini/config/skills/ (#1079)."""
-    from graphify.__main__ import main
+    """Global `nestiy antigravity uninstall` must remove from ~/.gemini/config/skills/ (#1079)."""
+    from nestiy.__main__ import main
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "antigravity", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "antigravity", "install"])
         main()
-        global_skill = home / ".gemini" / "config" / "skills" / "graphify" / "SKILL.md"
+        global_skill = home / ".gemini" / "config" / "skills" / "nestiy" / "SKILL.md"
         assert global_skill.exists(), "precondition: skill must exist before uninstall"
-        monkeypatch.setattr(sys, "argv", ["graphify", "antigravity", "uninstall"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "antigravity", "uninstall"])
         main()
     assert not global_skill.exists(), f"skill not removed from {global_skill} after uninstall"
     # workspace files also cleaned up
-    assert not (project / ".agents" / "rules" / "graphify.md").exists()
-    assert not (project / ".agents" / "workflows" / "graphify.md").exists()
+    assert not (project / ".agents" / "rules" / "nestiy.md").exists()
+    assert not (project / ".agents" / "workflows" / "nestiy.md").exists()
 
 
 # --- always-on AGENTS.md install/uninstall tests ---
 
 
 def _agents_install(tmp_path, platform):
-    from graphify.__main__ import _agents_install as _install_fn
+    from nestiy.__main__ import _agents_install as _install_fn
 
     _install_fn(tmp_path, platform)
 
 
 def _agents_uninstall(tmp_path, platform=""):
-    from graphify.__main__ import _agents_uninstall as _uninstall_fn
+    from nestiy.__main__ import _agents_uninstall as _uninstall_fn
 
     _uninstall_fn(tmp_path, platform=platform)
 
 
 def _kilo_install(project_dir, home_dir):
-    from graphify.__main__ import _kilo_install as _install_fn
+    from nestiy.__main__ import _kilo_install as _install_fn
 
-    with patch("graphify.__main__.Path.home", return_value=home_dir):
+    with patch("nestiy.__main__.Path.home", return_value=home_dir):
         _install_fn(project_dir)
 
 
 def _kilo_uninstall(project_dir, home_dir):
-    from graphify.__main__ import _kilo_uninstall as _uninstall_fn
+    from nestiy.__main__ import _kilo_uninstall as _uninstall_fn
 
-    with patch("graphify.__main__.Path.home", return_value=home_dir):
+    with patch("nestiy.__main__.Path.home", return_value=home_dir):
         _uninstall_fn(project_dir)
 
 
@@ -876,7 +876,7 @@ def test_codex_agents_install_writes_agents_md(tmp_path):
     _agents_install(tmp_path, "codex")
     agents_md = tmp_path / "AGENTS.md"
     assert agents_md.exists()
-    assert "graphify" in agents_md.read_text()
+    assert "nestiy" in agents_md.read_text()
     assert "GRAPH_REPORT.md" in agents_md.read_text()
 
 
@@ -895,7 +895,7 @@ def test_agents_install_idempotent(tmp_path):
     _agents_install(tmp_path, "codex")
     _agents_install(tmp_path, "codex")
     content = (tmp_path / "AGENTS.md").read_text()
-    assert content.count("## graphify") == 1
+    assert content.count("## nestiy") == 1
 
 
 def test_agents_install_appends_to_existing(tmp_path):
@@ -905,14 +905,14 @@ def test_agents_install_appends_to_existing(tmp_path):
     _agents_install(tmp_path, "codex")
     content = agents_md.read_text()
     assert "Do not break things." in content
-    assert "## graphify" in content
+    assert "## nestiy" in content
 
 
 def test_agents_uninstall_removes_section(tmp_path):
     _agents_install(tmp_path, "codex")
     _agents_uninstall(tmp_path)
     agents_md = tmp_path / "AGENTS.md"
-    # File deleted when it only contained graphify section
+    # File deleted when it only contained nestiy section
     assert not agents_md.exists()
 
 
@@ -925,7 +925,7 @@ def test_agents_uninstall_preserves_other_content(tmp_path):
     assert agents_md.exists()
     content = agents_md.read_text()
     assert "Do not break things." in content
-    assert "## graphify" not in content
+    assert "## nestiy" not in content
 
 
 def test_agents_uninstall_no_op_when_not_installed(tmp_path, capsys):
@@ -935,57 +935,57 @@ def test_agents_uninstall_no_op_when_not_installed(tmp_path, capsys):
 
 
 def test_remove_marker_section_matches_exact_heading_only(tmp_path):
-    """#2062: the strip helper must match graphify's own `## graphify` heading
-    exactly, never a substring inside a user's `### graphify` H3."""
-    from graphify.install import _remove_marker_section
-    m = "## graphify"
+    """#2062: the strip helper must match nestiy's own `## nestiy` heading
+    exactly, never a substring inside a user's `### nestiy` H3."""
+    from nestiy.install import _remove_marker_section
+    m = "## nestiy"
 
     # Only a user H3 mention -> no exact marker line -> None (file left untouched).
-    assert _remove_marker_section("# Doc\n\n### graphify\n\nmy notes\n", m) is None
+    assert _remove_marker_section("# Doc\n\n### nestiy\n\nmy notes\n", m) is None
     # An inline/bullet mention is likewise not a section.
-    assert _remove_marker_section("see the ## graphify bullet\n", m) is None
+    assert _remove_marker_section("see the ## nestiy bullet\n", m) is None
 
     # A real H2 section alongside a user H3: remove only the H2 section.
-    content = "# Doc\n\n### graphify\n\nmy notes\n\n## graphify\n\ngraphify stuff\n"
+    content = "# Doc\n\n### nestiy\n\nmy notes\n\n## nestiy\n\nnestiy stuff\n"
     out = _remove_marker_section(content, m)
     assert out is not None
-    assert "### graphify" in out and "my notes" in out
-    assert not any(l.strip() == "## graphify" for l in out.splitlines())
-    assert "graphify stuff" not in out
+    assert "### nestiy" in out and "my notes" in out
+    assert not any(l.strip() == "## nestiy" for l in out.splitlines())
+    assert "nestiy stuff" not in out
 
     # The section runs to the next H2 (not stopping at a `###` inside it).
-    c2 = "## graphify\n\nintro\n\n### sub\n\ninner\n\n## Keep\n\nkeep me\n"
+    c2 = "## nestiy\n\nintro\n\n### sub\n\ninner\n\n## Keep\n\nkeep me\n"
     out2 = _remove_marker_section(c2, m)
     assert "## Keep" in out2 and "keep me" in out2
     assert "inner" not in out2 and "intro" not in out2
 
 
-def test_agents_uninstall_preserves_user_h3_graphify_heading(tmp_path):
-    """#2062 end-to-end: uninstall strips graphify's own H2 section but leaves a
-    user-authored `### graphify` H3 (and everything else) byte-intact."""
+def test_agents_uninstall_preserves_user_h3_nestiy_heading(tmp_path):
+    """#2062 end-to-end: uninstall strips nestiy's own H2 section but leaves a
+    user-authored `### nestiy` H3 (and everything else) byte-intact."""
     agents_md = tmp_path / "AGENTS.md"
     agents_md.write_text(
         "# My rules\n\n"
-        "### graphify\n\n"
-        "My own notes on how I use graphify. Keep this.\n\n"
+        "### nestiy\n\n"
+        "My own notes on how I use nestiy. Keep this.\n\n"
         "## Other\n\nUnrelated content.\n"
     )
-    _agents_install(tmp_path, "codex")  # appends a genuine `## graphify` H2 section
-    assert "## graphify" in agents_md.read_text()
+    _agents_install(tmp_path, "codex")  # appends a genuine `## nestiy` H2 section
+    assert "## nestiy" in agents_md.read_text()
 
     _agents_uninstall(tmp_path)
     content = agents_md.read_text()
-    assert "### graphify" in content, "user's H3 heading was deleted (#2062)"
-    assert "My own notes on how I use graphify. Keep this." in content
+    assert "### nestiy" in content, "user's H3 heading was deleted (#2062)"
+    assert "My own notes on how I use nestiy. Keep this." in content
     assert "## Other" in content and "Unrelated content." in content
-    assert not any(l.strip() == "## graphify" for l in content.splitlines())
+    assert not any(l.strip() == "## nestiy" for l in content.splitlines())
 
 
 def test_uninstall_untouched_when_only_user_h3_present(tmp_path, capsys):
-    """#2062: a file with only a user `### graphify` H3 (graphify never installed)
+    """#2062: a file with only a user `### nestiy` H3 (nestiy never installed)
     must be left byte-identical, not stripped."""
     agents_md = tmp_path / "AGENTS.md"
-    original = "# My rules\n\n### graphify\n\nHand-written. Do not touch.\n"
+    original = "# My rules\n\n### nestiy\n\nHand-written. Do not touch.\n"
     agents_md.write_text(original)
     before = agents_md.read_bytes()
     _agents_uninstall(tmp_path)
@@ -997,9 +997,9 @@ def test_uninstall_untouched_when_only_user_h3_present(tmp_path, capsys):
 
 
 def test_opencode_agents_install_writes_plugin(tmp_path):
-    """opencode install writes .opencode/plugins/graphify.js."""
+    """opencode install writes .opencode/plugins/nestiy.js."""
     _agents_install(tmp_path, "opencode")
-    plugin = tmp_path / ".opencode" / "plugins" / "graphify.js"
+    plugin = tmp_path / ".opencode" / "plugins" / "nestiy.js"
     assert plugin.exists()
     assert "tool.execute.before" in plugin.read_text()
 
@@ -1007,7 +1007,7 @@ def test_opencode_agents_install_writes_plugin(tmp_path):
 def test_opencode_global_install_writes_plugin_to_config_dir(tmp_path, monkeypatch):
     """A global install puts the plugin in ~/.config/opencode/plugins, where
     OpenCode loads global plugins, and writes nothing under the cwd (#3398)."""
-    from graphify.install import install
+    from nestiy.install import install
 
     cwd = tmp_path / "some-project"
     cwd.mkdir()
@@ -1015,14 +1015,14 @@ def test_opencode_global_install_writes_plugin_to_config_dir(tmp_path, monkeypat
 
     install("opencode")
 
-    plugin = Path.home() / ".config" / "opencode" / "plugins" / "graphify.js"
+    plugin = Path.home() / ".config" / "opencode" / "plugins" / "nestiy.js"
     assert "tool.execute.before" in plugin.read_text(encoding="utf-8")
     assert not (cwd / ".opencode").exists()
     assert not (Path.home() / ".config" / "opencode" / ".opencode").exists()
 
 
 def test_opencode_project_install_keeps_plugin_in_project(tmp_path, monkeypatch):
-    from graphify.install import install
+    from nestiy.install import install
 
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
@@ -1032,19 +1032,19 @@ def test_opencode_project_install_keeps_plugin_in_project(tmp_path, monkeypatch)
 
     install("opencode", project=True, project_dir=proj)
 
-    assert (proj / ".opencode" / "plugins" / "graphify.js").exists()
+    assert (proj / ".opencode" / "plugins" / "nestiy.js").exists()
     assert not (Path.home() / ".config" / "opencode" / "plugins").exists()
     assert not (elsewhere / ".opencode").exists()
 
 
 def test_uninstall_all_removes_the_global_opencode_plugin(tmp_path, monkeypatch):
-    from graphify.install import install, uninstall_all
+    from nestiy.install import install, uninstall_all
 
     proj = tmp_path / "proj"
     proj.mkdir()
     monkeypatch.chdir(proj)
     install("opencode")
-    plugin = Path.home() / ".config" / "opencode" / "plugins" / "graphify.js"
+    plugin = Path.home() / ".config" / "opencode" / "plugins" / "nestiy.js"
     assert plugin.exists()
 
     uninstall_all(proj)
@@ -1058,10 +1058,10 @@ def test_opencode_plugin_reminder_has_no_backticks(tmp_path):
     The plugin prepends `echo "<reminder>" ; <cmd>` to the user's shell command.
     Backticks or $() inside the reminder trigger command substitution
     when the echo runs, which both corrupts tool output and silently executes
-    the very graphify command we are only suggesting.
+    the very nestiy command we are only suggesting.
     """
     _agents_install(tmp_path, "opencode")
-    plugin = tmp_path / ".opencode" / "plugins" / "graphify.js"
+    plugin = tmp_path / ".opencode" / "plugins" / "nestiy.js"
     body = plugin.read_text()
     # Extract the echoed reminder between the double-quotes of the REMINDER
     # string literal (the leading quote keeps the header comment out of it).
@@ -1070,7 +1070,7 @@ def test_opencode_plugin_reminder_has_no_backticks(tmp_path):
     m = re.search(r"'echo \"([^\"]*)\"", body)
     assert m, "echo reminder not found in plugin body"
     reminder = m.group(1)
-    assert reminder.startswith("[graphify]")
+    assert reminder.startswith("[nestiy]")
     assert "`" not in reminder, f"backtick in reminder would trigger command substitution: {reminder!r}"
     assert "$(" not in reminder, f"$() in reminder would trigger command substitution: {reminder!r}"
 
@@ -1081,7 +1081,7 @@ def test_opencode_plugin_uses_semicolon_not_ampersand(tmp_path):
     broke the first bash command of every OpenCode session on Windows. ';' works
     in PowerShell 5.1, Bash, and POSIX shells."""
     _agents_install(tmp_path, "opencode")
-    body = (tmp_path / ".opencode" / "plugins" / "graphify.js").read_text()
+    body = (tmp_path / ".opencode" / "plugins" / "nestiy.js").read_text()
     # The REMINDER literal ends with the separator.
     assert '." ; \';' in body, "reminder should join with ';'"
     assert '" && ' not in body, "'&&' breaks PowerShell 5.1 (#1646)"
@@ -1093,9 +1093,9 @@ def test_opencode_plugin_default_export_serves_both_runtimes(tmp_path):
     throws when an export with an `id` lacks it. A plain file in
     .opencode/plugins/ cannot resolve an opencode package either."""
     _agents_install(tmp_path, "opencode")
-    body = (tmp_path / ".opencode" / "plugins" / "graphify.js").read_text()
+    body = (tmp_path / ".opencode" / "plugins" / "nestiy.js").read_text()
     assert "export default {" in body
-    assert "id: `graphify-${" in body
+    assert "id: `nestiy-${" in body
     assert "async setup(ctx)" in body
     assert "async server(" in body
     assert '"@opencode' not in body, "no import from an opencode package"
@@ -1115,10 +1115,10 @@ def _run_opencode_plugin_harness(tmp_path, body):
         pytest.skip("node not available")
 
     _agents_install(tmp_path, "opencode")
-    (tmp_path / "graphify-out").mkdir()
-    (tmp_path / "graphify-out" / "graph.json").write_text("{}")
+    (tmp_path / "nestiy-out").mkdir()
+    (tmp_path / "nestiy-out" / "graph.json").write_text("{}")
     (tmp_path / "empty").mkdir()
-    installed = (tmp_path / ".opencode" / "plugins" / "graphify.js").read_text()
+    installed = (tmp_path / ".opencode" / "plugins" / "nestiy.js").read_text()
     # .mjs so node treats the copies as ES modules whatever its version.
     first = tmp_path / "project.mjs"
     second = tmp_path / "home.mjs"
@@ -1163,7 +1163,7 @@ console.log(JSON.stringify({{ exports: Object.keys(mod), ...result }}));
 
 
 def _opencode_reminded(command):
-    return command.startswith('echo "[graphify] ') and command.endswith('" ; ls')
+    return command.startswith('echo "[nestiy] ') and command.endswith('" ; ls')
 
 
 def test_opencode_plugin_prepends_the_reminder_on_opencode_2(tmp_path):
@@ -1213,7 +1213,7 @@ def test_opencode_plugin_prepends_the_reminder_on_opencode_1(tmp_path):
 
 
 def test_opencode_plugin_copies_in_two_directories_do_not_collide(tmp_path):
-    """`graphify opencode install` run in ~ and again in a project leaves two
+    """`nestiy opencode install` run in ~ and again in a project leaves two
     copies that OpenCode loads together. OpenCode 2 fails the second plugin
     with the same id ("Duplicate plugin ID"), so each copy needs its own id,
     and together they must still add the reminder only once."""
@@ -1230,9 +1230,9 @@ def test_opencode_plugin_copies_in_two_directories_do_not_collide(tmp_path):
 """)
     first, second = seen["ids"]
     assert first != second
-    assert first.startswith("graphify-") and second.startswith("graphify-")
-    assert _opencode_reminded(seen["v2"]) and seen["v2"].count("[graphify]") == 1
-    assert _opencode_reminded(seen["v1"]) and seen["v1"].count("[graphify]") == 1
+    assert first.startswith("nestiy-") and second.startswith("nestiy-")
+    assert _opencode_reminded(seen["v2"]) and seen["v2"].count("[nestiy]") == 1
+    assert _opencode_reminded(seen["v1"]) and seen["v1"].count("[nestiy]") == 1
 
 
 def test_opencode_agents_install_does_not_register_plugin_in_config(tmp_path):
@@ -1264,7 +1264,7 @@ def test_opencode_agents_install_drops_the_entry_an_older_release_wrote(tmp_path
     config_file.parent.mkdir(parents=True, exist_ok=True)
     config_file.write_text(_json.dumps({
         "model": "claude-opus-4-5",
-        key: [".opencode/plugins/graphify.js", "opencode-other-plugin"],
+        key: [".opencode/plugins/nestiy.js", "opencode-other-plugin"],
     }))
     _agents_install(tmp_path, "opencode")
     assert _json.loads(config_file.read_text()) == {
@@ -1278,15 +1278,15 @@ def test_opencode_agents_install_leaves_unreadable_config_alone(tmp_path, capsys
     rewritten, which would drop the comments. The user is told what to remove."""
     config_file = tmp_path / ".opencode" / "opencode.json"
     config_file.parent.mkdir(parents=True, exist_ok=True)
-    config_file.write_text('{ // my settings\n  "plugin": [".opencode/plugins/graphify.js"]\n}')
+    config_file.write_text('{ // my settings\n  "plugin": [".opencode/plugins/nestiy.js"]\n}')
     before = config_file.read_text()
     _agents_install(tmp_path, "opencode")
     assert config_file.read_text() == before
     out = capsys.readouterr().out
-    assert 'remove ".opencode/plugins/graphify.js" from its plugin list by hand' in out
+    assert 'remove ".opencode/plugins/nestiy.js" from its plugin list by hand' in out
 
 
-@pytest.mark.parametrize("body", ['[".opencode/plugins/graphify.js"]', '{"plugin": ".opencode/plugins/graphify.js"}'])
+@pytest.mark.parametrize("body", ['[".opencode/plugins/nestiy.js"]', '{"plugin": ".opencode/plugins/nestiy.js"}'])
 def test_opencode_agents_install_leaves_an_unexpected_config_shape_alone(tmp_path, body):
     config_file = tmp_path / ".opencode" / "opencode.json"
     config_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1301,7 +1301,7 @@ def test_opencode_config_rewrite_keeps_non_ascii_values_readable(tmp_path):
     config_file = tmp_path / ".opencode" / "opencode.json"
     config_file.parent.mkdir(parents=True, exist_ok=True)
     config_file.write_text(
-        _json.dumps({"username": "Zoë", "plugin": [".opencode/plugins/graphify.js"]}, ensure_ascii=False),
+        _json.dumps({"username": "Zoë", "plugin": [".opencode/plugins/nestiy.js"]}, ensure_ascii=False),
         encoding="utf-8",
     )
     _agents_install(tmp_path, "opencode")
@@ -1317,9 +1317,9 @@ def test_opencode_agents_uninstall_removes_plugin(tmp_path):
 
     _agents_install(tmp_path, "opencode")
     config_file = tmp_path / ".opencode" / "opencode.json"
-    config_file.write_text(_json.dumps({"plugin": [".opencode/plugins/graphify.js"]}))
+    config_file.write_text(_json.dumps({"plugin": [".opencode/plugins/nestiy.js"]}))
     _agents_uninstall(tmp_path, platform="opencode")
-    plugin = tmp_path / ".opencode" / "plugins" / "graphify.js"
+    plugin = tmp_path / ".opencode" / "plugins" / "nestiy.js"
     assert not plugin.exists()
     assert _json.loads(config_file.read_text()) == {}
 
@@ -1331,7 +1331,7 @@ def test_kilo_agents_install_writes_agents_md(tmp_path):
 
 def test_kilo_agents_install_writes_plugin(tmp_path):
     _agents_install(tmp_path, "kilo")
-    plugin = tmp_path / ".kilo" / "plugins" / "graphify.js"
+    plugin = tmp_path / ".kilo" / "plugins" / "nestiy.js"
     assert plugin.exists()
     assert "tool.execute.before" in plugin.read_text()
 
@@ -1344,7 +1344,7 @@ def test_kilo_agents_install_registers_plugin_in_config(tmp_path):
     assert config_file.exists()
     config = _json.loads(config_file.read_text())
     assert (
-        tmp_path / ".kilo" / "plugins" / "graphify.js"
+        tmp_path / ".kilo" / "plugins" / "nestiy.js"
     ).resolve().as_uri() in config.get("plugin", [])
 
 
@@ -1360,7 +1360,7 @@ def test_kilo_agents_install_merges_existing_config(tmp_path):
     config = _json.loads(config_file.read_text())
     assert config["model"] == "anthropic/claude-sonnet"
     assert (
-        tmp_path / ".kilo" / "plugins" / "graphify.js"
+        tmp_path / ".kilo" / "plugins" / "nestiy.js"
     ).resolve().as_uri() in config["plugin"]
 
 
@@ -1376,7 +1376,7 @@ def test_kilo_agents_install_preserves_existing_jsonc_config(tmp_path):
     config = _json.loads(json_file.read_text())
     assert config["model"] == "anthropic/claude-haiku"
     assert (
-        tmp_path / ".kilo" / "plugins" / "graphify.js"
+        tmp_path / ".kilo" / "plugins" / "nestiy.js"
     ).resolve().as_uri() in config["plugin"]
     assert config_file.read_text() == original
 
@@ -1396,7 +1396,7 @@ def test_kilo_agents_uninstall_preserves_existing_jsonc_config(tmp_path):
     config = _json.loads(json_file.read_text())
     assert config_file.read_text() == original
     assert (
-        tmp_path / ".kilo" / "plugins" / "graphify.js"
+        tmp_path / ".kilo" / "plugins" / "nestiy.js"
     ).resolve().as_uri() not in config.get("plugin", [])
 
 
@@ -1407,8 +1407,8 @@ def test_kilo_agents_install_idempotent(tmp_path):
     _agents_install(tmp_path, "kilo")
     content = (tmp_path / "AGENTS.md").read_text()
     config = _json.loads((tmp_path / ".kilo" / "kilo.json").read_text())
-    plugin_uri = (tmp_path / ".kilo" / "plugins" / "graphify.js").resolve().as_uri()
-    assert content.count("## graphify") == 1
+    plugin_uri = (tmp_path / ".kilo" / "plugins" / "nestiy.js").resolve().as_uri()
+    assert content.count("## nestiy") == 1
     assert config["plugin"].count(plugin_uri) == 1
 
 
@@ -1418,10 +1418,10 @@ def test_kilo_install_writes_global_and_project_artifacts(tmp_path):
     project_dir.mkdir()
     home_dir.mkdir()
     _kilo_install(project_dir, home_dir)
-    assert (home_dir / ".config" / "kilo" / "skills" / "graphify" / "SKILL.md").exists()
-    assert (home_dir / ".config" / "kilo" / "command" / "graphify.md").exists()
+    assert (home_dir / ".config" / "kilo" / "skills" / "nestiy" / "SKILL.md").exists()
+    assert (home_dir / ".config" / "kilo" / "command" / "nestiy.md").exists()
     assert (project_dir / "AGENTS.md").exists()
-    assert (project_dir / ".kilo" / "plugins" / "graphify.js").exists()
+    assert (project_dir / ".kilo" / "plugins" / "nestiy.js").exists()
 
 
 def test_kilo_uninstall_removes_plugin_registration_and_command(tmp_path):
@@ -1433,15 +1433,15 @@ def test_kilo_uninstall_removes_plugin_registration_and_command(tmp_path):
     home_dir.mkdir()
     _kilo_install(project_dir, home_dir)
     _kilo_uninstall(project_dir, home_dir)
-    assert not (home_dir / ".config" / "kilo" / "command" / "graphify.md").exists()
+    assert not (home_dir / ".config" / "kilo" / "command" / "nestiy.md").exists()
     # The whole skill dir, references/ included, not only SKILL.md.
-    assert not (home_dir / ".config" / "kilo" / "skills" / "graphify").exists()
-    assert not (project_dir / ".kilo" / "plugins" / "graphify.js").exists()
+    assert not (home_dir / ".config" / "kilo" / "skills" / "nestiy").exists()
+    assert not (project_dir / ".kilo" / "plugins" / "nestiy.js").exists()
     config_file = project_dir / ".kilo" / "kilo.json"
     if config_file.exists():
         config = _json.loads(config_file.read_text())
         assert (
-            project_dir / ".kilo" / "plugins" / "graphify.js"
+            project_dir / ".kilo" / "plugins" / "nestiy.js"
         ).resolve().as_uri() not in config.get("plugin", [])
 
 
@@ -1449,23 +1449,23 @@ def test_kilo_uninstall_removes_plugin_registration_and_command(tmp_path):
 
 
 def test_cursor_install_writes_rule(tmp_path):
-    """cursor install writes .cursor/rules/graphify.mdc."""
-    from graphify.__main__ import _cursor_install
+    """cursor install writes .cursor/rules/nestiy.mdc."""
+    from nestiy.__main__ import _cursor_install
 
     _cursor_install(tmp_path)
-    rule = tmp_path / ".cursor" / "rules" / "graphify.mdc"
+    rule = tmp_path / ".cursor" / "rules" / "nestiy.mdc"
     assert rule.exists()
     content = rule.read_text()
     assert "alwaysApply: true" in content
-    assert "graphify-out/GRAPH_REPORT.md" in content
+    assert "nestiy-out/GRAPH_REPORT.md" in content
 
 
 def test_cursor_install_idempotent(tmp_path):
     """cursor install does not overwrite an existing rule file."""
-    from graphify.__main__ import _cursor_install
+    from nestiy.__main__ import _cursor_install
 
     _cursor_install(tmp_path)
-    rule = tmp_path / ".cursor" / "rules" / "graphify.mdc"
+    rule = tmp_path / ".cursor" / "rules" / "nestiy.mdc"
     original = rule.read_text()
     _cursor_install(tmp_path)
     assert rule.read_text() == original
@@ -1473,17 +1473,17 @@ def test_cursor_install_idempotent(tmp_path):
 
 def test_cursor_uninstall_removes_rule(tmp_path):
     """cursor uninstall removes the rule file."""
-    from graphify.__main__ import _cursor_install, _cursor_uninstall
+    from nestiy.__main__ import _cursor_install, _cursor_uninstall
 
     _cursor_install(tmp_path)
     _cursor_uninstall(tmp_path)
-    rule = tmp_path / ".cursor" / "rules" / "graphify.mdc"
+    rule = tmp_path / ".cursor" / "rules" / "nestiy.mdc"
     assert not rule.exists()
 
 
 def test_cursor_uninstall_noop_if_not_installed(tmp_path):
     """cursor uninstall does nothing if rule was never written."""
-    from graphify.__main__ import _cursor_uninstall
+    from nestiy.__main__ import _cursor_uninstall
 
     _cursor_uninstall(tmp_path)  # should not raise
 
@@ -1492,41 +1492,41 @@ def test_cursor_uninstall_noop_if_not_installed(tmp_path):
 
 
 def test_gemini_install_writes_gemini_md(tmp_path):
-    from graphify.__main__ import gemini_install
+    from nestiy.__main__ import gemini_install
 
     gemini_install(tmp_path)
     md = tmp_path / "GEMINI.md"
     assert md.exists()
-    assert "graphify-out/GRAPH_REPORT.md" in md.read_text()
+    assert "nestiy-out/GRAPH_REPORT.md" in md.read_text()
 
 
 def test_gemini_install_writes_hook(tmp_path):
     import json as _json
-    from graphify.__main__ import gemini_install
+    from nestiy.__main__ import gemini_install
 
     gemini_install(tmp_path)
     settings = _json.loads((tmp_path / ".gemini" / "settings.json").read_text())
     hooks = settings["hooks"]["BeforeTool"]
-    assert any("graphify" in str(h) for h in hooks)
+    assert any("nestiy" in str(h) for h in hooks)
 
 
 def test_gemini_install_idempotent(tmp_path):
-    from graphify.__main__ import gemini_install
+    from nestiy.__main__ import gemini_install
 
     gemini_install(tmp_path)
     gemini_install(tmp_path)
     md = tmp_path / "GEMINI.md"
-    assert md.read_text().count("## graphify") == 1
+    assert md.read_text().count("## nestiy") == 1
 
 
 def test_gemini_install_merges_existing_gemini_md(tmp_path):
-    from graphify.__main__ import gemini_install
+    from nestiy.__main__ import gemini_install
 
     (tmp_path / "GEMINI.md").write_text("# My project rules\n")
     gemini_install(tmp_path)
     content = (tmp_path / "GEMINI.md").read_text()
     assert "# My project rules" in content
-    assert "graphify-out/GRAPH_REPORT.md" in content
+    assert "nestiy-out/GRAPH_REPORT.md" in content
 
 
 def test_gemini_install_writes_gemini_md_without_newline_translation(tmp_path, monkeypatch):
@@ -1535,7 +1535,7 @@ def test_gemini_install_writes_gemini_md_without_newline_translation(tmp_path, m
     would turn a pre-existing bare-LF GEMINI.md's WHOLE content into CRLF
     just to merge in a few lines. Checks the call was made correctly rather
     than depending on the host OS's own newline handling."""
-    from graphify.__main__ import gemini_install
+    from nestiy.__main__ import gemini_install
 
     gemini_md = tmp_path / "GEMINI.md"
     gemini_md.write_text("# My project rules\n", encoding="utf-8")
@@ -1560,7 +1560,7 @@ def test_gemini_install_writes_gemini_md_without_newline_translation(tmp_path, m
 
 
 def test_gemini_uninstall_removes_section(tmp_path):
-    from graphify.__main__ import gemini_install, gemini_uninstall
+    from nestiy.__main__ import gemini_install, gemini_uninstall
 
     gemini_install(tmp_path)
     gemini_uninstall(tmp_path)
@@ -1570,7 +1570,7 @@ def test_gemini_uninstall_removes_section(tmp_path):
 
 def test_gemini_uninstall_removes_hook(tmp_path):
     import json as _json
-    from graphify.__main__ import gemini_install, gemini_uninstall
+    from nestiy.__main__ import gemini_install, gemini_uninstall
 
     gemini_install(tmp_path)
     gemini_uninstall(tmp_path)
@@ -1578,30 +1578,30 @@ def test_gemini_uninstall_removes_hook(tmp_path):
     if settings_path.exists():
         settings = _json.loads(settings_path.read_text())
         hooks = settings.get("hooks", {}).get("BeforeTool", [])
-        assert not any("graphify" in str(h) for h in hooks)
+        assert not any("nestiy" in str(h) for h in hooks)
 
 
 def test_gemini_uninstall_noop_if_not_installed(tmp_path):
-    from graphify.__main__ import gemini_uninstall
+    from nestiy.__main__ import gemini_uninstall
 
     gemini_uninstall(tmp_path)  # should not raise
 
 
 def test_amp_user_install_lands_in_config_agents(tmp_path, monkeypatch):
-    """`graphify amp install` (user scope) must drop the skill into an Amp search
+    """`nestiy amp install` (user scope) must drop the skill into an Amp search
     root: ~/.config/agents/skills, not the old ~/.amp/skills."""
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
 
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr(sys, "argv", ["graphify", "amp", "install"])
-    with patch("graphify.__main__.Path.home", return_value=home):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
         main()
 
-    correct = home / ".config" / "agents" / "skills" / "graphify" / "SKILL.md"
-    old = home / ".amp" / "skills" / "graphify" / "SKILL.md"
+    correct = home / ".config" / "agents" / "skills" / "nestiy" / "SKILL.md"
+    old = home / ".amp" / "skills" / "nestiy" / "SKILL.md"
     assert correct.exists(), f"amp skill missing from Amp search root {correct}"
     assert not old.exists(), f"amp skill must not land at the unsearched {old}"
     # AGENTS.md still written in the project for the always-on rules.
@@ -1609,39 +1609,39 @@ def test_amp_user_install_lands_in_config_agents(tmp_path, monkeypatch):
 
 
 def test_amp_install_cleans_legacy_amp_skills_dir(tmp_path, monkeypatch):
-    """A pre-fix ~/.amp/skills/graphify install is removed on the next install."""
-    from graphify.__main__ import main
+    """A pre-fix ~/.amp/skills/nestiy install is removed on the next install."""
+    from nestiy.__main__ import main
 
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
-    legacy = home / ".amp" / "skills" / "graphify"
+    legacy = home / ".amp" / "skills" / "nestiy"
     legacy.mkdir(parents=True)
     (legacy / "SKILL.md").write_text("old amp skill", encoding="utf-8")
     monkeypatch.chdir(project)
-    monkeypatch.setattr(sys, "argv", ["graphify", "amp", "install"])
-    with patch("graphify.__main__.Path.home", return_value=home):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
         main()
 
-    assert not legacy.exists(), "legacy ~/.amp/skills/graphify should be cleaned up"
-    assert (home / ".config" / "agents" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not legacy.exists(), "legacy ~/.amp/skills/nestiy should be cleaned up"
+    assert (home / ".config" / "agents" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_amp_user_uninstall_removes_skill_and_agents(tmp_path, monkeypatch):
-    """`graphify amp uninstall` removes the user-scope skill and AGENTS.md section."""
-    from graphify.__main__ import main
+    """`nestiy amp uninstall` removes the user-scope skill and AGENTS.md section."""
+    from nestiy.__main__ import main
 
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "amp", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "install"])
         main()
-        skill = home / ".config" / "agents" / "skills" / "graphify" / "SKILL.md"
+        skill = home / ".config" / "agents" / "skills" / "nestiy" / "SKILL.md"
         assert skill.exists()
 
-        monkeypatch.setattr(sys, "argv", ["graphify", "amp", "uninstall"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "uninstall"])
         main()
 
     assert not skill.exists()
@@ -1651,38 +1651,38 @@ def test_amp_user_uninstall_removes_skill_and_agents(tmp_path, monkeypatch):
 
 def test_amp_project_install_lands_in_dot_agents(tmp_path, monkeypatch):
     """Project-scope amp install lands in .agents/skills, an Amp project search root."""
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
 
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr(sys, "argv", ["graphify", "amp", "install", "--project"])
-    with patch("graphify.__main__.Path.home", return_value=home):
+    monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "install", "--project"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
         main()
 
-    assert (project / ".agents" / "skills" / "graphify" / "SKILL.md").exists()
-    assert not (project / ".amp" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (project / ".agents" / "skills" / "nestiy" / "SKILL.md").exists()
+    assert not (project / ".amp" / "skills" / "nestiy" / "SKILL.md").exists()
     assert (project / "AGENTS.md").exists()
     # User scope untouched.
-    assert not (home / ".config" / "agents" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (home / ".config" / "agents" / "skills" / "nestiy" / "SKILL.md").exists()
 
 
 def test_uninstall_all_removes_amp_user_skill(tmp_path, monkeypatch):
-    """The user-scope `graphify uninstall` enumeration removes the amp skill."""
-    from graphify.__main__ import main
+    """The user-scope `nestiy uninstall` enumeration removes the amp skill."""
+    from nestiy.__main__ import main
 
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "amp", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "install"])
         main()
-        skill = home / ".config" / "agents" / "skills" / "graphify" / "SKILL.md"
+        skill = home / ".config" / "agents" / "skills" / "nestiy" / "SKILL.md"
         assert skill.exists()
 
-        monkeypatch.setattr(sys, "argv", ["graphify", "uninstall"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "uninstall"])
         main()
 
     assert not skill.exists()
@@ -1691,30 +1691,30 @@ def test_uninstall_all_removes_amp_user_skill(tmp_path, monkeypatch):
 def test_hermes_skill_destination_windows_uses_localappdata():
     """#1403: on Windows, Hermes scans %LOCALAPPDATA%\\hermes\\skills, so the global
     skill must land there — not ~/.hermes/skills (the POSIX path)."""
-    from graphify.__main__ import _platform_skill_destination
-    with patch("graphify.__main__.platform.system", return_value="Windows"), \
+    from nestiy.__main__ import _platform_skill_destination
+    with patch("nestiy.__main__.platform.system", return_value="Windows"), \
          patch.dict(os.environ, {"LOCALAPPDATA": str(Path("/tmp/AppDataLocal"))}):
         dst = _platform_skill_destination("hermes", project=False)
-    assert dst == Path("/tmp/AppDataLocal") / "hermes" / "skills" / "graphify" / "SKILL.md", dst
+    assert dst == Path("/tmp/AppDataLocal") / "hermes" / "skills" / "nestiy" / "SKILL.md", dst
 
 
 def test_hermes_skill_destination_posix_uses_home():
     """Non-Windows hermes destination is unchanged (~/.hermes/skills)."""
-    from graphify.__main__ import _platform_skill_destination
-    with patch("graphify.__main__.platform.system", return_value="Linux"):
+    from nestiy.__main__ import _platform_skill_destination
+    with patch("nestiy.__main__.platform.system", return_value="Linux"):
         dst = _platform_skill_destination("hermes", project=False)
-    assert dst.as_posix().endswith(".hermes/skills/graphify/SKILL.md"), dst
+    assert dst.as_posix().endswith(".hermes/skills/nestiy/SKILL.md"), dst
 
 
 def _cli_dispatched_commands() -> set[str]:
     """Subcommand names the CLI actually dispatches.
 
-    `graphify`'s dispatcher is an `elif cmd == "..."` chain rather than a declarative
+    `nestiy`'s dispatcher is an `elif cmd == "..."` chain rather than a declarative
     table, so the set is read back out of the source. Used to prove a hook command
     written by an installer is not a stale/renamed subcommand (#2165).
     """
     import re
-    from graphify import cli
+    from nestiy import cli
 
     source = Path(cli.__file__).read_text(encoding="utf-8")
     names = set(re.findall(r'cmd\s*==\s*"([a-z0-9][a-z0-9-]*)"', source))
@@ -1737,7 +1737,7 @@ def test_codex_hook_command_is_a_real_cli_subcommand(tmp_path):
     import json
     import shlex
 
-    from graphify.install import _install_codex_hook
+    from nestiy.install import _install_codex_hook
 
     _install_codex_hook(tmp_path)
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
@@ -1746,9 +1746,9 @@ def test_codex_hook_command_is_a_real_cli_subcommand(tmp_path):
         h
         for group in hooks["hooks"]["PreToolUse"]
         for h in group["hooks"]
-        if "graphify" in h.get("command", "")
+        if "nestiy" in h.get("command", "")
     ]
-    assert entries, "codex install must register a graphify PreToolUse hook"
+    assert entries, "codex install must register a nestiy PreToolUse hook"
 
     dispatched = _cli_dispatched_commands()
     assert "hook-check" in dispatched, "sanity: parser must find known commands"
@@ -1773,22 +1773,22 @@ def test_hook_commands_quote_a_spaced_resolved_exe(tmp_path, monkeypatch):
 
     The claude and gemini hooks already quoted since their #522 fix; codex was
     missed. shlex parsing proves the old unquoted codex form failed:
-    ``shlex.split("C:/Program Files/.../graphify.EXE hook-check")`` starts at
+    ``shlex.split("C:/Program Files/.../nestiy.EXE hook-check")`` starts at
     ``'C:/Program'`` instead of the exe.
     """
     import json
     import shlex
 
-    from graphify.install import (
+    from nestiy.install import (
         _claude_pretooluse_hooks,
         _gemini_hook,
         _install_codex_hook,
-        _is_graphify_hook_command,
+        _is_nestiy_hook_command,
     )
 
-    spaced_exe = "C:/Program Files/Graphify/graphify.EXE"
+    spaced_exe = "C:/Program Files/Nestiy/nestiy.EXE"
     monkeypatch.setattr(
-        "graphify.install._resolve_graphify_exe", lambda project=False: spaced_exe
+        "nestiy.install._resolve_nestiy_exe", lambda project=False: spaced_exe
     )
 
     _install_codex_hook(tmp_path)
@@ -1811,9 +1811,9 @@ def test_hook_commands_quote_a_spaced_resolved_exe(tmp_path, monkeypatch):
             f"from {command!r}"
         )
         assert argv[1] in ("hook-guard", "hook-check"), argv
-        # a quoted command must still be recognized as graphify's own, or an
+        # a quoted command must still be recognized as nestiy's own, or an
         # uninstall/reinstall cycle on a spaced path would strand the entry.
-        assert _is_graphify_hook_command(command), command
+        assert _is_nestiy_hook_command(command), command
 
 
 # --- #3129: project-scoped installs must not embed a machine-absolute path ----
@@ -1822,8 +1822,8 @@ def test_hook_commands_quote_a_spaced_resolved_exe(tmp_path, monkeypatch):
 # commit ("Add to version control: git add ..."). An exe path resolved from the
 # installing machine is wrong in every other clone, and the drive letter and
 # .EXE casing do not even survive between two Windows checkouts. The committed
-# hook must name `graphify` and let PATH resolve it, the way the git-hook layer
-# already does with `command -v graphify` (hooks.py). The user-profile install
+# hook must name `nestiy` and let PATH resolve it, the way the git-hook layer
+# already does with `command -v nestiy` (hooks.py). The user-profile install
 # is deliberately left alone: it stays on the machine that wrote it, and an
 # absolute path is what makes the hook work where the venv Scripts/ dir is not
 # on PATH (e.g. the VS Code Codex extension on Windows).
@@ -1850,10 +1850,10 @@ def _hook_commands(text: str) -> list:
 
 
 def _run_project_install(project, home, platform):
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
 
-    with patch("graphify.__main__.Path.home", return_value=home):
-        with patch("sys.argv", ["graphify", "install", "--project", "--platform", platform]):
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        with patch("sys.argv", ["nestiy", "install", "--project", "--platform", platform]):
             main()
 
 
@@ -1864,16 +1864,16 @@ def test_project_install_hook_command_is_portable(tmp_path, monkeypatch, platfor
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    # Resolution would otherwise find a real graphify on this machine; pin it so
+    # Resolution would otherwise find a real nestiy on this machine; pin it so
     # the assertion fails loudly if the project path ever resolves again.
-    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\graphify.EXE")
+    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\nestiy.EXE")
 
     _run_project_install(project, home, platform)
 
     commands = _hook_commands((project / _PROJECT_HOOK_FILES[platform]).read_text(encoding="utf-8"))
     assert commands, f"{platform} project install registered no hook command"
     for command in commands:
-        assert command.startswith("graphify "), command
+        assert command.startswith("nestiy "), command
         assert ":" not in command, f"drive letter / absolute path leaked: {command}"
         assert "\\" not in command, f"backslash path leaked: {command}"
         assert ".exe" not in command.lower(), f"platform exe casing leaked: {command}"
@@ -1887,18 +1887,18 @@ def test_user_profile_install_still_resolves_absolute_path(tmp_path, monkeypatch
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\graphify.EXE")
+    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\nestiy.EXE")
 
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
 
-    with patch("graphify.__main__.Path.home", return_value=home):
-        with patch("sys.argv", ["graphify", platform, "install"]):
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        with patch("sys.argv", ["nestiy", platform, "install"]):
             main()
 
     commands = _hook_commands((project / _PROJECT_HOOK_FILES[platform]).read_text(encoding="utf-8"))
     assert commands, f"{platform} install registered no hook command"
     for command in commands:
-        assert command.startswith("C:/Users/installer/graphify.EXE "), command
+        assert command.startswith("C:/Users/installer/nestiy.EXE "), command
 
 
 @pytest.mark.parametrize("platform", sorted(_PROJECT_HOOK_FILES))
@@ -1908,7 +1908,7 @@ def test_project_install_is_idempotent(tmp_path, monkeypatch, platform):
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\graphify.EXE")
+    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\nestiy.EXE")
     target = project / _PROJECT_HOOK_FILES[platform]
 
     _run_project_install(project, home, platform)
@@ -1919,29 +1919,29 @@ def test_project_install_is_idempotent(tmp_path, monkeypatch, platform):
 
 
 def test_project_uninstall_removes_the_bare_hook_command(tmp_path, monkeypatch):
-    """The uninstall filter matches on "graphify", so a bare command still goes."""
-    from graphify.__main__ import main
+    """The uninstall filter matches on "nestiy", so a bare command still goes."""
+    from nestiy.__main__ import main
 
     home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\graphify.EXE")
+    monkeypatch.setattr("shutil.which", lambda _name: r"C:\Users\installer\nestiy.EXE")
 
     _run_project_install(project, home, "claude")
     settings = project / ".claude" / "settings.json"
     assert any("hook-guard" in c for c in _hook_commands(settings.read_text(encoding="utf-8")))
 
-    with patch("graphify.__main__.Path.home", return_value=home):
-        with patch("sys.argv", ["graphify", "claude", "uninstall", "--project"]):
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        with patch("sys.argv", ["nestiy", "claude", "uninstall", "--project"]):
             main()
 
-    assert not [c for c in _hook_commands(settings.read_text(encoding="utf-8")) if "graphify" in c]
+    assert not [c for c in _hook_commands(settings.read_text(encoding="utf-8")) if "nestiy" in c]
 
 
 def test_copy_skill_file_ignores_precreated_predictable_tmp_symlink(tmp_path, monkeypatch):
     """A pre-created symlink at SKILL.md.tmp must not overwrite its target during skill install."""
-    from graphify.__main__ import install
+    from nestiy.__main__ import install
 
     home = tmp_path / "home"
     home.mkdir()
@@ -1949,7 +1949,7 @@ def test_copy_skill_file_ignores_precreated_predictable_tmp_symlink(tmp_path, mo
     sentinel.parent.mkdir(parents=True)
     sentinel.write_text("sentinel-untouched\n", encoding="utf-8")
 
-    skill_dir = home / ".claude" / "skills" / "graphify"
+    skill_dir = home / ".claude" / "skills" / "nestiy"
     skill_dir.mkdir(parents=True)
     predictable_tmp = skill_dir / "SKILL.md.tmp"
     try:
@@ -1959,7 +1959,7 @@ def test_copy_skill_file_ignores_precreated_predictable_tmp_symlink(tmp_path, mo
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.chdir(tmp_path)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         install(platform="claude")
 
     assert sentinel.read_text(encoding="utf-8") == "sentinel-untouched\n"
@@ -1969,7 +1969,7 @@ def test_copy_skill_file_ignores_precreated_predictable_tmp_symlink(tmp_path, mo
 
 def test_vscode_install_ignores_precreated_predictable_tmp_symlink(tmp_path, monkeypatch):
     """A pre-created symlink at SKILL.md.tmp must not overwrite its target during vscode_install."""
-    from graphify.__main__ import vscode_install
+    from nestiy.__main__ import vscode_install
 
     home = tmp_path / "home"
     home.mkdir()
@@ -1979,7 +1979,7 @@ def test_vscode_install_ignores_precreated_predictable_tmp_symlink(tmp_path, mon
     sentinel.parent.mkdir(parents=True)
     sentinel.write_text("sentinel-untouched\n", encoding="utf-8")
 
-    skill_dir = home / ".copilot" / "skills" / "graphify"
+    skill_dir = home / ".copilot" / "skills" / "nestiy"
     skill_dir.mkdir(parents=True)
     predictable_tmp = skill_dir / "SKILL.md.tmp"
     try:
@@ -1988,7 +1988,7 @@ def test_vscode_install_ignores_precreated_predictable_tmp_symlink(tmp_path, mon
         pytest.skip(f"symlink creation not permitted: {exc}")
 
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
+    with patch("nestiy.__main__.Path.home", return_value=home):
         vscode_install(project_dir=project)
 
     assert sentinel.read_text(encoding="utf-8") == "sentinel-untouched\n"

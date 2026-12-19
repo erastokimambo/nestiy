@@ -11,7 +11,7 @@ pytest.importorskip("starlette")
 
 from starlette.testclient import TestClient  # noqa: E402
 
-from graphify import serve as serve_mod  # noqa: E402
+from nestiy import serve as serve_mod  # noqa: E402
 
 _INIT_BODY = {
     "jsonrpc": "2.0",
@@ -43,7 +43,7 @@ _GRAPH = {
 
 
 def _project(tmp_path: Path) -> str:
-    out = tmp_path / "proj" / "graphify-out"
+    out = tmp_path / "proj" / "nestiy-out"
     out.mkdir(parents=True)
     (out / "graph.json").write_text(json.dumps(_GRAPH), encoding="utf-8")
     return str(out / "graph.json")
@@ -98,7 +98,7 @@ def test_affected_lists_callers_of_a_symbol(mcp):
 
 def test_affected_accepts_a_repo_relative_file_path(mcp):
     client, headers = mcp
-    # Resolves through the graph root derived from <root>/graphify-out/graph.json,
+    # Resolves through the graph root derived from <root>/nestiy-out/graph.json,
     # the same rule as the CLI.
     text = _call(client, headers, "affected", {"target": "lib.py"}, 2)
     assert text.startswith("Affected nodes for")
@@ -106,15 +106,15 @@ def test_affected_accepts_a_repo_relative_file_path(mcp):
 
 
 def test_affected_absolute_path_uses_the_shared_graph_root(tmp_path):
-    # A graph that lives outside `<root>/graphify-out` (shared/nested output
-    # dir) names its project root in `.graphify_root`; an absolute file path must
+    # A graph that lives outside `<root>/nestiy-out` (shared/nested output
+    # dir) names its project root in `.nestiy_root`; an absolute file path must
     # still relativize against that root, as in the CLI.
     project = tmp_path / "project"
     project.mkdir()
     shared = tmp_path / "shared-out"
     shared.mkdir()
     (shared / "graph.json").write_text(json.dumps(_GRAPH), encoding="utf-8")
-    (shared / ".graphify_root").write_text(str(project), encoding="utf-8")
+    (shared / ".nestiy_root").write_text(str(project), encoding="utf-8")
     app = serve_mod._build_http_app(str(shared / "graph.json"), json_response=True)
     with TestClient(app, base_url="http://127.0.0.1") as client:
         headers = _session(client)
@@ -178,8 +178,8 @@ def test_affected_without_any_graph_is_an_error_not_a_crash(tmp_path):
     # project_path reports an error like every other tool, and still works when
     # the call names a project.
     project = tmp_path / "proj"
-    (project / "graphify-out").mkdir(parents=True)
-    (project / "graphify-out" / "graph.json").write_text(json.dumps(_GRAPH), encoding="utf-8")
+    (project / "nestiy-out").mkdir(parents=True)
+    (project / "nestiy-out" / "graph.json").write_text(json.dumps(_GRAPH), encoding="utf-8")
     app = serve_mod._build_http_app(str(tmp_path / "missing" / "graph.json"), json_response=True)
     with TestClient(app, base_url="http://127.0.0.1") as client:
         headers = _session(client)
@@ -223,7 +223,7 @@ def test_mcp_tools_reject_malformed_numeric_arguments(mcp):
 
 
 def test_get_pr_impact_rejects_invalid_pr_number_without_calling_gh(mcp, monkeypatch):
-    from graphify import prs as prs_mod
+    from nestiy import prs as prs_mod
 
     monkeypatch.setattr(
         prs_mod, "_gh", lambda *a, **k: (_ for _ in ()).throw(AssertionError("_gh should not run"))

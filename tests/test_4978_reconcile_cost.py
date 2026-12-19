@@ -26,9 +26,9 @@ from pathlib import Path
 
 import pytest
 
-import graphify.extract as ex
-from graphify.build import _backfill_origin
-from graphify.watch import _rebuild_code
+import nestiy.extract as ex
+from nestiy.build import _backfill_origin
+from nestiy.watch import _rebuild_code
 
 CAP = 256 * 1024
 
@@ -96,7 +96,7 @@ def test_sniff_headers_flag_never_changes_none_ness(tmp_path):
         assert cheap == real, f"{name}: sniff_headers=False != default"
 
 
-def test_sniff_headers_flag_follows_a_graphifyrc_remap(tmp_path, monkeypatch):
+def test_sniff_headers_flag_follows_a_nestiyrc_remap(tmp_path, monkeypatch):
     paths = _write_fixtures(tmp_path / "f")
     monkeypatch.setattr(ex, "effective_suffix", lambda p: ".unmapped")
     for name in ("plain.h", "cpp.h"):
@@ -277,12 +277,12 @@ def _apply_standard_change(corpus: Path) -> None:
 
 
 def _node_ids(corpus: Path) -> list[str]:
-    data = json.loads((corpus / "graphify-out" / "graph.json").read_text())
+    data = json.loads((corpus / "nestiy-out" / "graph.json").read_text())
     return sorted(n["id"] for n in data["nodes"])
 
 
 def _header_nodes(corpus: Path) -> int:
-    data = json.loads((corpus / "graphify-out" / "graph.json").read_text())
+    data = json.loads((corpus / "nestiy-out" / "graph.json").read_text())
     return sum(1 for n in data["nodes"] if str(n.get("source_file", "")).endswith("big.h"))
 
 
@@ -455,7 +455,7 @@ def test_h8_stored_origin_can_answer_without_the_filesystem(built_corpus, monkey
     (corpus / "docs").mkdir()
     (corpus / "docs" / "paper.pdf").write_bytes(b"%PDF-1.4\n")
 
-    graph_path = corpus / "graphify-out" / "graph.json"
+    graph_path = corpus / "nestiy-out" / "graph.json"
     data = json.loads(graph_path.read_text())
     data["nodes"].append(
         {
@@ -488,7 +488,7 @@ GOLDEN = Path(__file__).parent / "fixtures" / "4978" / "expected_nodes.json"
 def test_golden_node_set(built_corpus, monkeypatch, capsys):
     """The exact survivor set for the standard corpus and change.
 
-    Written once from the pre-fix code with GRAPHIFY_4978_WRITE_GOLDEN=1, then
+    Written once from the pre-fix code with NESTIY_4978_WRITE_GOLDEN=1, then
     asserted unchanged after every fix commit.
     """
     import os
@@ -498,7 +498,7 @@ def test_golden_node_set(built_corpus, monkeypatch, capsys):
     _, ids = _run(corpus, monkeypatch)
     capsys.readouterr()
 
-    if os.environ.get("GRAPHIFY_4978_WRITE_GOLDEN"):
+    if os.environ.get("NESTIY_4978_WRITE_GOLDEN"):
         GOLDEN.parent.mkdir(parents=True, exist_ok=True)
         GOLDEN.write_text(json.dumps(ids, indent=2) + "\n")
 

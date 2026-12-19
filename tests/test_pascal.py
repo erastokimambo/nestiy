@@ -33,19 +33,19 @@ def _node_id_by_label(r, label):
 
 
 def test_pascal_no_error():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert "error" not in r
 
 
 def test_pascal_finds_unit():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert any("SampleUnit" in l for l in _labels(r))
 
 
 def test_pascal_finds_classes():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     labels = _labels(r)
     assert any("TBaseProcessor" in l for l in labels)
@@ -53,13 +53,13 @@ def test_pascal_finds_classes():
 
 
 def test_pascal_finds_interface():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert any("IProcessor" in l for l in _labels(r))
 
 
 def test_pascal_finds_methods():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     labels = _labels(r)
     assert any("Process" in l for l in labels)
@@ -69,13 +69,13 @@ def test_pascal_finds_methods():
 
 
 def test_pascal_finds_imports():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert "imports" in _relations(r)
 
 
 def test_pascal_import_edges_have_import_context():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     import_edges = _edges_with_relation(r, "imports")
     assert import_edges
@@ -83,13 +83,13 @@ def test_pascal_import_edges_have_import_context():
 
 
 def test_pascal_finds_inherits():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert "inherits" in _relations(r)
 
 
 def test_pascal_inherits_from_base():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     node_by_id = {n["id"]: n["label"] for n in r["nodes"]}
     inherits = [e for e in r["edges"] if e["relation"] == "inherits"]
@@ -110,7 +110,7 @@ def test_pascal_enum_type_and_values_are_extracted(tmp_path):
     each becomes a node with a `case_of` edge to the type, matching every other
     language with enums (Java #1719 / C# / Swift / Scala).
     """
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     p = tmp_path / "colors.pas"
     p.write_text(
         "unit Colors;\n"
@@ -146,7 +146,7 @@ def test_pascal_valued_enum_literals_are_not_nodes(tmp_path):
     value's identifier. Only the identifier names the case: the literal must not
     leak into the value's label or become a node of its own (#4071).
     """
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     p = tmp_path / "colors.pas"
     p.write_text(
         "unit Colors;\n"
@@ -173,13 +173,13 @@ def test_pascal_valued_enum_literals_are_not_nodes(tmp_path):
 
 
 def test_pascal_finds_calls():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert "calls" in _relations(r)
 
 
 def test_pascal_call_edges_have_call_context():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     call_edges = _edges_with_relation(r, "calls")
     assert call_edges
@@ -187,7 +187,7 @@ def test_pascal_call_edges_have_call_context():
 
 
 def test_pascal_all_edges_extracted():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     structural = {"contains", "method", "inherits", "imports"}
     for e in r["edges"]:
@@ -196,7 +196,7 @@ def test_pascal_all_edges_extracted():
 
 
 def test_pascal_no_dangling_edges():
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     node_ids = {n["id"] for n in r["nodes"]}
     # imports edges are cross-file by design; only check within-file edge targets
@@ -208,7 +208,7 @@ def test_pascal_no_dangling_edges():
 
 
 def test_pascal_dispatch_registered():
-    from graphify.extract import _DISPATCH
+    from nestiy.extract import _DISPATCH
     assert ".pas" in _DISPATCH
     assert ".pp" in _DISPATCH
     assert ".dpr" in _DISPATCH
@@ -220,7 +220,7 @@ def test_pascal_dispatch_registered():
 
 
 def test_pascal_detect_extensions_registered():
-    from graphify.detect import CODE_EXTENSIONS
+    from nestiy.detect import CODE_EXTENSIONS
     assert ".pas" in CODE_EXTENSIONS
     assert ".pp" in CODE_EXTENSIONS
     assert ".dpr" in CODE_EXTENSIONS
@@ -232,19 +232,19 @@ def test_pascal_detect_extensions_registered():
 # ── Lazarus Form (.lfm) ───────────────────────────────────────────────────────
 
 def test_lfm_no_error():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     assert "error" not in r
 
 
 def test_lfm_finds_root_form_class():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     assert any("TSampleForm" in l for l in _labels(r))
 
 
 def test_lfm_finds_component_classes():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     labels = _labels(r)
     assert any("TPanel" in l for l in labels)
@@ -254,7 +254,7 @@ def test_lfm_finds_component_classes():
 
 
 def test_lfm_finds_event_handlers():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     labels = _labels(r)
     assert any("ButtonOKClick" in l for l in labels)
@@ -262,7 +262,7 @@ def test_lfm_finds_event_handlers():
 
 
 def test_lfm_event_edges_have_event_context():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     ref_edges = [e for e in r["edges"] if e["relation"] == "references"]
     assert ref_edges
@@ -270,13 +270,13 @@ def test_lfm_event_edges_have_event_context():
 
 
 def test_lfm_contains_edges_form_hierarchy():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     assert "contains" in _relations(r)
 
 
 def test_lfm_no_dangling_edges():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample.lfm")
     node_ids = {n["id"] for n in r["nodes"]}
     for e in r["edges"]:
@@ -290,7 +290,7 @@ def test_lfm_inherited_and_inline_blocks_nest_like_object():
     # left the inherited block's own "end" popping a level it never pushed,
     # so the next sibling attached to the grandparent instead of its real
     # parent.
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample_inherited.lfm")
     child_form_nid = _node_id_by_label(r, "TChildForm")
     panel_nid = _node_id_by_label(r, "TPanel")
@@ -304,7 +304,7 @@ def test_lfm_inherited_and_inline_blocks_nest_like_object():
 
 
 def test_lfm_event_inside_inherited_block_scoped_to_it():
-    from graphify.extract import extract_lazarus_form
+    from nestiy.extract import extract_lazarus_form
     r = extract_lazarus_form(FIXTURES / "sample_inherited.lfm")
     panel_nid = _node_id_by_label(r, "TPanel")
     handler_nid = _node_id_by_label(r, "InheritedPanelClick()")
@@ -319,19 +319,19 @@ def test_lfm_event_inside_inherited_block_scoped_to_it():
 # ── Lazarus Package (.lpk) ───────────────────────────────────────────────────
 
 def test_lpk_no_error():
-    from graphify.extract import extract_lazarus_package
+    from nestiy.extract import extract_lazarus_package
     r = extract_lazarus_package(FIXTURES / "sample.lpk")
     assert "error" not in r
 
 
 def test_lpk_finds_package_name():
-    from graphify.extract import extract_lazarus_package
+    from nestiy.extract import extract_lazarus_package
     r = extract_lazarus_package(FIXTURES / "sample.lpk")
     assert any("SamplePackage" in l for l in _labels(r))
 
 
 def test_lpk_finds_required_packages():
-    from graphify.extract import extract_lazarus_package
+    from nestiy.extract import extract_lazarus_package
     r = extract_lazarus_package(FIXTURES / "sample.lpk")
     labels = _labels(r)
     assert any("FCL" in l for l in labels)
@@ -339,7 +339,7 @@ def test_lpk_finds_required_packages():
 
 
 def test_lpk_imports_edges_have_import_context():
-    from graphify.extract import extract_lazarus_package
+    from nestiy.extract import extract_lazarus_package
     r = extract_lazarus_package(FIXTURES / "sample.lpk")
     import_edges = _edges_with_relation(r, "imports")
     assert import_edges
@@ -347,7 +347,7 @@ def test_lpk_imports_edges_have_import_context():
 
 
 def test_lpk_contains_listed_units():
-    from graphify.extract import extract_lazarus_package
+    from nestiy.extract import extract_lazarus_package
     r = extract_lazarus_package(FIXTURES / "sample.lpk")
     labels = _labels(r)
     assert any("sample" in l.lower() for l in labels)
@@ -355,7 +355,7 @@ def test_lpk_contains_listed_units():
 
 
 def test_lpk_no_dangling_edges():
-    from graphify.extract import extract_lazarus_package
+    from nestiy.extract import extract_lazarus_package
     r = extract_lazarus_package(FIXTURES / "sample.lpk")
     node_ids = {n["id"] for n in r["nodes"]}
     for e in r["edges"]:
@@ -365,19 +365,19 @@ def test_lpk_no_dangling_edges():
 # ── Delphi Form (.dfm) ───────────────────────────────────────────────────────
 
 def test_dfm_no_error():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     assert "error" not in r
 
 
 def test_dfm_finds_root_form_class():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     assert any("TMainForm" in l for l in _labels(r))
 
 
 def test_dfm_finds_component_classes():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     labels = _labels(r)
     assert any("TPanel" in l for l in labels)
@@ -387,7 +387,7 @@ def test_dfm_finds_component_classes():
 
 
 def test_dfm_finds_event_handlers():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     labels = _labels(r)
     assert any("FormCreate" in l for l in labels)
@@ -395,7 +395,7 @@ def test_dfm_finds_event_handlers():
 
 
 def test_dfm_event_edges_have_event_context():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     ref_edges = [e for e in r["edges"] if e["relation"] == "references"]
     assert ref_edges
@@ -403,13 +403,13 @@ def test_dfm_event_edges_have_event_context():
 
 
 def test_dfm_contains_edges_form_hierarchy():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     assert "contains" in _relations(r)
 
 
 def test_dfm_no_dangling_edges():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample.dfm")
     node_ids = {n["id"] for n in r["nodes"]}
     for e in r["edges"]:
@@ -422,7 +422,7 @@ def test_dfm_inherited_and_inline_blocks_nest_like_object():
     # does. Previously only "object" was recognized, so the inherited
     # block's "end" popped a level it never pushed and the next sibling
     # ended up attached to the grandparent instead of its real parent.
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample_inherited.dfm")
     child_form_nid = _node_id_by_label(r, "TChildForm")
     panel_nid = _node_id_by_label(r, "TPanel")
@@ -436,7 +436,7 @@ def test_dfm_inherited_and_inline_blocks_nest_like_object():
 
 
 def test_dfm_event_inside_inherited_block_scoped_to_it():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     r = extract_delphi_form(FIXTURES / "sample_inherited.dfm")
     panel_nid = _node_id_by_label(r, "TPanel")
     handler_nid = _node_id_by_label(r, "InheritedPanelClick()")
@@ -449,7 +449,7 @@ def test_dfm_event_inside_inherited_block_scoped_to_it():
 
 
 def test_dfm_binary_returns_empty_not_crash():
-    from graphify.extract import extract_delphi_form
+    from nestiy.extract import extract_delphi_form
     import tempfile, pathlib
     # Write a fake binary DFM (FF 0A magic header)
     with tempfile.NamedTemporaryFile(suffix=".dfm", delete=False) as f:
@@ -465,12 +465,12 @@ def test_dfm_binary_returns_empty_not_crash():
 
 
 def test_dfm_dispatch_registered():
-    from graphify.extract import _DISPATCH
+    from nestiy.extract import _DISPATCH
     assert ".dfm" in _DISPATCH
 
 
 def test_dfm_detect_extension_registered():
-    from graphify.detect import CODE_EXTENSIONS
+    from nestiy.detect import CODE_EXTENSIONS
     assert ".dfm" in CODE_EXTENSIONS
 
 
@@ -486,12 +486,12 @@ def test_pascal_no_duplicate_method_edges_tree_sitter():
     graph carried doubled method/contains/inherits edges (skewing degree and
     breaking the cross-file inherited-call resolver's god-node guard). Edges are
     now deduped on (source, target, relation)."""
-    from graphify.extract import extract_pascal
+    from nestiy.extract import extract_pascal
     r = extract_pascal(FIXTURES / "sample.pas")
     assert _dup_edges(r) == {}, f"duplicate edges: {_dup_edges(r)}"
 
 
 def test_pascal_no_duplicate_method_edges_regex():
-    from graphify.extract import _extract_pascal_regex
+    from nestiy.extract import _extract_pascal_regex
     r = _extract_pascal_regex(FIXTURES / "sample.pas")
     assert _dup_edges(r) == {}, f"duplicate edges: {_dup_edges(r)}"

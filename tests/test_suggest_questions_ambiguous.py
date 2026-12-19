@@ -4,7 +4,7 @@ Suggested Questions list.
 """
 from __future__ import annotations
 import networkx as nx
-from graphify.analyze import suggest_questions
+from nestiy.analyze import suggest_questions
 
 
 def _graph_with_noise(num_ambiguous: int = 20) -> tuple[nx.Graph, dict, dict]:

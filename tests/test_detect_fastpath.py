@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.detect import FileType, _is_ignored, _looks_like_paper, detect
+from nestiy.detect import FileType, _is_ignored, _looks_like_paper, detect
 
 
 def test_looks_like_paper_3000_char_boundary(tmp_path: Path) -> None:

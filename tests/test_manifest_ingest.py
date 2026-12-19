@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json
-from graphify.detect import FileType, classify_file
-from graphify.extract import extract
-from graphify.manifest_ingest import (
+from nestiy.build import build_from_json
+from nestiy.detect import FileType, classify_file
+from nestiy.extract import extract
+from nestiy.manifest_ingest import (
     extract_package_manifest,
     is_package_manifest_path,
 )
@@ -249,7 +249,7 @@ def test_cargo_virtual_workspace_manifest_emits_no_package(tmp_path, capsys):
     assert result.get("failed_sources") == []
 
     # Caching verification: load_cached returns the skipped result
-    from graphify.cache import load_cached
+    from nestiy.cache import load_cached
     cached = load_cached(p, tmp_path, cache_root=tmp_path)
     assert cached is not None
     assert cached.get("skipped") == "virtual workspace root Cargo.toml"

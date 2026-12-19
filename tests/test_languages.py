@@ -2,7 +2,7 @@
 from __future__ import annotations
 from pathlib import Path
 import pytest
-from graphify.extract import (
+from nestiy.extract import (
     extract_python,
     extract_java, extract_c, extract_cpp, extract_ruby,
     extract_csharp, extract_kotlin, extract_scala, extract_php,
@@ -238,7 +238,7 @@ def test_cpp_string_tests_punctuation_only_names_stay_distinct(tmp_path):
         encoding="utf-8",
     )
     r = extract_cpp(f)
-    from graphify.extract import _make_id, _file_stem
+    from nestiy.extract import _make_id, _file_stem
     stem_collapse = _make_id(_file_stem(f))
     tests = [n for n in r["nodes"] if n["label"].startswith('"')]
     ids = [n["id"] for n in tests]
@@ -364,7 +364,7 @@ def test_cuda_execution_space_qualifiers_do_not_mint_sourceless_god_nodes():
 # through the C++ extractor just like CUDA does.
 
 def test_metal_is_code_extension():
-    from graphify.detect import CODE_EXTENSIONS
+    from nestiy.detect import CODE_EXTENSIONS
     assert ".metal" in CODE_EXTENSIONS
 
 
@@ -775,7 +775,7 @@ def test_java_annotation_class_literal_arguments(tmp_path):
 
 
 def test_java_annotation_references_are_not_duplicated(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     annotation = tmp_path / "pkg" / "Uses.java"
     annotation.parent.mkdir()
@@ -830,7 +830,7 @@ def test_java_annotation_string_and_enum_args_are_not_type_refs(tmp_path):
 
 
 def test_java_annotation_class_literal_keeps_qualified_type_identity(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     internal = tmp_path / "internal" / "Rule.java"
     internal.parent.mkdir()
@@ -879,7 +879,7 @@ def test_java_annotation_class_literal_keeps_qualified_type_identity(tmp_path):
 
 
 def test_java_repeatable_annotation_references_container_and_element_type(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     annotation = tmp_path / "RubricFor.java"
     annotation.write_text(
@@ -913,7 +913,7 @@ def test_java_repeatable_annotation_references_container_and_element_type(tmp_pa
 
 
 def test_java_annotation_member_keeps_qualified_type_identity(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     internal = tmp_path / "internal" / "Rule.java"
     internal.parent.mkdir()
@@ -1115,7 +1115,7 @@ def test_kotlin_enum_entries_have_case_of_edge():
 
 def test_kotlin_emits_in_file_calls():
     """Regression test for the call-walker `simple_identifier` /
-    `identifier` rename — see graphify-kmp's PythonParityTest."""
+    `identifier` rename — see nestiy-kmp's PythonParityTest."""
     r = extract_kotlin(FIXTURES / "sample.kt")
     calls = _calls(r)
     # In sample.kt: get() and post() both call buildRequest(), and
@@ -1676,7 +1676,7 @@ def test_swift_no_dangling_edges():
 def test_swift_imports_survive_build():
     # #1327: `import Foundation` / `import UIKit` previously emitted edges to bare
     # module ids with no backing node, so build.py dropped 100% of Swift imports.
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
     r = extract_swift(FIXTURES / "sample.swift")
     import_edges = [e for e in r["edges"] if e["relation"] == "imports"]
     assert import_edges, "extractor should emit Swift import edges"
@@ -1816,9 +1816,9 @@ def test_swift_extension_across_files_merges_into_canonical_type():
     single Foo node. tree-sitter-swift parses both as `class_declaration` and
     node ids carry the file stem, so without a corpus-level merge each file
     would emit its own Foo."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     paths = sorted((FIXTURES / "swift_cross_file").glob("*.swift"))
-    r = extract(paths, cache_root=Path("/tmp/graphify-test-no-cache"))
+    r = extract(paths, cache_root=Path("/tmp/nestiy-test-no-cache"))
     foo_nodes = [n for n in r["nodes"] if n["label"] == "Foo"]
     assert len(foo_nodes) == 1, f"Foo should appear once, got {len(foo_nodes)}: {[n['id'] for n in foo_nodes]}"
     foo_id = foo_nodes[0]["id"]
@@ -1833,7 +1833,7 @@ def test_swift_extension_across_files_merges_into_canonical_type():
 
 # ── Elixir ────────────────────────────────────────────────────────────────────
 
-from graphify.extract import extract_elixir
+from nestiy.extract import extract_elixir
 
 def test_elixir_finds_module():
     r = extract_elixir(FIXTURES / "sample.ex")
@@ -2039,7 +2039,7 @@ def test_elixir_protocol_impl_produce_no_dangling_edges(tmp_path):
 
 
 # ── Objective-C ──────────────────────────────────────────────────────────────
-from graphify.extract import extract_objc
+from nestiy.extract import extract_objc
 
 
 def test_objc_finds_interface():
@@ -2153,7 +2153,7 @@ def test_objc_generic_property_type_extracted(tmp_path):
 
 def test_objc_module_import_edge(tmp_path):
     """`@import Foundation;` / `@import UIKit.UIView;` produce imports edges (#1475)."""
-    from graphify.extract import _make_id
+    from nestiy.extract import _make_id
     p = tmp_path / "X.m"
     p.write_text("@import Foundation;\n@import UIKit.UIView;\n@implementation X\n@end\n")
     targets = {e["target"] for e in extract_objc(p)["edges"] if e["relation"] == "imports"}
@@ -2163,7 +2163,7 @@ def test_objc_module_import_edge(tmp_path):
 def test_objc_header_dispatch_routes_objc_not_c(tmp_path):
     """An ObjC `.h` (has @interface) routes to extract_objc; a plain C `.h` stays
     on extract_c, so C/C++ headers are never hijacked by the sniff (#1475)."""
-    from graphify.extract import _get_extractor, extract_objc as _eo, extract_c as _ec
+    from nestiy.extract import _get_extractor, extract_objc as _eo, extract_c as _ec
     objc_h = tmp_path / "AppDelegate.h"
     objc_h.write_text("@interface AppDelegate : NSObject <UIApplicationDelegate>\n@end\n")
     c_h = tmp_path / "util.h"
@@ -2212,7 +2212,7 @@ def test_objc_quoted_import_edges_resolve_to_real_nodes(tmp_path):
     """Quoted `#import "X.h"` edges must target the real (disambiguated) file node id,
     not the bare stem, which gets salted away when a `.h`/`.m` pair exists and left
     the import edge dangling (#1475)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     (tmp_path / "Product.h").write_text("@interface Product : NSObject\n@end\n")
     (tmp_path / "Product.m").write_text("#import \"Product.h\"\n@implementation Product\n@end\n")
     (tmp_path / "Order.h").write_text("@interface Order : NSObject\n@end\n")
@@ -2250,7 +2250,7 @@ def test_objc_quoted_import_edges_resolve_to_real_nodes(tmp_path):
 
 def test_objc_alloc_init_emits_type_reference(tmp_path):
     """`[[Foo alloc] init]` must emit a `references` edge to the project class Foo (#1475)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     (tmp_path / "Foo.h").write_text("@interface Foo : NSObject\n@end\n")
     (tmp_path / "Foo.m").write_text("#import \"Foo.h\"\n@implementation Foo\n@end\n")
     user = tmp_path / "User.m"
@@ -2995,7 +2995,7 @@ def test_fortran_subroutine_call_to_another_module_is_sourceless(tmp_path):
 def test_fortran_subroutine_call_resolves_across_files(tmp_path):
     """End to end: a cross-file `call` lands on the callee's real node, not a
     dangling stub, once the corpus rewire runs over both files together."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     mod = tmp_path / "greeter_mod.f90"
     mod.write_text(
@@ -3055,7 +3055,7 @@ def test_powershell_no_error():
 
 def test_powershell_psm1_dispatched_and_extracted(tmp_path):
     # #1315: .psm1 modules were never indexed — no dispatch entry, no CODE_EXTENSIONS.
-    from graphify.extract import _get_extractor
+    from nestiy.extract import _get_extractor
     mod = tmp_path / "Utils.psm1"
     mod.write_text(
         "function Get-Greeting { param([string]$Name) return \"Hi $Name\" }\n",
@@ -3241,7 +3241,7 @@ def test_powershell_property_reads_and_nested_calls(tmp_path):
 
 
 def test_powershell_unknown_member_stays_unresolved_in_cold_and_warm_corpus(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
     f = tmp_path / "corpus.ps1"
     f.write_text(
         "function Pick { return 3 }\n"
@@ -3502,7 +3502,7 @@ def test_powershell_using_module_without_extension_keeps_full_name(tmp_path):
 
 def test_powershell_psd1_dispatched():
     """_get_extractor should route .psd1 to extract_powershell_manifest."""
-    from graphify.extract import _get_extractor
+    from nestiy.extract import _get_extractor
     import tempfile, os
     with tempfile.NamedTemporaryFile(suffix=".psd1", delete=False) as f:
         f.write(b"@{ RootModule = 'X.psm1' }")
@@ -3738,7 +3738,7 @@ def test_ts_local_const_does_not_emit_phantom_node(tmp_path):
 def test_ts_constructor_injection_calls_edge(tmp_path):
     """this.repo.findById() in a class with constructor(private repo: IUserRepository)
     must produce a calls edge from getUser() to findById() (#1316)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     repo_ts = tmp_path / "repo.ts"
     repo_ts.write_text(
         "export interface IUserRepository {\n"
@@ -3820,7 +3820,7 @@ def test_ts_injected_field_resolves_to_typed_class_not_same_named_collision(tmp_
     """The decisive #1316 guardrail: two classes each define `query`, but the
     injected field is typed `Database`, so `this.db.query()` must resolve to
     Database.query ONLY — never HttpClient.query (no global name-match fan-out)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     (tmp_path / "database.ts").write_text(
         "export class Database {\n  query(sql: string) { return sql; }\n}\n"
     )
@@ -3861,7 +3861,7 @@ def test_ts_injected_field_resolves_to_typed_class_not_same_named_collision(tmp_
 def test_ts_injected_field_ambiguous_type_emits_no_edge(tmp_path):
     """If the injected field's type name is ambiguous (two classes named Database),
     the god-node guard bails — no calls edge rather than a guess (#1316)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     (tmp_path / "a" ).mkdir()
     (tmp_path / "b").mkdir()
     (tmp_path / "a" / "database.ts").write_text(
@@ -3885,7 +3885,7 @@ def test_ts_injected_field_ambiguous_type_emits_no_edge(tmp_path):
 
 # ── Markdown ─────────────────────────────────────────────────────────────────
 
-from graphify.extract import extract_markdown
+from nestiy.extract import extract_markdown
 
 def test_markdown_no_error():
     r = extract_markdown(FIXTURES / "deploy_guide.md")
@@ -4101,7 +4101,7 @@ def test_markdown_link_skips_external_and_images(tmp_path):
 def test_markdown_link_edges_resolve_to_real_nodes(tmp_path):
     """End-to-end: after extract()'s ID remap, link targets are real doc nodes,
     so the hub doc gains edges into existing nodes instead of ghost nodes (#1376)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     pkg = _md_link_fixture(tmp_path)
     paths = sorted(pkg.glob("*.md"))
     res = extract(paths, cache_root=tmp_path, parallel=False)
@@ -4119,7 +4119,7 @@ def test_markdown_link_edges_resolve_to_real_nodes(tmp_path):
 def _vault_extract(vault, paths):
     """Serial extract() anchored at *vault*, returning (node_ids, ref_edges,
     page-id lookup keyed by vault-relative posix path)."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
     res = extract(sorted(paths), cache_root=vault, root=vault, parallel=False)
     node_ids = {n["id"] for n in res["nodes"]}
     refs = [e for e in res["edges"] if e["relation"] == "references"]
@@ -4274,11 +4274,11 @@ def test_markdown_wikilink_fallback_unicode_normalization(tmp_path):
 
 def test_markdown_wikilink_index_prunes_ignored_directories(tmp_path, monkeypatch):
     """#3822: _build_link_index must prune directories and files matched by
-    .graphifyignore/.gitignore, preventing both 50+ min directory walks on
+    .nestiyignore/.gitignore, preventing both 50+ min directory walks on
     large ignored trees and wikilinks erroneously resolving into ignored files."""
     vault = tmp_path / "vault"
     vault.mkdir()
-    (vault / ".graphifyignore").write_text("bigdata/\nsecret.md\n", encoding="utf-8")
+    (vault / ".nestiyignore").write_text("bigdata/\nsecret.md\n", encoding="utf-8")
 
     (vault / "notes").mkdir()
     (vault / "notes" / "hub.md").write_text("# Hub\nSee [[target]] and [[secret]].\n", encoding="utf-8")
@@ -4351,9 +4351,9 @@ def test_markdown_dotted_link_without_note_stays_skipped(tmp_path):
 
 
 def test_markdown_dotted_wikilink_literal_file_keeps_precedence(tmp_path):
-    """A literal target graphify indexes itself wins over <name>.md:
+    """A literal target nestiy indexes itself wins over <name>.md:
     [[pic.png]] beside pic.png and pic.png.md stays skipped, while
-    [[thirteen.en]] beside a raw thirteen.en (a format graphify does not
+    [[thirteen.en]] beside a raw thirteen.en (a format nestiy does not
     index) still resolves to thirteen.en.md."""
     vault = tmp_path / "vault"
     (vault / "log").mkdir(parents=True)
@@ -4427,7 +4427,7 @@ def test_markdown_link_forms_keep_their_existing_targets(tmp_path):
 def test_markdown_decoded_link_stays_external(tmp_path):
     """An encoded scheme or protocol-relative prefix (a UNC path on Windows)
     is still an external link once decoded, never a local file lookup."""
-    from graphify.extractors.markdown import _resolve_markdown_link
+    from nestiy.extractors.markdown import _resolve_markdown_link
     for raw in ("%2F%2Fhost%2Fshare%2Fx.md", "https%3A%2F%2Fexample.com%2Fa.md"):
         assert _resolve_markdown_link(raw, tmp_path) is None, raw
 
@@ -4745,7 +4745,7 @@ def test_dmf_element_ids_do_not_depend_on_the_checkout_path(tmp_path):
     absolute stem; extract()'s id-remap only rewrites the leading stem, so the
     checkout path (and OS username) survived inside every element id."""
     import shutil
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     def ids_for(checkout):
         (checkout / "ui").mkdir(parents=True)
@@ -4988,14 +4988,14 @@ def test_apex_no_dangling_edges():
 
 @pytest.mark.parametrize("suffix", [".v", ".sv", ".svh", ".vh"])
 def test_verilog_family_dispatch(suffix):
-    from graphify.extract import _get_extractor
+    from nestiy.extract import _get_extractor
 
     assert _get_extractor(Path(f"defs{suffix}")) is extract_verilog
 
 
 @pytest.mark.parametrize("with_module", [False, True])
 def test_verilog_header_collection_and_extraction(tmp_path, with_module):
-    from graphify.extract import collect_files, extract
+    from nestiy.extract import collect_files, extract
 
     header = tmp_path / "defs.vh"
     source = "`define WIDTH 8\n"
@@ -5151,7 +5151,7 @@ def test_systemverilog_explicit_return_type_function_still_works():
 
 
 # ── Header/impl class merge + .h routing (#1547 C++, #1556 ObjC/Swift) ─────────
-from graphify.extract import (
+from nestiy.extract import (
     extract as _extract_corpus,
     _get_extractor,
     _is_cpp_header,
@@ -5794,7 +5794,7 @@ def test_markdown_malformed_frontmatter_does_not_raise():
 def test_markdown_frontmatter_fallback_parses_flat_keys():
     """The PyYAML-absent fallback must still parse flat `key: value` frontmatter
     (it is used verbatim when PyYAML is missing or the YAML is malformed)."""
-    from graphify.extractors.markdown import _parse_frontmatter_fallback
+    from nestiy.extractors.markdown import _parse_frontmatter_fallback
     out = _parse_frontmatter_fallback(
         ["title: Hello World", 'status: "draft"', "  indented: skip", "empty:"]
     )
@@ -5804,7 +5804,7 @@ def test_markdown_frontmatter_fallback_parses_flat_keys():
 def test_markdown_heading_id_is_stable_regardless_of_frontmatter():
     """node_kind/frontmatter are additive: a heading's id stays _make_id(stem, title),
     so existing markdown graphs and incremental caches are not re-keyed."""
-    from graphify.extractors.base import _make_id, _file_stem
+    from nestiy.extractors.base import _make_id, _file_stem
     r = _md_extract("---\ntitle: Doc\ntags: [a, b]\n---\n\n# Overview\n\n## Details\n")
     heading_ids = {n["id"] for n in r["nodes"] if n.get("node_kind") == "heading"}
     # recompute against the file the fixture wrote (single .md temp file)
@@ -5815,7 +5815,7 @@ def test_markdown_heading_id_is_stable_regardless_of_frontmatter():
 
 
 # ── Zig ───────────────────────────────────────────────────────────────────────
-from graphify.extract import extract_zig
+from nestiy.extract import extract_zig
 
 _needs_zig = pytest.mark.skipif(
     _ilu.find_spec("tree_sitter_zig") is None,
@@ -6073,7 +6073,7 @@ def test_cl_ids_are_path_qualified_across_directories(tmp_path):
     """Two same-named .lisp files in DIFFERENT directories must mint distinct
     ids (#1504). The prefix was derived from the bare `path.stem`, so both
     `a/sample.lisp` and `b/sample.lisp` minted `sample` / `sample_init`; when
-    they land in separate extract batches (what `graphify update` does) build()
+    they land in separate extract batches (what `nestiy update` does) build()
     merges them and one file's nodes are dropped."""
     a = tmp_path / "a" / "sample.lisp"
     b = tmp_path / "b" / "sample.lisp"
@@ -6108,7 +6108,7 @@ def test_robot_suite_tests_and_keywords_become_nodes():
 
 @_needs_robot
 def test_robot_keyword_call_edges_incl_fixtures_and_loops():
-    from graphify.extractors.robot import _kw_id
+    from nestiy.extractors.robot import _kw_id
     r = extract_robot(FIXTURES / "sample.robot")
     call_targets = {e["target"] for e in r["edges"] if e["relation"] == "calls"}
     # body call, [Setup]/[Teardown], [Template], suite fixtures - all keyed by
@@ -6126,7 +6126,7 @@ def test_robot_keyword_call_edges_incl_fixtures_and_loops():
 
 @_needs_robot
 def test_robot_imports_resource_library_and_stdlib_filter():
-    from graphify.extract import _make_id
+    from nestiy.extract import _make_id
     r = extract_robot(FIXTURES / "sample.robot")
     labels = set(_labels(r))
     import_targets = {e["target"] for e in r["edges"] if e["relation"] == "imports"}
@@ -6163,7 +6163,7 @@ def test_robot_resource_keywords_and_cross_file_ids():
 
 @_needs_robot
 def test_robot_suite_level_test_template(tmp_path):
-    from graphify.extractors.robot import _kw_id
+    from nestiy.extractors.robot import _kw_id
     suite = tmp_path / "templated.robot"
     suite.write_text(
         "*** Settings ***\n"
@@ -6187,7 +6187,7 @@ def test_robot_curdir_and_execdir_imports_resolve_without_double_prefix():
     # would double it for relative scan paths (bot finding on PR #3211).
     # Pure path logic - needs no robotframework install.
     from pathlib import Path as P
-    from graphify.extractors.robot import _resolve_robot_import
+    from nestiy.extractors.robot import _resolve_robot_import
 
     rel_src = P("Tests/Sub/suite.robot")
     resolved = _resolve_robot_import("${CURDIR}/../Library/lib.py", rel_src)
@@ -6257,7 +6257,7 @@ def test_robot_duplicate_test_case_names_get_separate_nodes(tmp_path):
     )
     r = extract_robot(suite)
     assert r.get("error") is None
-    from graphify.extractors.robot import _kw_id
+    from nestiy.extractors.robot import _kw_id
     tc_nodes = [n for n in r["nodes"] if n["label"] == "Login Test"]
     assert len(tc_nodes) == 2, tc_nodes
     assert {n["source_location"] for n in tc_nodes} == {"L2", "L5"}
@@ -6285,7 +6285,7 @@ def test_robot_unique_test_case_name_keeps_the_plain_id(tmp_path):
         encoding="utf-8",
     )
     r = extract_robot(suite)
-    from graphify.extractors.base import _make_id, _file_stem
+    from nestiy.extractors.base import _make_id, _file_stem
     stem = _file_stem(suite)
     tc_id = next(n["id"] for n in r["nodes"] if n["label"] == "Login Test")
     assert tc_id == _make_id(stem, "Login Test")
@@ -6293,7 +6293,7 @@ def test_robot_unique_test_case_name_keeps_the_plain_id(tmp_path):
 
 def test_robot_extractor_degrades_gracefully_without_robotframework():
     # The robot.api import is lazy inside extract_robot(): importing
-    # graphify.extract must work and the extractor must return the
+    # nestiy.extract must work and the extractor must return the
     # install-hint error dict when robotframework is absent (answers the
     # 'optional robot extra is imported unconditionally' review finding).
     import subprocess
@@ -6308,7 +6308,7 @@ def test_robot_extractor_degrades_gracefully_without_robotframework():
         "        return None\n"
         "sys.meta_path.insert(0, BlockRobot())\n"
         "from pathlib import Path\n"
-        "from graphify.extract import extract_robot\n"
+        "from nestiy.extract import extract_robot\n"
         "r = extract_robot(Path('x.robot'))\n"
         "assert r['nodes'] == [] and r['edges'] == [], r\n"
         "assert 'not installed' in r.get('error', ''), r\n"
@@ -6358,7 +6358,7 @@ def test_robot_path_variables_match_case_space_underscore_insensitively():
     # Robot matches variable names case-, space-, and underscore-insensitively:
     # ${curdir} / ${Cur_Dir} / ${EXEC DIR} all resolve like their canonical forms.
     from pathlib import Path as P
-    from graphify.extractors.robot import _resolve_robot_import
+    from nestiy.extractors.robot import _resolve_robot_import
 
     rel_src = P("Tests/Sub/suite.robot")
     expected = P("Tests/Library/lib.py")
@@ -6372,7 +6372,7 @@ def test_robot_path_variables_match_case_space_underscore_insensitively():
 
 
 def test_kotlin_class_annotation_emits_attribute_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "ClassAnnotation.kt"
     source.write_text("@Entity class User")
     result = extract_kotlin(source)
@@ -6380,7 +6380,7 @@ def test_kotlin_class_annotation_emits_attribute_edge(tmp_path):
     assert ("User", "Entity") in refs
 
 def test_kotlin_parameterized_annotation_emits_attribute_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "ParamAnnotation.kt"
     source.write_text('@Table(name="users") class User')
     result = extract_kotlin(source)
@@ -6388,7 +6388,7 @@ def test_kotlin_parameterized_annotation_emits_attribute_edge(tmp_path):
     assert ("User", "Table") in refs
 
 def test_kotlin_use_site_target_annotation_emits_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "UseSite.kt"
     source.write_text('class User(@field:NotNull val name: String)')
     result = extract_kotlin(source)
@@ -6396,7 +6396,7 @@ def test_kotlin_use_site_target_annotation_emits_edge(tmp_path):
     assert ("User", "NotNull") in refs
 
 def test_kotlin_function_annotation_emits_attribute_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "FuncAnnotation.kt"
     source.write_text('class Controller { @GetMapping fun foo() {} }')
     result = extract_kotlin(source)
@@ -6404,7 +6404,7 @@ def test_kotlin_function_annotation_emits_attribute_edge(tmp_path):
     assert ("foo", "GetMapping") in refs
 
 def test_kotlin_primary_constructor_val_emits_field_type_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "ConstructorField.kt"
     source.write_text('class Order(val user: User)')
     result = extract_kotlin(source)
@@ -6413,7 +6413,7 @@ def test_kotlin_primary_constructor_val_emits_field_type_edge(tmp_path):
 
 def test_kotlin_primary_constructor_plain_param_is_not_a_field(tmp_path):
     # Only `val`/`var` constructor params are properties; a bare param is not.
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "PlainParam.kt"
     source.write_text('class Order(val user: User, note: Note)')
     result = extract_kotlin(source)
@@ -6422,7 +6422,7 @@ def test_kotlin_primary_constructor_plain_param_is_not_a_field(tmp_path):
     assert ("Order", "Note") not in refs
 
 def test_kotlin_primary_constructor_annotations_emits_attribute_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "ConstructorAnnotations.kt"
     source.write_text('class User(@Id val id: Long)')
     result = extract_kotlin(source)
@@ -6430,7 +6430,7 @@ def test_kotlin_primary_constructor_annotations_emits_attribute_edge(tmp_path):
     assert ("User", "Id") in refs
 
 def test_kotlin_primary_constructor_generic_field_emits_generic_arg(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "ConstructorGeneric.kt"
     source.write_text('class User(@OneToMany val orders: List<Order>)')
     result = extract_kotlin(source)
@@ -6438,7 +6438,7 @@ def test_kotlin_primary_constructor_generic_field_emits_generic_arg(tmp_path):
     assert ("User", "Order") in refs
 
 def test_kotlin_body_property_annotation_emits_attribute_edge(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "BodyProperty.kt"
     source.write_text('class Foo { @Transient var x: String = "" }')
     result = extract_kotlin(source)
@@ -6446,7 +6446,7 @@ def test_kotlin_body_property_annotation_emits_attribute_edge(tmp_path):
     assert ("Foo", "Transient") in refs
 
 def test_kotlin_bracketed_annotations_emits_multiple_attribute_edges(tmp_path):
-    from graphify.extract import extract_kotlin
+    from nestiy.extract import extract_kotlin
     source = tmp_path / "BracketedAnnotations.kt"
     source.write_text('class Foo { @set:[Inject VisibleForTesting] var x: String = "" }')
     result = extract_kotlin(source)

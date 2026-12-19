@@ -14,7 +14,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _SVC = """class Svc {
   void run(String s) { helperOne(); }

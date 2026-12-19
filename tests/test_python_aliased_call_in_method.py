@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 TARGET = "def f():\n    return 1\n"
 
@@ -25,7 +25,7 @@ def _calls_to_f(tmp_path: Path, caller_source: str) -> set[str]:
     (pkg / "__init__.py").write_text("")
     (pkg / "a.py").write_text(TARGET)
     (pkg / "b.py").write_text(caller_source)
-    result = extract(sorted(pkg.glob("*.py")), root=tmp_path, cache_root=tmp_path / "graphify-out")
+    result = extract(sorted(pkg.glob("*.py")), root=tmp_path, cache_root=tmp_path / "nestiy-out")
     target = next(n["id"] for n in result["nodes"] if n.get("label") == "f()")
     return {e["source"] for e in result["edges"]
             if e.get("relation") == "calls" and e.get("target") == target}

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Theme coverage gate: every active grep case in a Shopify theme must be in graph.json.
 
-Measures categories a-f against ``THEME/graphify-out/graph.json`` with its own
-Liquid masking (no ``graphify`` import, so the gate cannot share a bug with the
+Measures categories a-f against ``THEME/nestiy-out/graph.json`` with its own
+Liquid masking (no ``nestiy`` import, so the gate cannot share a bug with the
 extractor it judges). Exit 0 = all categories at 100 %, 1 = a miss, 2 = bad input.
 
 Usage: theme_gate.py THEME [THEME ...] [--categories a,b,c,d,e,f] [--max-failures N] [--json]
@@ -618,7 +618,7 @@ def _pct(r: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; returns the process exit code (0 ok, 1 miss, 2 bad input)."""
     ap = argparse.ArgumentParser(description="Check graph.json covers every active grep case of a theme.")
-    ap.add_argument("themes", nargs="+", help="theme root(s) containing graphify-out/graph.json")
+    ap.add_argument("themes", nargs="+", help="theme root(s) containing nestiy-out/graph.json")
     ap.add_argument("--categories", default=",".join(CATEGORIES), help="comma list drawn from a,b,c,d,e,f")
     ap.add_argument("--max-failures", type=int, default=5, help="failures listed per category")
     ap.add_argument("--json", action="store_true", help="emit JSON {theme: {category: {covered,total,failures,warnings}}}")
@@ -634,7 +634,7 @@ def main(argv: list[str] | None = None) -> int:
     worst = 0
     for t in args.themes:
         root = Path(t)
-        gpath = root / "graphify-out" / "graph.json"
+        gpath = root / "nestiy-out" / "graph.json"
         try:
             graph = Graph(gpath, root)
         except (OSError, ValueError, KeyError) as exc:

@@ -9,7 +9,7 @@ on:
 
 jobs:
   skillgen-check:
-    # Fast lint-style guard: the skill files under graphify/ are generated from
+    # Fast lint-style guard: the skill files under nestiy/ are generated from
     # the fragments in tools/skillgen/. This fails if someone hand-edited a
     # generated file or forgot to re-run the generator and bless expected/, and it
     # runs the build-time validators that guard per-host coverage, the file_type
@@ -84,8 +84,8 @@ jobs:
 
       - name: Verify install works end-to-end
         run: |
-          uv run --frozen graphify --help
-          uv run --frozen graphify install
+          uv run --frozen nestiy --help
+          uv run --frozen nestiy install
 
   pi-guard:
     # tests/pi.test.ts loads the real extension (Node built-ins only, no
@@ -108,7 +108,7 @@ jobs:
         run: uv sync --frozen
 
       - name: Run Pi guard tests
-        run: GRAPHIFY_TEST_CLI=$PWD/.venv/bin/graphify bun test tests/pi.test.ts
+        run: NESTIY_TEST_CLI=$PWD/.venv/bin/nestiy bun test tests/pi.test.ts
 
   security-scan:
     # The dev deps include bandit and pip-audit. Run them in CI so a new
@@ -131,7 +131,7 @@ jobs:
 
       - name: bandit (static security analysis)
         continue-on-error: true
-        run: uv run --frozen bandit -r graphify -ll
+        run: uv run --frozen bandit -r nestiy -ll
 
       - name: pip-audit (dependency vulnerabilities)
         continue-on-error: true

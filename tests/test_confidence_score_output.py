@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
-from graphify.build import build_from_json
-from graphify.export import to_json
-from graphify.extract import extract
-from graphify.serve import _confidence_tag, _neighbor_lines, _shortest_path_text
+import nestiy.__main__ as mainmod
+from nestiy.build import build_from_json
+from nestiy.export import to_json
+from nestiy.extract import extract
+from nestiy.serve import _confidence_tag, _neighbor_lines, _shortest_path_text
 
 _REPORT_CS = (
     "public interface IReport { string Build(); }\n"
@@ -76,7 +76,7 @@ def report_graph(tmp_path):
 
 def _cli(monkeypatch, capsys, *argv):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", *argv])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", *argv])
     mainmod.main()
     return capsys.readouterr().out
 

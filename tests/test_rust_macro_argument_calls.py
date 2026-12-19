@@ -4,7 +4,7 @@ Tree-sitter keeps macro arguments as raw tokens, so these calls used to produce 
 edge at all and `explain` showed the callee with no callers.
 """
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _calls(tmp_path, files: dict[str, str]) -> set[tuple[str, str, str]]:

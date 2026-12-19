@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from graphify.extract import extract  # noqa: E402
+from nestiy.extract import extract  # noqa: E402
 from tools.skillgen import gen  # noqa: E402
 
 _CALL = "extract(code_files, cache_root="
@@ -46,7 +46,7 @@ def test_part_a_passes_an_explicit_root(platform: gen.Platform):
     assert calls, f"[{platform.key}] Part A extract() call not found"
     for call in calls:
         # Since #4762 the scan root is the INPUT_PATH variable read from the
-        # trusted .graphify_root sidecar, not a substituted literal.
+        # trusted .nestiy_root sidecar, not a substituted literal.
         assert "root=Path(INPUT_PATH)" in call.replace("cache_root=Path(INPUT_PATH)", ""), (
             f"[{platform.key}] Part A calls extract() with cache_root but no root= (#3727): {call!r}"
         )

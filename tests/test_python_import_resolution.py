@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
-from graphify.extractors.resolution import (
+from nestiy.extract import extract
+from nestiy.extractors.resolution import (
     _SCAN_ROOT_NAMESPACE_CACHE,
     _infer_scan_root_namespace,
     _resolve_python_module_path,
@@ -384,8 +384,8 @@ def test_python_parameter_return_and_generic_contexts(tmp_path: Path):
 
 
 def test_issue_3777_package_module_collision_phantom_cycle_absent(tmp_path: Path):
-    from graphify.analyze import find_import_cycles
-    from graphify.build import build_from_json
+    from nestiy.analyze import find_import_cycles
+    from nestiy.build import build_from_json
 
     nettacker_py = _write(
         tmp_path / "nettacker.py",
@@ -423,8 +423,8 @@ def test_issue_3777_package_module_collision_phantom_cycle_absent(tmp_path: Path
 
 
 def test_issue_3777_nested_module_package_collision_resolves_to_submodule(tmp_path: Path):
-    from graphify.analyze import find_import_cycles
-    from graphify.build import build_from_json
+    from nestiy.analyze import find_import_cycles
+    from nestiy.build import build_from_json
 
     runner_py = _write(
         tmp_path / "pkg/runner.py",

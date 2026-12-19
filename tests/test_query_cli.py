@@ -1,4 +1,4 @@
-"""Tests for graphify query CLI context filtering."""
+"""Tests for nestiy query CLI context filtering."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ import pytest
 import networkx as nx
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
+import nestiy.__main__ as mainmod
 
 
 def _write_graph(tmp_path):
@@ -38,7 +38,7 @@ def test_query_path_exclusions_apply_before_traversal(monkeypatch, tmp_path, cap
     path = tmp_path / "graph.json"
     path.write_text(json.dumps(json_graph.node_link_data(graph, edges="links")))
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    argv = ["graphify", "query", "entry", "--graph", str(path), "--no-tests",
+    argv = ["nestiy", "query", "entry", "--graph", str(path), "--no-tests",
             "--exclude", "^tools/", "--exclude=^docs/", *mode]
     monkeypatch.setattr(mainmod.sys, "argv", argv)
     mainmod.main()
@@ -55,7 +55,7 @@ def test_query_path_exclusions_apply_before_traversal(monkeypatch, tmp_path, cap
 @pytest.mark.parametrize("option", [["--exclude"], ["--exclude="], ["--exclude", "["]])
 def test_query_rejects_missing_or_invalid_path_regex(monkeypatch, option):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "query", "entry", *option])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "query", "entry", *option])
     with pytest.raises(SystemExit, match="--exclude"):
         mainmod.main()
 
@@ -66,7 +66,7 @@ def test_query_cli_explicit_context_filter(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "query", "extract", "--context", "call", "--graph", str(graph_path)],
+        ["nestiy", "query", "extract", "--context", "call", "--graph", str(graph_path)],
     )
     mainmod.main()
     out = capsys.readouterr().out
@@ -81,7 +81,7 @@ def test_query_cli_heuristic_context_filter(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "query", "who calls extract", "--graph", str(graph_path)],
+        ["nestiy", "query", "who calls extract", "--graph", str(graph_path)],
     )
     mainmod.main()
     out = capsys.readouterr().out
@@ -97,7 +97,7 @@ def test_query_cli_keeps_stock_fallback_with_persisted_trigram_index(monkeypatch
     graph_path = tmp_path / "graph.json"
     graph_path.write_text(json.dumps(json_graph.node_link_data(graph, edges="links")))
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "query", "42 widget", "--graph", str(graph_path)])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "query", "42 widget", "--graph", str(graph_path)])
 
     mainmod.main()
 
@@ -107,7 +107,7 @@ def test_query_cli_keeps_stock_fallback_with_persisted_trigram_index(monkeypatch
 def _write_calls_graph(tmp_path):
     """A single directed `calls` edge on an (on-disk) undirected graph.json,
 
-    the standard `graphify extract`/`update` output shape (`"directed":
+    the standard `nestiy extract`/`update` output shape (`"directed":
     false`, direction implied only by each link's source/target).
     """
     G = nx.Graph()
@@ -120,7 +120,7 @@ def _write_calls_graph(tmp_path):
 
 
 def test_query_cli_preserves_calls_direction_when_seeded_on_callee(monkeypatch, tmp_path, capsys):
-    """`graphify query` must render `calls` edges caller->callee regardless of
+    """`nestiy query` must render `calls` edges caller->callee regardless of
     which endpoint the query term matches first.
 
     The graph `query` loads is undirected (so BFS/DFS can explore both
@@ -136,7 +136,7 @@ def test_query_cli_preserves_calls_direction_when_seeded_on_callee(monkeypatch, 
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "query", "callee_fn", "--graph", str(graph_path)],
+        ["nestiy", "query", "callee_fn", "--graph", str(graph_path)],
     )
     mainmod.main()
     out = capsys.readouterr().out
@@ -151,7 +151,7 @@ def test_query_cli_preserves_calls_direction_when_seeded_on_caller(monkeypatch, 
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "query", "caller_fn", "--graph", str(graph_path)],
+        ["nestiy", "query", "caller_fn", "--graph", str(graph_path)],
     )
     mainmod.main()
     out = capsys.readouterr().out
@@ -165,11 +165,11 @@ def test_query_cli_rejects_oversized_graph(monkeypatch, tmp_path, capsys):
 
     graph_path = _write_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 16)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 16)
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "query", "extract", "--graph", str(graph_path)],
+        ["nestiy", "query", "extract", "--graph", str(graph_path)],
     )
     with pytest.raises(SystemExit):
         mainmod.main()
@@ -179,15 +179,15 @@ def test_query_cli_rejects_oversized_graph(monkeypatch, tmp_path, capsys):
 
 
 def test_query_cli_lone_help_flag_prints_usage(monkeypatch, tmp_path, capsys):
-    """`graphify query --help`/`-h` with nothing else shows usage instead of
+    """`nestiy query --help`/`-h` with nothing else shows usage instead of
     running a literal query for the text "--help" (#TBD)."""
     graph_path = _write_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     for flag in ("--help", "-h"):
-        monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "query", flag, "--graph", str(graph_path)][:3])
+        monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "query", flag, "--graph", str(graph_path)][:3])
         mainmod.main()
         out = capsys.readouterr().out
-        assert out.startswith("Usage: graphify query")
+        assert out.startswith("Usage: nestiy query")
         assert "extract" not in out
         assert "cluster" not in out
 
@@ -201,25 +201,25 @@ def test_query_cli_question_containing_help_text_still_runs(monkeypatch, tmp_pat
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "query", "how do I get --help for extract", "--graph", str(graph_path)],
+        ["nestiy", "query", "how do I get --help for extract", "--graph", str(graph_path)],
     )
     mainmod.main()
     out = capsys.readouterr().out
     assert "cluster" in out
-    assert not out.startswith("Usage: graphify query")
+    assert not out.startswith("Usage: nestiy query")
 
 
 def test_explain_cli_lone_help_flag_prints_usage(monkeypatch, tmp_path, capsys):
-    """`graphify explain --help`/`-h` with nothing else shows usage instead of
+    """`nestiy explain --help`/`-h` with nothing else shows usage instead of
     running a literal node lookup for the text "--help" (#4830 extended): explain
     is a free-text command with the same standalone-help gap as query."""
     graph_path = _write_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     for flag in ("--help", "-h"):
-        monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "explain", flag, "--graph", str(graph_path)][:3])
+        monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "explain", flag, "--graph", str(graph_path)][:3])
         mainmod.main()
         out = capsys.readouterr().out
-        assert out.startswith("Usage: graphify explain")
+        assert out.startswith("Usage: nestiy explain")
         assert "No node matching" not in out
 
 
@@ -233,12 +233,12 @@ def test_explain_cli_node_containing_help_text_still_runs(monkeypatch, tmp_path,
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "explain", "a node named --help here", "--graph", str(graph_path)],
+        ["nestiy", "explain", "a node named --help here", "--graph", str(graph_path)],
     )
     with pytest.raises(SystemExit):
         mainmod.main()
     out = capsys.readouterr().out
-    assert not out.startswith("Usage: graphify explain")
+    assert not out.startswith("Usage: nestiy explain")
 # Project query defaults share the selected graph's identity, not process CWD.
 def _capture_query_settings(monkeypatch, graph_path, flags):
     captured = {}
@@ -250,11 +250,11 @@ def _capture_query_settings(monkeypatch, graph_path, flags):
     def log(**kwargs):
         captured["log"] = kwargs
 
-    monkeypatch.setattr("graphify.serve._query_graph_text", query)
-    monkeypatch.setattr("graphify.querylog.log_query", log)
+    monkeypatch.setattr("nestiy.serve._query_graph_text", query)
+    monkeypatch.setattr("nestiy.querylog.log_query", log)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv", [
-        "graphify", "query", "extract", "--graph", str(graph_path), *flags,
+        "nestiy", "query", "extract", "--graph", str(graph_path), *flags,
     ])
     mainmod.main()
     return captured
@@ -275,16 +275,16 @@ def _capture_query_settings(monkeypatch, graph_path, flags):
 ])
 def test_query_settings_precedence_and_execution_log_agree(monkeypatch, tmp_path, settings, flags, expected):
     project = tmp_path / "project"
-    out = project / "graphify-out"
+    out = project / "nestiy-out"
     out.mkdir(parents=True)
     graph_path = _write_graph(out)
     if settings:
-        (project / ".graphifyrc").write_text(settings, encoding="utf-8")
+        (project / ".nestiyrc").write_text(settings, encoding="utf-8")
     other = tmp_path / "other"
     other.mkdir()
-    (other / ".graphifyrc").write_text("query_budget=9999\nquery_depth=6\n", encoding="utf-8")
+    (other / ".nestiyrc").write_text("query_budget=9999\nquery_depth=6\n", encoding="utf-8")
     monkeypatch.chdir(other)
-    monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", "graphify-out")
+    monkeypatch.setattr("nestiy.paths.NESTIY_OUT", "nestiy-out")
     captured = _capture_query_settings(monkeypatch, graph_path, flags)
     for consumer in ["execution", "log"]:
         assert (captured[consumer]["token_budget"], captured[consumer]["depth"]) == expected
@@ -322,13 +322,13 @@ def test_query_rejects_invalid_explicit_depth(monkeypatch, tmp_path, capsys, fla
     ("query_budget=4000\nquery_depth=no\n", ["--budget=5000", "--depth=3"], (5000, 3)),
 ])
 def test_bad_project_settings_warn_once_and_discard_all_defaults(monkeypatch, tmp_path, capsys, settings, flags, expected):
-    (tmp_path / ".graphifyrc").write_text(settings, encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text(settings, encoding="utf-8")
     captured = _capture_query_settings(monkeypatch, _write_graph(tmp_path), flags)
     for consumer in ["execution", "log"]:
         assert (captured[consumer]["token_budget"], captured[consumer]["depth"]) == expected
     error = capsys.readouterr().err
     assert error.count("warning:") == 1
-    assert str(tmp_path / ".graphifyrc") in error
+    assert str(tmp_path / ".nestiyrc") in error
     assert "Invalid" in error
 
 
@@ -337,7 +337,7 @@ def test_query_settings_read_error_preserves_explicit_values(monkeypatch, tmp_pa
         assert root == tmp_path
         raise OSError("unreadable project settings")
 
-    monkeypatch.setattr("graphify.rcfile.load_graphifyrc", unreadable)
+    monkeypatch.setattr("nestiy.rcfile.load_nestiyrc", unreadable)
     captured = _capture_query_settings(monkeypatch, _write_graph(tmp_path), ["--budget=5000", "--depth=3"])
     assert captured["execution"]["token_budget"] == captured["log"]["token_budget"] == 5000
     assert captured["execution"]["depth"] == captured["log"]["depth"] == 3
@@ -348,14 +348,14 @@ def test_query_settings_unexpected_error_is_not_hidden(monkeypatch, tmp_path):
     def unexpected(_root):
         raise RuntimeError("unexpected loader failure")
 
-    monkeypatch.setattr("graphify.rcfile.load_graphifyrc", unexpected)
+    monkeypatch.setattr("nestiy.rcfile.load_nestiyrc", unexpected)
     with pytest.raises(RuntimeError, match="unexpected loader failure"):
         _capture_query_settings(monkeypatch, _write_graph(tmp_path), [])
 
 
 @pytest.mark.parametrize("graph_error", ["missing", "invalid-json"])
 def test_graph_errors_precede_settings_loading(monkeypatch, tmp_path, capsys, graph_error):
-    (tmp_path / ".graphifyrc").write_text("query_depth=bad\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("query_depth=bad\n", encoding="utf-8")
     graph_path = tmp_path / "graph.json"
     if graph_error == "invalid-json":
         graph_path.write_text("{broken", encoding="utf-8")
@@ -363,7 +363,7 @@ def test_graph_errors_precede_settings_loading(monkeypatch, tmp_path, capsys, gr
     def should_not_load(_root):
         pytest.fail("settings loaded before graph validation")
 
-    monkeypatch.setattr("graphify.rcfile.load_graphifyrc", should_not_load)
+    monkeypatch.setattr("nestiy.rcfile.load_nestiyrc", should_not_load)
     with pytest.raises(SystemExit) as error:
         _capture_query_settings(monkeypatch, graph_path, [])
     assert error.value.code == 1
@@ -371,24 +371,24 @@ def test_graph_errors_precede_settings_loading(monkeypatch, tmp_path, capsys, gr
 
 
 @pytest.mark.parametrize("configured, graph_dir, expected_root", [
-    ("graphify-out", "project/graphify-out", "project"),
+    ("nestiy-out", "project/nestiy-out", "project"),
     ("cache/graphs", "project/cache/graphs", "project"),
-    ("", "project/graphify-out", "project/graphify-out"),
-    (".", "project/graphify-out", "project/graphify-out"),
-    ("..", "project/graphify-out", "project/graphify-out"),
+    ("", "project/nestiy-out", "project/nestiy-out"),
+    (".", "project/nestiy-out", "project/nestiy-out"),
+    ("..", "project/nestiy-out", "project/nestiy-out"),
     ("../graphs", "project/graphs", "project/graphs"),
     ("cache/../graphs", "project/graphs", "project/graphs"),
     ("cache/..", "project/cache", "project/cache"),
     ("cache/graphs/..", "project/cache", "project/cache"),
-    ("elsewhere", "project/graphify-out", "project/graphify-out"),
-    ("ABSOLUTE", "project/graphify-out", "project/graphify-out"),
+    ("elsewhere", "project/nestiy-out", "project/nestiy-out"),
+    ("ABSOLUTE", "project/nestiy-out", "project/nestiy-out"),
 ])
 def test_query_root_suffix_is_native_lexical_and_cwd_independent(monkeypatch, tmp_path, configured, graph_dir, expected_root):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
     if configured == "ABSOLUTE":
-        configured = str(tmp_path / "project" / "graphify-out")
-    monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", configured)
+        configured = str(tmp_path / "project" / "nestiy-out")
+    monkeypatch.setattr("nestiy.paths.NESTIY_OUT", configured)
     directory = tmp_path / graph_dir
     directory.mkdir(parents=True)
     gp = directory / "graph.json"
@@ -399,7 +399,7 @@ def test_query_root_suffix_is_native_lexical_and_cwd_independent(monkeypatch, tm
 
 @pytest.mark.parametrize("marker_kind", ["missing", "empty", "dot", "parent", "relative", "file", "nul", "bom-absolute"])
 def test_query_root_marker_is_absolute_directory_or_falls_back(monkeypatch, tmp_path, marker_kind):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
     project = tmp_path / "selected"
     project.mkdir()
@@ -411,8 +411,8 @@ def test_query_root_marker_is_absolute_directory_or_falls_back(monkeypatch, tmp_
     values = {"empty": " \n", "dot": ".", "parent": "..", "relative": "selected",
               "file": str(not_dir), "nul": "\0", "bom-absolute": "\ufeff  " + str(project) + " \n"}
     if marker_kind != "missing":
-        (directory / ".graphify_root").write_text(values[marker_kind], encoding="utf-8")
-    monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", "graphify-out")
+        (directory / ".nestiy_root").write_text(values[marker_kind], encoding="utf-8")
+    monkeypatch.setattr("nestiy.paths.NESTIY_OUT", "nestiy-out")
     for cwd in [tmp_path, directory]:
         monkeypatch.chdir(cwd)
         expected = project if marker_kind == "bom-absolute" else directory
@@ -421,11 +421,11 @@ def test_query_root_marker_is_absolute_directory_or_falls_back(monkeypatch, tmp_
 
 @pytest.mark.parametrize("failure", [OSError("unreadable"), UnicodeError("bad encoding"), ValueError("invalid path")])
 def test_query_root_expected_marker_failures_fall_back(monkeypatch, tmp_path, failure):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
-    directory = tmp_path / "graphify-out"
+    directory = tmp_path / "nestiy-out"
     directory.mkdir()
-    marker = directory / ".graphify_root"
+    marker = directory / ".nestiy_root"
     original = Path.read_text
 
     def fail_marker(path, *args, **kwargs):
@@ -434,12 +434,12 @@ def test_query_root_expected_marker_failures_fall_back(monkeypatch, tmp_path, fa
         return original(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "read_text", fail_marker)
-    monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", "graphify-out")
+    monkeypatch.setattr("nestiy.paths.NESTIY_OUT", "nestiy-out")
     assert _graph_root_for(directory / "graph.json") == tmp_path
 
 
 def test_query_root_unexpected_marker_error_propagates(monkeypatch, tmp_path):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
     def unexpected(*_args, **_kwargs):
         raise TypeError("unexpected marker failure")
@@ -450,7 +450,7 @@ def test_query_root_unexpected_marker_error_propagates(monkeypatch, tmp_path):
 
 
 def test_query_root_absolute_symlink_marker_resolves_to_project(monkeypatch, tmp_path):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
     project = tmp_path / "project"
     project.mkdir()
@@ -461,7 +461,7 @@ def test_query_root_absolute_symlink_marker_resolves_to_project(monkeypatch, tmp
         pytest.skip("directory symlinks unavailable")
     directory = tmp_path / "output"
     directory.mkdir()
-    (directory / ".graphify_root").write_text(str(link), encoding="utf-8")
+    (directory / ".nestiy_root").write_text(str(link), encoding="utf-8")
     assert _graph_root_for(directory / "graph.json") == project
 
 
@@ -472,13 +472,13 @@ def test_query_root_absolute_symlink_marker_resolves_to_project(monkeypatch, tmp
     ("is_dir", OSError("stat denied")),
 ])
 def test_query_root_path_operation_failures_fall_back(monkeypatch, tmp_path, operation, failure):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
-    directory = tmp_path / "graphify-out"
+    directory = tmp_path / "nestiy-out"
     directory.mkdir()
     target = tmp_path / "selected"
     target.mkdir()
-    (directory / ".graphify_root").write_text(str(target), encoding="utf-8")
+    (directory / ".nestiy_root").write_text(str(target), encoding="utf-8")
     original = getattr(Path, operation)
 
     def fail_target(path, *args, **kwargs):
@@ -487,7 +487,7 @@ def test_query_root_path_operation_failures_fall_back(monkeypatch, tmp_path, ope
         return original(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, operation, fail_target)
-    monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", "graphify-out")
+    monkeypatch.setattr("nestiy.paths.NESTIY_OUT", "nestiy-out")
     assert _graph_root_for(directory / "graph.json") == tmp_path
 
 
@@ -495,16 +495,16 @@ def test_query_root_path_operation_failures_fall_back(monkeypatch, tmp_path, ope
 def test_query_reads_custom_output_selected_project_settings(monkeypatch, tmp_path, layout):
     project = tmp_path / "project"
     project.mkdir()
-    (project / ".graphifyrc").write_text("query_budget=4000\nquery_depth=4\n", encoding="utf-8")
+    (project / ".nestiyrc").write_text("query_budget=4000\nquery_depth=4\n", encoding="utf-8")
     if layout == "absolute-marker":
         directory = tmp_path / "shared-output"
         directory.mkdir()
-        (directory / ".graphify_root").write_text(str(project), encoding="utf-8")
-        monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", str(directory))
+        (directory / ".nestiy_root").write_text(str(project), encoding="utf-8")
+        monkeypatch.setattr("nestiy.paths.NESTIY_OUT", str(directory))
     else:
         directory = project / "cache" / "graphs"
         directory.mkdir(parents=True)
-        monkeypatch.setattr("graphify.paths.GRAPHIFY_OUT", "cache/graphs")
+        monkeypatch.setattr("nestiy.paths.NESTIY_OUT", "cache/graphs")
     graph_path = _write_graph(directory)
     monkeypatch.chdir(tmp_path)
     captured = _capture_query_settings(monkeypatch, graph_path, [])
@@ -515,13 +515,13 @@ def test_query_reads_custom_output_selected_project_settings(monkeypatch, tmp_pa
 
 @pytest.mark.parametrize("operation", ["read_text", "is_dir"])
 def test_query_root_unexpected_runtime_error_propagates(monkeypatch, tmp_path, operation):
-    from graphify.cli import _graph_root_for
+    from nestiy.cli import _graph_root_for
 
-    directory = tmp_path / "graphify-out"
+    directory = tmp_path / "nestiy-out"
     directory.mkdir()
     target = tmp_path / "project"
     target.mkdir()
-    marker = directory / ".graphify_root"
+    marker = directory / ".nestiy_root"
     marker.write_text(str(target), encoding="utf-8")
     original = getattr(Path, operation)
 

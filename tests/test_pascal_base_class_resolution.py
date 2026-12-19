@@ -7,7 +7,7 @@ inheriting file, so an inheritance hierarchy that is one tree in the compiler
 arrives as disconnected two-node fragments, and ``resolve_pascal_inherited_calls``
 -- which walks that chain -- resolves almost nothing.
 
-``graphify.pascal_class_resolution`` retargets those edges onto the node where
+``nestiy.pascal_class_resolution`` retargets those edges onto the node where
 the class is actually declared. See its module docstring for the rationale.
 
 The fixtures mirror the shape that breaks the convention: ``TXForm`` is
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract, extract_pascal
+from nestiy.extract import extract, extract_pascal
 
 FIXTURES = Path(__file__).parent / "fixtures" / "pascal_base_class"
 BASE = FIXTURES / "XFormP.pas"
@@ -97,7 +97,7 @@ def test_resolver_does_not_change_list_lengths():
     """Incremental rebuilds hand resolvers scratch lists and keep only what was
     appended (`_rl_edges[_e0:]`), so a pass that adds or removes entries here
     would shift that slice and copy unrelated edges into the graph."""
-    from graphify.pascal_class_resolution import resolve_pascal_base_classes
+    from nestiy.pascal_class_resolution import resolve_pascal_base_classes
 
     nodes = [
         {"id": "base", "label": "TXForm", "source_file": "XFormP.pas"},

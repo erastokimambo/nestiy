@@ -2,8 +2,8 @@
 import networkx as nx
 import pytest
 
-from graphify.serve import _get_trigram_index, _resolve_single_node
-from graphify.sections import resolve_section_query
+from nestiy.serve import _get_trigram_index, _resolve_single_node
+from nestiy.sections import resolve_section_query
 
 
 def _graph():
@@ -41,7 +41,7 @@ def test_heading_still_resolves_with_warm_index():
 
 
 def _retry_view(monkeypatch, G):
-    from graphify import serve
+    from nestiy import serve
 
     calls = []
     original = serve._resolve_single_node

@@ -1,4 +1,4 @@
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_c_member_callbacks_do_not_bind_to_free_functions(tmp_path):

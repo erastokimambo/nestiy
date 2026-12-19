@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _SVC = """package demo;
 public class Svc extends Base {
@@ -38,7 +38,7 @@ def _links(tmp_path: Path, files: dict[str, str]) -> list[tuple[str, str, str, d
         path = tmp_path / name
         path.write_text(body, encoding="utf-8")
         paths.append(path)
-    result = extract(paths, cache_root=tmp_path / "graphify-out")
+    result = extract(paths, cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"].strip(".()") for n in result["nodes"]}
     owner = {e["target"]: label[e["source"]] for e in result["edges"] if e["relation"] == "method"}
     return [

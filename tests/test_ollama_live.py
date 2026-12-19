@@ -3,9 +3,9 @@ model, not just as much as fits Ollama's default context (#4413). Every other
 Ollama test fakes the openai client, so this is the one that exercises the
 real `client.post` call and Ollama's own truncation.
 
-    GRAPHIFY_TEST_OLLAMA_MODEL=qwen2.5:14b pytest tests/test_ollama_live.py
+    NESTIY_TEST_OLLAMA_MODEL=qwen2.5:14b pytest tests/test_ollama_live.py
 
-GRAPHIFY_TEST_OLLAMA_URL defaults to http://localhost:11434.
+NESTIY_TEST_OLLAMA_URL defaults to http://localhost:11434.
 """
 from __future__ import annotations
 
@@ -15,12 +15,12 @@ import urllib.request
 
 import pytest
 
-from graphify import llm
+from nestiy import llm
 
-MODEL = os.environ.get("GRAPHIFY_TEST_OLLAMA_MODEL", "").strip()
-URL = os.environ.get("GRAPHIFY_TEST_OLLAMA_URL", "http://localhost:11434").rstrip("/")
+MODEL = os.environ.get("NESTIY_TEST_OLLAMA_MODEL", "").strip()
+URL = os.environ.get("NESTIY_TEST_OLLAMA_URL", "http://localhost:11434").rstrip("/")
 
-pytestmark = pytest.mark.skipif(not MODEL, reason="set GRAPHIFY_TEST_OLLAMA_MODEL to run")
+pytestmark = pytest.mark.skipif(not MODEL, reason="set NESTIY_TEST_OLLAMA_MODEL to run")
 pytest.importorskip("openai")
 
 
@@ -43,7 +43,7 @@ def _real_prompt_tokens(system: str, user: str) -> int:
     "知识图谱把代码和文档连接起来，解析器把每个标记交给解析程序。" * 600,
 ], ids=["english", "chinese"])
 def test_whole_prompt_reaches_the_model(monkeypatch, user):
-    monkeypatch.delenv("GRAPHIFY_OLLAMA_NUM_CTX", raising=False)
+    monkeypatch.delenv("NESTIY_OLLAMA_NUM_CTX", raising=False)
     monkeypatch.setattr(llm, "_OLLAMA_NO_NATIVE", set())
     result = llm._call_openai_compat(f"{URL}/v1", "ollama", MODEL, user,
                                      max_completion_tokens=64, backend="ollama")

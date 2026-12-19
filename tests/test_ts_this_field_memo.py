@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify import extract as E
+from nestiy import extract as E
 
 
 def _source(field: str) -> str:

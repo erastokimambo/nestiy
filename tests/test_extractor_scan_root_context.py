@@ -1,37 +1,37 @@
 """The in-flight scan root is shared through extractors.base, not by reaching
-back into graphify.extract — MIGRATION.md invariant #4 (#3666)."""
+back into nestiy.extract — MIGRATION.md invariant #4 (#3666)."""
 from __future__ import annotations
 
 import ast
 from pathlib import Path
 
-from graphify.extractors import base as base_mod
-from graphify.extractors import markdown as markdown_mod
+from nestiy.extractors import base as base_mod
+from nestiy.extractors import markdown as markdown_mod
 
 
-def _imports_graphify_extract(module) -> bool:
-    """True if the module's source imports graphify.extract anywhere — a
-    top-level or a function-local `import graphify.extract` / `from
-    graphify.extract import ...`."""
+def _imports_nestiy_extract(module) -> bool:
+    """True if the module's source imports nestiy.extract anywhere — a
+    top-level or a function-local `import nestiy.extract` / `from
+    nestiy.extract import ...`."""
     source = Path(module.__file__).read_text(encoding="utf-8")
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
-            if any(a.name == "graphify.extract" or a.name.startswith("graphify.extract.")
+            if any(a.name == "nestiy.extract" or a.name.startswith("nestiy.extract.")
                    for a in node.names):
                 return True
         elif isinstance(node, ast.ImportFrom):
-            if node.module == "graphify.extract" or (node.module or "").startswith("graphify.extract."):
+            if node.module == "nestiy.extract" or (node.module or "").startswith("nestiy.extract."):
                 return True
     return False
 
 
-def test_markdown_extractor_does_not_import_graphify_extract():
+def test_markdown_extractor_does_not_import_nestiy_extract():
     """The Markdown extractor read the in-flight scan root via a function-local
-    `import graphify.extract` + getattr, a package->parent dependency that
+    `import nestiy.extract` + getattr, a package->parent dependency that
     violated invariant #4 and degraded silently on a rename (#3666). It must now
     reach the shared context through extractors.base instead."""
-    assert not _imports_graphify_extract(markdown_mod), (
-        "extractors/markdown.py must not import graphify.extract — read the scan "
+    assert not _imports_nestiy_extract(markdown_mod), (
+        "extractors/markdown.py must not import nestiy.extract — read the scan "
         "root via extractors.base.active_scan_root() (MIGRATION.md invariant #4)"
     )
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import extract
+from nestiy import extract
 
 pytest.importorskip("tree_sitter_cpp")
 

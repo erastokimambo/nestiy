@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _edge_labels(result: dict, relation: str) -> set[tuple[str, str]]:

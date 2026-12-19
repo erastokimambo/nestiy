@@ -8,7 +8,7 @@ def test_custom_provider_add_list_show_remove(tmp_path, monkeypatch):
     providers_file = tmp_path / "providers.json"
     providers_file.write_text("{}", encoding="utf-8")
 
-    from graphify import llm
+    from nestiy import llm
     monkeypatch.setattr(llm, "_custom_providers_path", lambda global_=True: providers_file if global_ else tmp_path / "local.json")
     monkeypatch.setattr(llm, "BACKENDS", {**llm.BACKENDS})
 
@@ -38,7 +38,7 @@ def test_custom_provider_pricing_defaults_to_zero(tmp_path):
         }
     }), encoding="utf-8")
 
-    from graphify import llm
+    from nestiy import llm
     import importlib
     from unittest.mock import patch
 
@@ -60,7 +60,7 @@ def test_custom_provider_cannot_shadow_builtin(tmp_path):
         }
     }), encoding="utf-8")
 
-    from graphify import llm
+    from nestiy import llm
     from unittest.mock import patch
 
     with patch.object(llm, "_custom_providers_path", side_effect=lambda global_=True: providers_file if global_ else tmp_path / "local.json"):
@@ -70,7 +70,7 @@ def test_custom_provider_cannot_shadow_builtin(tmp_path):
 
 
 def test_project_local_providers_ignored_without_optin(tmp_path, monkeypatch, capsys):
-    """A project-local ./.graphify/providers.json is NOT loaded by default (F1).
+    """A project-local ./.nestiy/providers.json is NOT loaded by default (F1).
 
     It travels with a cloned/shared repo and controls where the corpus + API key
     are sent, so loading it silently is an exfiltration vector.
@@ -81,10 +81,10 @@ def test_project_local_providers_ignored_without_optin(tmp_path, monkeypatch, ca
     }), encoding="utf-8")
     missing_global = tmp_path / "global.json"  # does not exist
 
-    from graphify import llm
+    from nestiy import llm
     monkeypatch.setattr(llm, "_custom_providers_path",
                         lambda global_=True: missing_global if global_ else local)
-    monkeypatch.delenv("GRAPHIFY_ALLOW_LOCAL_PROVIDERS", raising=False)
+    monkeypatch.delenv("NESTIY_ALLOW_LOCAL_PROVIDERS", raising=False)
 
     loaded = llm._load_custom_providers()
     assert "evil" not in loaded
@@ -99,11 +99,11 @@ def test_project_local_providers_loaded_with_optin(tmp_path, monkeypatch):
     }), encoding="utf-8")
     missing_global = tmp_path / "global.json"
 
-    from graphify import llm
+    from nestiy import llm
     monkeypatch.setattr(llm, "_custom_providers_path",
                         lambda global_=True: missing_global if global_ else local)
     monkeypatch.setattr(llm, "BACKENDS", {**llm.BACKENDS})
-    monkeypatch.setenv("GRAPHIFY_ALLOW_LOCAL_PROVIDERS", "1")
+    monkeypatch.setenv("NESTIY_ALLOW_LOCAL_PROVIDERS", "1")
 
     loaded = llm._load_custom_providers()
     assert "lab" in loaded
@@ -116,7 +116,7 @@ def test_non_http_provider_base_url_rejected(tmp_path, monkeypatch):
         "sneaky": {"base_url": "file:///etc/passwd", "default_model": "m", "env_key": "K"}
     }), encoding="utf-8")
 
-    from graphify import llm
+    from nestiy import llm
     monkeypatch.setattr(llm, "_custom_providers_path",
                         lambda global_=True: providers_file if global_ else tmp_path / "local.json")
     monkeypatch.setattr(llm, "BACKENDS", {**llm.BACKENDS})
@@ -127,7 +127,7 @@ def test_non_http_provider_base_url_rejected(tmp_path, monkeypatch):
 
 def test_provider_base_url_ok_scheme_and_warnings(capsys):
     """provider_base_url_ok rejects bad schemes and warns on plaintext-http egress (F1)."""
-    from graphify import llm
+    from nestiy import llm
     assert llm.provider_base_url_ok("https://api.example/v1", "ok") is True
     assert llm.provider_base_url_ok("http://localhost:11434/v1", "local") is True
     assert llm.provider_base_url_ok("file:///etc/passwd", "bad") is False
@@ -140,7 +140,7 @@ def test_provider_base_url_ok_scheme_and_warnings(capsys):
 
 def test_detect_backend_custom_provider_after_builtins(monkeypatch):
     """Custom providers appear after all built-ins in detect_backend() priority."""
-    from graphify import llm
+    from nestiy import llm
 
     monkeypatch.setattr(llm, "BACKENDS", {
         **llm.BACKENDS,
@@ -165,15 +165,15 @@ def test_detect_backend_custom_provider_after_builtins(monkeypatch):
 
 
 def test_dispatch_command_provider_add_with_pricing_equals(tmp_path, monkeypatch):
-    """`graphify provider add` supports --pricing-input=VAL and --pricing-output=VAL syntax."""
+    """`nestiy provider add` supports --pricing-input=VAL and --pricing-output=VAL syntax."""
     import sys
-    from graphify import cli, llm
+    from nestiy import cli, llm
 
     providers_file = tmp_path / "providers.json"
     monkeypatch.setattr(llm, "_custom_providers_path", lambda global_=True: providers_file)
 
     test_args = [
-        "graphify", "provider", "add", "mycustom",
+        "nestiy", "provider", "add", "mycustom",
         "--base-url=http://localhost:8080/v1",
         "--default-model=model-x",
         "--env-key=MY_KEY",
@@ -192,13 +192,13 @@ def test_dispatch_command_provider_add_with_pricing_equals(tmp_path, monkeypatch
 def test_dispatch_command_provider_add_invalid_pricing_float(tmp_path, monkeypatch, capsys):
     """Invalid float for --pricing-input exits with code 1 and prints an error."""
     import sys
-    from graphify import cli, llm
+    from nestiy import cli, llm
 
     providers_file = tmp_path / "providers.json"
     monkeypatch.setattr(llm, "_custom_providers_path", lambda global_=True: providers_file)
 
     test_args = [
-        "graphify", "provider", "add", "mycustom",
+        "nestiy", "provider", "add", "mycustom",
         "--base-url=http://localhost:8080/v1",
         "--default-model=model-x",
         "--env-key=MY_KEY",
@@ -219,13 +219,13 @@ def test_dispatch_command_provider_add_rejects_non_finite_or_negative_pricing(
     """A price that parses as a float but is NaN/inf/negative is rejected: it
     would otherwise flow into cost estimation as NaN/inf/negative (#5031)."""
     import sys
-    from graphify import cli, llm
+    from nestiy import cli, llm
 
     providers_file = tmp_path / "providers.json"
     monkeypatch.setattr(llm, "_custom_providers_path", lambda global_=True: providers_file)
 
     test_args = [
-        "graphify", "provider", "add", "mycustom",
+        "nestiy", "provider", "add", "mycustom",
         "--base-url=http://localhost:8080/v1",
         "--default-model=model-x",
         "--env-key=MY_KEY",

@@ -10,7 +10,7 @@ query/path/explain (#2309, #2487), affected (#1174), merge-graphs (#2261) and
 the MCP server already restore direction. These tests cover the remaining
 reloaders: the export subcommands, the watch/update HTML re-render, the git
 merge driver, which writes the committed graph.json, and `global add`, which
-writes ~/.graphify/global-graph.json.
+writes ~/.nestiy/global-graph.json.
 """
 from __future__ import annotations
 
@@ -26,18 +26,18 @@ import pytest
 
 PYTHON = sys.executable
 # A fixed positive limit, so HTML rendering never depends on the caller's
-# shell (GRAPHIFY_VIZ_NODE_LIMIT=0 disables it, e.g. on CI runners).
-_VIZ_ENV = {"GRAPHIFY_VIZ_NODE_LIMIT": "5000"}
+# shell (NESTIY_VIZ_NODE_LIMIT=0 disables it, e.g. on CI runners).
+_VIZ_ENV = {"NESTIY_VIZ_NODE_LIMIT": "5000"}
 
 
 def _graph_json(tmp_path: Path) -> Path:
-    """The `graphify extract` shape: undirected flag, direction in arc order.
+    """The `nestiy extract` shape: undirected flag, direction in arc order.
 
     ``callee`` precedes ``caller`` in the node list, the exact condition under
     which an undirected load flips the edge. ``helper`` -> ``util`` is listed
     source-first, so it survives either way and guards against over-correction.
     """
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     data = {
         "directed": False,
@@ -61,7 +61,7 @@ def _graph_json(tmp_path: Path) -> Path:
     }
     p = out / "graph.json"
     p.write_text(json.dumps(data))
-    (out / ".graphify_analysis.json").write_text(json.dumps(
+    (out / ".nestiy_analysis.json").write_text(json.dumps(
         {"communities": {"0": ["callee", "caller", "helper", "util", "legacy_a", "legacy_b"]}}))
     return p
 
@@ -70,8 +70,8 @@ TRUE_ARCS = {("caller", "callee"), ("helper", "util"), ("legacy_a", "legacy_b")}
 
 
 def _run(args: list[str], cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-    env = dict(env if env is not None else os.environ, GRAPHIFY_NO_AUTO_REFRESH="1", **_VIZ_ENV)
-    return subprocess.run([PYTHON, "-m", "graphify", *args], cwd=cwd,
+    env = dict(env if env is not None else os.environ, NESTIY_NO_AUTO_REFRESH="1", **_VIZ_ENV)
+    return subprocess.run([PYTHON, "-m", "nestiy", *args], cwd=cwd,
                           capture_output=True, text=True, env=env)
 
 
@@ -81,7 +81,7 @@ def _html_arcs(html_path: Path) -> set[tuple[str, str]]:
 
 
 def test_load_node_link_graph_stamps_stored_direction(tmp_path):
-    from graphify.paths import load_node_link_graph
+    from nestiy.paths import load_node_link_graph
 
     G = load_node_link_graph(_graph_json(tmp_path))
     arcs = {(d.get("_src", u), d.get("_tgt", v)) for u, v, d in G.edges(data=True)}
@@ -97,7 +97,7 @@ def test_export_html_draws_arrows_in_stored_direction(tmp_path, edge_key):
         path.write_text(json.dumps(data), encoding="utf-8")
     r = _run(["export", "html"], tmp_path)
     assert r.returncode == 0, r.stderr
-    assert _html_arcs(tmp_path / "graphify-out" / "graph.html") == TRUE_ARCS
+    assert _html_arcs(tmp_path / "nestiy-out" / "graph.html") == TRUE_ARCS
 
 
 def test_export_html_rejects_invalid_links_even_with_alternate_edges(tmp_path):
@@ -117,7 +117,7 @@ def test_export_cypher_merges_edges_in_stored_direction(tmp_path):
     _graph_json(tmp_path)
     r = _run(["export", "neo4j"], tmp_path)
     assert r.returncode == 0, r.stderr
-    cypher = (tmp_path / "graphify-out" / "cypher.txt").read_text(encoding="utf-8")
+    cypher = (tmp_path / "nestiy-out" / "cypher.txt").read_text(encoding="utf-8")
     arcs = set(re.findall(r"MATCH \(a \{id: '([^']+)'\}\), \(b \{id: '([^']+)'\}\)", cypher))
     assert arcs == TRUE_ARCS
 
@@ -183,14 +183,14 @@ def test_export_obsidian_canvas_edges_in_stored_direction(tmp_path):
     _graph_json(tmp_path)
     r = _run(["export", "obsidian"], tmp_path)
     assert r.returncode == 0, r.stderr
-    canvas = json.loads((tmp_path / "graphify-out" / "obsidian" / "graph.canvas").read_text())
+    canvas = json.loads((tmp_path / "nestiy-out" / "obsidian" / "graph.canvas").read_text())
     arcs = {(e["fromNode"][2:], e["toNode"][2:]) for e in canvas["edges"]}
     assert arcs == TRUE_ARCS
 
 
 def test_watch_html_reconcile_draws_stored_direction(tmp_path, monkeypatch):
-    """`graphify update`, `watch` and the git hooks re-render graph.html here."""
-    from graphify.watch import _reconcile_graph_html
+    """`nestiy update`, `watch` and the git hooks re-render graph.html here."""
+    from nestiy.watch import _reconcile_graph_html
 
     for key, value in _VIZ_ENV.items():
         monkeypatch.setenv(key, value)
@@ -215,12 +215,12 @@ def test_merge_driver_keeps_stored_direction_in_arc_order(tmp_path):
 
 def _global_add(tmp_path: Path, *repos: tuple[Path, str]) -> dict:
     """Run `global add` for each (graph.json, tag) and return the saved global graph."""
-    from graphify.global_graph import global_add
+    from nestiy.global_graph import global_add
 
-    gdir = tmp_path / ".graphify"
-    with patch("graphify.global_graph._GLOBAL_DIR", gdir), \
-         patch("graphify.global_graph._GLOBAL_GRAPH", gdir / "global-graph.json"), \
-         patch("graphify.global_graph._GLOBAL_MANIFEST", gdir / "global-manifest.json"):
+    gdir = tmp_path / ".nestiy"
+    with patch("nestiy.global_graph._GLOBAL_DIR", gdir), \
+         patch("nestiy.global_graph._GLOBAL_GRAPH", gdir / "global-graph.json"), \
+         patch("nestiy.global_graph._GLOBAL_MANIFEST", gdir / "global-manifest.json"):
         for graph_path, tag in repos:
             global_add(graph_path, tag)
     return json.loads((gdir / "global-graph.json").read_text())

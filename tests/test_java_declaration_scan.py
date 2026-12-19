@@ -5,8 +5,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from graphify.extract import extract
-from graphify.extractors import resolution
+from nestiy.extract import extract
+from nestiy.extractors import resolution
 
 
 def _write(path: Path, text: str) -> Path:
@@ -53,7 +53,7 @@ def test_import_below_the_root_still_disambiguates(tmp_path: Path) -> None:
 
 
 def _resolution_calls(fn) -> int:
-    """Python function calls made inside graphify/extractors/resolution.py while fn runs."""
+    """Python function calls made inside nestiy/extractors/resolution.py while fn runs."""
     calls = 0
 
     def profile(frame, event, arg) -> None:

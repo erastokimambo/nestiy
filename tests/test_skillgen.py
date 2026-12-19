@@ -1,6 +1,6 @@
 """Tests for the tools/skillgen generator and the claude lean-core split.
 
-skillgen renders graphify's committed skill artifacts from human-edited
+skillgen renders nestiy's committed skill artifacts from human-edited
 fragments. These tests lock in the anti-drift guards (``--check``,
 ``--audit-coverage``), the render idempotency, and the lean-core invariant: the
 core runs a default extraction with zero reference reads, on-demand content
@@ -34,7 +34,7 @@ def test_update_reference_does_not_dump_incremental_corpus():
     text = (gen.FRAGMENTS_DIR / "references" / "shared" / "update.md").read_text(encoding="utf-8")
     assert "print(json.dumps(result, indent=2, ensure_ascii=False))" not in text
     assert "new_by_type" in text
-    assert "graphify-out/.graphify_incremental.json" in text
+    assert "nestiy-out/.nestiy_incremental.json" in text
 
 
 def test_check_passes():
@@ -68,7 +68,7 @@ def test_render_output_is_lf_only():
 
 def test_no_version_or_timestamp_in_output():
     """No generated artifact carries the package version string."""
-    from graphify.__main__ import __version__
+    from nestiy.__main__ import __version__
 
     platforms = gen.load_platforms()
     for art in gen.render_all(platforms, only="claude"):
@@ -78,8 +78,8 @@ def test_no_version_or_timestamp_in_output():
 def _claude_artifacts():
     platforms = gen.load_platforms()
     arts = gen.render_all(platforms, only="claude")
-    core = next(a for a in arts if a.path == "graphify/skill.md")
-    refs = {a.path.rsplit("/", 1)[-1]: a.content for a in arts if a.path != "graphify/skill.md"}
+    core = next(a for a in arts if a.path == "nestiy/skill.md")
+    refs = {a.path.rsplit("/", 1)[-1]: a.content for a in arts if a.path != "nestiy/skill.md"}
     return core.content, refs
 
 
@@ -94,18 +94,18 @@ def test_lean_core_has_no_reference_only_content():
     # The full embedded subagent prompt lives only in extraction-spec.md.
     assert '"file_type":"code|document|paper|image|rationale|concept"' not in core
     # The incremental-update merge machinery lives only in update.md.
-    assert "from graphify.build import build_merge" not in core
-    assert "graphify cluster-only ." not in core
+    assert "from nestiy.build import build_merge" not in core
+    assert "nestiy cluster-only ." not in core
     # The vocab-expansion query flow lives only in query.md.
     assert "Constrained query expansion" not in core
     assert "save-result --question" not in core
     # The export commands live only in exports.md.
-    assert "graphify export wiki" not in core
-    assert "graphify export neo4j" not in core
+    assert "nestiy export wiki" not in core
+    assert "nestiy export neo4j" not in core
     # The add / watch / hook flows live only in their references.
-    assert "from graphify.ingest import ingest" not in core
-    assert "graphify hook install" not in core
-    assert "python3 -m graphify.watch" not in core
+    assert "from nestiy.ingest import ingest" not in core
+    assert "nestiy hook install" not in core
+    assert "python3 -m nestiy.watch" not in core
 
 
 def test_lean_core_runs_default_pipeline_with_zero_references():
@@ -114,7 +114,7 @@ def test_lean_core_runs_default_pipeline_with_zero_references():
     # The whole default pipeline (detect -> AST -> build -> label -> HTML ->
     # report) must be present in the core so a plain run reads no reference.
     for needed in (
-        "### Step 1 - Ensure graphify is installed",
+        "### Step 1 - Ensure nestiy is installed",
         "### Step 2 - Detect files",
         "### Step 3 - Extract entities and relationships",
         "#### Part A - Structural extraction for code files",
@@ -124,7 +124,7 @@ def test_lean_core_runs_default_pipeline_with_zero_references():
         "### Step 6 - Generate Obsidian vault (opt-in) + HTML",
         "### Step 9 - Save manifest, update cost tracker, clean up, and report",
         "## Honesty Rules",
-        "graphify export html",
+        "nestiy export html",
     ):
         assert needed in core, f"lean core is missing default-pipeline content: {needed!r}"
 
@@ -144,7 +144,7 @@ def test_extraction_states_no_api_key_required_for_every_host():
               if "### Step 3 - Extract entities and relationships" in a.content]
     assert bodies, "no rendered skill body contains the Step 3 extraction section"
     for a in bodies:
-        assert "graphify needs no API key" in a.content, a.path
+        assert "nestiy needs no API key" in a.content, a.path
         assert "Never ask the user for one, and never block on one." in a.content, a.path
         # the no-key fallback must not be framed *only* around subagent dispatch
         assert "cannot dispatch subagents" in a.content, a.path
@@ -153,7 +153,7 @@ def test_extraction_states_no_api_key_required_for_every_host():
         # tip — they are the model themselves — so the check only applies if present)
         tip = "Tip: set `GEMINI_API_KEY`"
         if tip in a.content:
-            assert a.content.index("graphify needs no API key") < a.content.index(tip), \
+            assert a.content.index("nestiy needs no API key") < a.content.index(tip), \
                 f"{a.path}: no-key clarity is not hoisted above the GEMINI tip"
 
 
@@ -163,7 +163,7 @@ def test_references_contain_no_core_pipeline_content():
     # Distinctive lines from the core build/label steps must not appear in any
     # reference, or the same content would be double-homed.
     core_only_markers = (
-        "from graphify.cluster import cluster, score_all",
+        "from nestiy.cluster import cluster, score_all",
         "### Step 4 - Build graph, cluster, analyze, generate outputs",
         "### Step 5 - Label communities",
         "## Honesty Rules",
@@ -189,12 +189,12 @@ def test_query_heading_is_homed_in_core_stub_only():
     core, refs = _claude_artifacts()
     core_headings = set(gen.headings(core))
     query_headings = set(gen.headings(refs["query.md"]))
-    assert "## For /graphify query" in core_headings
-    assert "## For /graphify query" not in query_headings
+    assert "## For /nestiy query" in core_headings
+    assert "## For /nestiy query" not in query_headings
     # The deeper query content moved into the reference.
-    assert "## For /graphify path" in query_headings
-    assert "## For /graphify explain" in query_headings
-    assert "## For /graphify path" not in core_headings
+    assert "## For /nestiy path" in query_headings
+    assert "## For /nestiy explain" in query_headings
+    assert "## For /nestiy path" not in core_headings
 
 
 def test_eight_references_render_for_claude():
@@ -266,7 +266,7 @@ def test_audit_coverage_passes_for_codex_and_windows():
 
 UNIFIED_DESCRIPTION = (
     "Use for any question about a codebase, its architecture, file relationships, "
-    "or project content — especially when graphify-out/ exists, where the existing "
+    "or project content — especially when nestiy-out/ exists, where the existing "
     "graph should answer the question before any raw file search. Turns any input (code, docs, "
     "papers, images, videos) into a persistent knowledge graph with god nodes, "
     "community detection, and query/path/explain tools."
@@ -288,7 +288,7 @@ def test_descriptions_are_unified():
         assert expected_line in body, f"[{key}] missing the unified description line"
         # None of the drifted v8 wording may survive on any platform.
         assert "Provides persistent graph with god nodes" not in body, f"[{key}] kept old wording"
-        assert "treat the question as a /graphify query." not in body, f"[{key}] kept old wording"
+        assert "treat the question as a /nestiy query." not in body, f"[{key}] kept old wording"
         assert "clustered communities" not in body, f"[{key}] kept old wording"
 
 
@@ -301,8 +301,8 @@ def test_windows_launcher_recovers_registered_python(tmp_path):
     if not shell:
         pytest.skip("PowerShell unavailable")
     core, _ = _platform_artifacts("windows")
-    probe = core.split("function Find-GraphifyPython", 1)[1].split("\n}", 1)[0]
-    script = "function Find-GraphifyPython" + probe + "\n}\nFind-GraphifyPython"
+    probe = core.split("function Find-NestiyPython", 1)[1].split("\n}", 1)[0]
+    script = "function Find-NestiyPython" + probe + "\n}\nFind-NestiyPython"
     if os.name == "nt":
         (tmp_path / "py.cmd").write_text('@echo off\necho  -V:3.13 * "%TEST_PYTHON%"\n')
     else:
@@ -317,14 +317,14 @@ def test_windows_launcher_recovers_registered_python(tmp_path):
 
 
 def test_windows_frontmatter_name_and_shell_and_extra():
-    """windows: name must be `graphify` (folder-name rule, #1635), powershell
+    """windows: name must be `nestiy` (folder-name rule, #1635), powershell
     install, troubleshooting tail."""
     core, _ = _platform_artifacts("windows")
     # Claude Code requires the frontmatter name to equal the install folder
-    # (graphify); a `graphify-windows` name broke skill discovery (#1635).
-    assert core.startswith("---\nname: graphify\n")
+    # (nestiy); a `nestiy-windows` name broke skill discovery (#1635).
+    assert core.startswith("---\nname: nestiy\n")
     assert "```powershell" in core
-    assert "function Find-GraphifyPython" in core
+    assert "function Find-NestiyPython" in core
     assert "## Troubleshooting" in core
     assert "### PowerShell 5.1: Vertical scrolling stops working" in core
     # The troubleshooting section sits before Honesty Rules, single separator.
@@ -343,7 +343,7 @@ def test_codex_dispatch_is_agenttask_and_persists_chunk_results():
     # claude Agent-tool example. The shared Step B3 prose mentions the agent type
     # in a re-run hint, so scope the check to the dispatch block only.
     b2 = core[core.index("**Step B2"):core.index("**Step B3")]
-    assert "graphify-out/.graphify_chunk_NN.json" in b2
+    assert "nestiy-out/.nestiy_chunk_NN.json" in b2
     assert "Concrete example for 3 chunks" not in b2
     assert "Agent tool call 1" not in b2
 
@@ -381,8 +381,8 @@ def test_every_platform_query_has_expansion_and_fallback():
         q = refs["query.md"]
         assert "Constrained query expansion" in q
         assert "If the CLI is unavailable" in q
-        assert "## For /graphify path" in q
-        assert "## For /graphify explain" in q
+        assert "## For /nestiy path" in q
+        assert "## For /nestiy explain" in q
 
 
 # --- cross-shell parity for powershell hosts (#2528) ---------------------------
@@ -392,7 +392,7 @@ _BASH_ONLY_TOKENS = ("$(cat ", "rm -f ", "2>/dev/null", "```bash")
 
 # The default-pipeline step headings that must exist on BOTH shells (parity).
 _STEP_HEADINGS = (
-    "### Step 1 - Ensure graphify is installed",
+    "### Step 1 - Ensure nestiy is installed",
     "### Step 2 - Detect files",
     "### Step 3 - Extract entities and relationships",
     "#### Part A - Structural extraction for code files",
@@ -432,12 +432,12 @@ def test_powershell_hosts_carry_no_bash_only_shell():
         assert re.search(r"\bfind\b[^\n]*-delete", core) is None, f"[{key}] find -delete survived"
         # The PowerShell invocation pattern replaces $(cat ...) -c "..." everywhere.
         assert "```powershell" in core
-        assert "'@ | & (Get-Content graphify-out\\.graphify_python) -" in core, (
+        assert "'@ | & (Get-Content nestiy-out\\.nestiy_python) -" in core, (
             f"[{key}] missing the here-string stdin python invocation"
         )
         # Cleanup went through Remove-Item / Get-ChildItem, not rm/find.
         assert "Remove-Item -Force -ErrorAction SilentlyContinue" in core
-        assert "Get-ChildItem graphify-out -Filter '.graphify_chunk_*.json'" in core
+        assert "Get-ChildItem nestiy-out -Filter '.nestiy_chunk_*.json'" in core
 
 
 def test_windows_and_posix_cores_have_step_and_2490_parity():
@@ -448,7 +448,7 @@ def test_windows_and_posix_cores_have_step_and_2490_parity():
     for heading in _STEP_HEADINGS:
         assert heading in claude_core, f"skill.md lost step heading: {heading!r}"
         assert heading in windows_core, f"skill-windows.md lost step heading: {heading!r}"
-    line_2490 = "to_json(G, communities, 'graphify-out/graph.json', community_labels=labels)"
+    line_2490 = "to_json(G, communities, 'nestiy-out/graph.json', community_labels=labels)"
     assert line_2490 in claude_core, "skill.md lost the #2490 Step-5 re-export"
     assert line_2490 in windows_core, "skill-windows.md lost the #2490 Step-5 re-export"
 
@@ -486,8 +486,8 @@ def test_powershell_translator_rejects_unknown_bash():
     with pytest.raises(ValueError, match="cannot translate rm -f operand"):
         gen._rm_to_remove_item("rm -f $HOME/danger")
     # And the sanctioned pieces translate exactly.
-    assert gen._rm_to_remove_item("rm -f graphify-out/.needs_update 2>/dev/null || true") == (
-        "Remove-Item -Force -ErrorAction SilentlyContinue graphify-out\\.needs_update"
+    assert gen._rm_to_remove_item("rm -f nestiy-out/.needs_update 2>/dev/null || true") == (
+        "Remove-Item -Force -ErrorAction SilentlyContinue nestiy-out\\.needs_update"
     )
     assert gen._translate_bash_block([gen._FIND_CHUNKS_POSIX]) == [gen._FIND_CHUNKS_PS]
 
@@ -631,7 +631,7 @@ def test_monoliths_render_inline_single_file_no_references():
         assert platforms[key].bucket == "monolith"
         arts = gen.render(platforms[key])
         assert len(arts) == 1, f"[{key}] monolith should render exactly one file"
-        assert arts[0].path == f"graphify/skill-{key}.md"
+        assert arts[0].path == f"nestiy/skill-{key}.md"
         assert "references/" not in arts[0].content or "see `references/" not in arts[0].content.lower()
 
 
@@ -683,7 +683,7 @@ def test_monoliths_carry_the_1392_runbook_fixes():
         assert "detect['files'].values()" not in body
 
         # #12 stale-cache unlink on a miss.
-        assert ".graphify_cached.json').unlink(missing_ok=True)" in body
+        assert ".nestiy_cached.json').unlink(missing_ok=True)" in body
 
         # #18/#20 zero-node guard before any write, report/analysis gated on
         # to_json's return.
@@ -703,7 +703,7 @@ def test_monoliths_scope_semantic_cache_writes_to_uncached_files():
     platforms = gen.load_platforms()
     for key in ("aider", "devin"):
         body = gen.render(platforms[key])[0].content
-        assert ".graphify_uncached.txt').read_text(" in body
+        assert ".nestiy_uncached.txt').read_text(" in body
         assert "allowed_source_files=uncached" in body
 
 
@@ -717,11 +717,11 @@ def test_generated_runbooks_pass_root_to_save_manifest():
     shipped artifacts; --check keeps them in sync with the fragments.
     """
     targets = [
-        REPO_ROOT / "graphify" / "skill.md",
-        REPO_ROOT / "graphify" / "skill-aider.md",
-        REPO_ROOT / "graphify" / "skill-devin.md",
+        REPO_ROOT / "nestiy" / "skill.md",
+        REPO_ROOT / "nestiy" / "skill-aider.md",
+        REPO_ROOT / "nestiy" / "skill-devin.md",
     ]
-    targets += sorted((REPO_ROOT / "graphify" / "skills").glob("*/references/update.md"))
+    targets += sorted((REPO_ROOT / "nestiy" / "skills").glob("*/references/update.md"))
     checked = 0
     for path in targets:
         for ln in path.read_text(encoding="utf-8").splitlines():
@@ -751,12 +751,12 @@ def test_always_on_renders_six_blocks():
     arts = gen.render_always_on()
     paths = sorted(a.path for a in arts)
     assert paths == [
-        "graphify/always_on/agents-md.md",
-        "graphify/always_on/antigravity-rules.md",
-        "graphify/always_on/claude-md.md",
-        "graphify/always_on/gemini-md.md",
-        "graphify/always_on/kiro-steering.md",
-        "graphify/always_on/vscode-instructions.md",
+        "nestiy/always_on/agents-md.md",
+        "nestiy/always_on/antigravity-rules.md",
+        "nestiy/always_on/claude-md.md",
+        "nestiy/always_on/gemini-md.md",
+        "nestiy/always_on/kiro-steering.md",
+        "nestiy/always_on/vscode-instructions.md",
     ]
 
 
@@ -765,8 +765,8 @@ def test_always_on_included_in_full_render_not_per_platform():
     platforms = gen.load_platforms()
     full = {a.path for a in gen.render_all(platforms)}
     claude_only = {a.path for a in gen.render_all(platforms, only="claude")}
-    assert "graphify/always_on/claude-md.md" in full
-    assert "graphify/always_on/claude-md.md" not in claude_only
+    assert "nestiy/always_on/claude-md.md" in full
+    assert "nestiy/always_on/claude-md.md" not in claude_only
 
 
 def test_always_on_roundtrip_is_byte_faithful():
@@ -774,7 +774,7 @@ def test_always_on_roundtrip_is_byte_faithful():
 
     This is the load-bearing fidelity check behind the D2-a extraction: the
     install-string / issue-#580 tests still import the constants from
-    graphify.__main__, so the packaged markdown must round-trip exactly or those
+    nestiy.__main__, so the packaged markdown must round-trip exactly or those
     contracts silently change.
     """
     # The guard passes with zero problems: every always-on block reproduces its
@@ -786,14 +786,14 @@ def test_always_on_roundtrip_is_byte_faithful():
     rendered_agents = next(
         a.content
         for a in gen.render_always_on()
-        if a.path == "graphify/always_on/agents-md.md"
+        if a.path == "nestiy/always_on/agents-md.md"
     )
     old_instruction = (
-        "When the user types `/graphify`, invoke the `skill` tool with "
-        '`skill: "graphify"` before doing anything else.'
+        "When the user types `/nestiy`, invoke the `skill` tool with "
+        '`skill: "nestiy"` before doing anything else.'
     )
     new_instruction = (
-        "When the user types `/graphify`, use the installed graphify skill or instructions "
+        "When the user types `/nestiy`, use the installed nestiy skill or instructions "
         "before doing anything else."
     )
     # The registry holds the #1530 substitution plus the query-first, graph-diff
@@ -813,12 +813,12 @@ def test_always_on_roundtrip_is_byte_faithful():
     replayed = baseline_agents.replace(old_instruction, new_instruction).replace(old_rule, new_rule)
     assert replayed.replace(*gen._SECTION_EDIT) == rendered_agents
     assert "`skill` tool" not in rendered_agents
-    assert 'skill: "graphify"' not in rendered_agents
+    assert 'skill: "nestiy"' not in rendered_agents
 
 
 def test_extracted_constants_equal_the_packaged_always_on_files():
     """The live module constants now equal the packaged files they read at load."""
-    from graphify import __main__ as mainmod
+    from nestiy import __main__ as mainmod
 
     pairs = {
         "_CLAUDE_MD_SECTION": "claude-md",
@@ -843,7 +843,7 @@ def test_always_on_files_are_guarded_by_check(tmp_path):
     # A mutated artifact is flagged.
     mutated = [
         gen.RenderedArtifact(a.path, a.content + "drift\n")
-        if a.path == "graphify/always_on/claude-md.md"
+        if a.path == "nestiy/always_on/claude-md.md"
         else a
         for a in arts
     ]
@@ -869,9 +869,9 @@ def test_audit_reads_each_host_against_its_own_v8_body():
 
     This is the structural fix: a per-host body, so a drop on one host surfaces.
     """
-    assert gen._v8_baseline_ref("claude") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:graphify/skill.md"
-    assert gen._v8_baseline_ref("trae") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:graphify/skill-trae.md"
-    assert gen._v8_baseline_ref("vscode") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:graphify/skill-vscode.md"
+    assert gen._v8_baseline_ref("claude") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:nestiy/skill.md"
+    assert gen._v8_baseline_ref("trae") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:nestiy/skill-trae.md"
+    assert gen._v8_baseline_ref("vscode") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:nestiy/skill-vscode.md"
 
 
 def test_audit_catches_an_induced_per_host_drop():
@@ -951,20 +951,20 @@ def test_audit_allowlist_documents_only_consolidations():
 
 
 def test_trae_renders_native_agents_md_integration_not_claude():
-    """trae wires `graphify trae install` -> AGENTS.md, never `graphify claude install`."""
+    """trae wires `nestiy trae install` -> AGENTS.md, never `nestiy claude install`."""
     core, refs = _platform_artifacts("trae")
     hooks = refs["hooks.md"]
     # The hooks reference carries the v8 native AGENTS.md integration section.
     assert "## For native AGENTS.md integration (Trae)" in hooks
-    assert "graphify trae install" in hooks
-    assert "graphify trae-cn install" in hooks
-    assert "writes a `## graphify` section to the local `AGENTS.md`" in hooks
+    assert "nestiy trae install" in hooks
+    assert "nestiy trae-cn install" in hooks
+    assert "writes a `## nestiy` section to the local `AGENTS.md`" in hooks
     # The claude-flavored install command must NOT appear for trae.
-    assert "graphify claude install" not in hooks
+    assert "nestiy claude install" not in hooks
     assert "native CLAUDE.md integration" not in hooks
     # The lean-core pointer names AGENTS.md, not CLAUDE.md.
     assert "## For the commit hook and native AGENTS.md integration" in core
-    assert "wire graphify into a project's AGENTS.md" in core
+    assert "wire nestiy into a project's AGENTS.md" in core
     assert "native CLAUDE.md integration" not in core
 
 
@@ -981,7 +981,7 @@ def test_trae_hooks_reference_includes_the_pretooluse_note():
     _, refs = _platform_artifacts("trae")
     hooks = refs["hooks.md"]
     assert "Unlike Claude Code, Trae does NOT support PreToolUse hooks" in hooks
-    assert "Run `/graphify --update` manually after code changes" in hooks
+    assert "Run `/nestiy --update` manually after code changes" in hooks
 
 
 def test_claude_flavored_hosts_keep_their_hooks_text_unchanged():
@@ -993,7 +993,7 @@ def test_claude_flavored_hosts_keep_their_hooks_text_unchanged():
     for key in ("claude", "droid", "codex", "windows", "kilo", "vscode"):
         core, refs = _platform_artifacts(key)
         hooks = refs["hooks.md"]
-        assert "graphify claude install" in hooks, f"[{key}] lost the claude install command"
+        assert "nestiy claude install" in hooks, f"[{key}] lost the claude install command"
         assert "native CLAUDE.md integration" in hooks, f"[{key}] lost the CLAUDE.md heading"
         assert "Trae does NOT support PreToolUse hooks" not in core, f"[{key}] leaked the trae caveat"
         assert "Trae does NOT support PreToolUse hooks" not in hooks, f"[{key}] leaked the trae caveat"
@@ -1004,7 +1004,7 @@ def test_claude_flavored_hosts_keep_their_hooks_text_unchanged():
 
 
 def test_amp_renders_native_agents_md_integration_v8_faithfully():
-    """amp wires `graphify amp install` -> AGENTS.md exactly as its v8 body had it.
+    """amp wires `nestiy amp install` -> AGENTS.md exactly as its v8 body had it.
 
     amp shares the agents-md hooks variant with trae but renders its OWN wording:
     a bare "## For native AGENTS.md integration" heading (no "(Trae)" suffix),
@@ -1016,20 +1016,20 @@ def test_amp_renders_native_agents_md_integration_v8_faithfully():
     # amp's bare v8 heading and Amp-worded prose.
     assert "## For native AGENTS.md integration" in hooks
     assert "## For native AGENTS.md integration (Trae)" not in hooks
-    assert "make graphify always-on in Amp sessions" in hooks
+    assert "make nestiy always-on in Amp sessions" in hooks
     assert "instructs Amp to check the graph" in hooks
     # amp's single-line install/uninstall, no trae-cn alt comments.
-    assert "graphify amp install" in hooks
-    assert "graphify amp uninstall  # remove the section" in hooks
-    assert "graphify trae install" not in hooks
-    assert "graphify trae-cn" not in hooks
-    assert "or: graphify" not in hooks
+    assert "nestiy amp install" in hooks
+    assert "nestiy amp uninstall  # remove the section" in hooks
+    assert "nestiy trae install" not in hooks
+    assert "nestiy trae-cn" not in hooks
+    assert "or: nestiy" not in hooks
     # No claude flavoring on amp.
-    assert "graphify claude install" not in hooks
+    assert "nestiy claude install" not in hooks
     assert "native CLAUDE.md integration" not in hooks
     # The lean-core pointer names AGENTS.md, not CLAUDE.md.
     assert "## For the commit hook and native AGENTS.md integration" in core
-    assert "wire graphify into a project's AGENTS.md" in core
+    assert "wire nestiy into a project's AGENTS.md" in core
     assert "native CLAUDE.md integration" not in core
 
 
@@ -1055,11 +1055,11 @@ def test_amp_audit_coverage_passes_against_its_own_v8():
     """The per-host audit (the guard amp is the exact case for) passes for amp.
 
     amp was omitted from wave 3's render list, so its v8 body was never audited
-    against a lean split. The audit reads origin/v8:graphify/skill-amp.md and
+    against a lean split. The audit reads origin/v8:nestiy/skill-amp.md and
     confirms every heading single-homes in amp's core + references.
     """
     platforms = gen.load_platforms()
-    assert gen._v8_baseline_ref("amp") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:graphify/skill-amp.md"
+    assert gen._v8_baseline_ref("amp") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:nestiy/skill-amp.md"
     problems = gen.audit_coverage(platforms["amp"])
     assert problems == [], "\n".join(problems)
 
@@ -1072,19 +1072,19 @@ def test_agents_renders_its_own_agents_md_hooks_wording():
 
     It shares amp's bare, caveat-free `## For native AGENTS.md integration`
     section (no `(Trae)` suffix, no PreToolUse note) but points at
-    `graphify agents install` and is worded for an unspecified host.
+    `nestiy agents install` and is worded for an unspecified host.
     """
     core, refs = _platform_artifacts("agents")
     hooks = refs["hooks.md"]
     assert "## For native AGENTS.md integration" in hooks
     assert "## For native AGENTS.md integration (Trae)" not in hooks
-    assert "make graphify always-on in your agent sessions" in hooks
-    assert "graphify agents install" in hooks
-    assert "graphify agents uninstall  # remove the section" in hooks
+    assert "make nestiy always-on in your agent sessions" in hooks
+    assert "nestiy agents install" in hooks
+    assert "nestiy agents uninstall  # remove the section" in hooks
     # No amp/trae/claude wording leaks into the agents render.
-    assert "graphify amp install" not in hooks
-    assert "graphify trae" not in hooks
-    assert "graphify claude install" not in hooks
+    assert "nestiy amp install" not in hooks
+    assert "nestiy trae" not in hooks
+    assert "nestiy claude install" not in hooks
     assert "PreToolUse" not in hooks and "PreToolUse" not in core
     # The lean-core pointer names AGENTS.md, not CLAUDE.md.
     assert "## For the commit hook and native AGENTS.md integration" in core
@@ -1115,7 +1115,7 @@ def test_agents_body_matches_amp_modulo_hooks_wording():
 def test_agents_audit_baseline_is_amps_v8_body():
     """`agents` is a post-v8 platform, so its audit baseline is amp's v8 body."""
     platforms = gen.load_platforms()
-    assert gen._v8_baseline_ref("agents") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:graphify/skill-amp.md"
+    assert gen._v8_baseline_ref("agents") == "47042beb05d1f6dd2186c0c499ae2840ce604ead:nestiy/skill-amp.md"
     problems = gen.audit_coverage(platforms["agents"])
     assert problems == [], "\n".join(problems)
 
@@ -1153,17 +1153,17 @@ def test_windows_skill_writes_marker_files_without_a_bom():
 
     `Out-File -Encoding utf8` always emits EF BB BF on Windows PowerShell 5.1 --
     `utf8NoBOM` only exists from PowerShell 6 -- and `-NoNewline` does nothing about
-    it. The BOM then rode into `.graphify_python` / `.graphify_root`, so every
+    it. The BOM then rode into `.nestiy_python` / `.nestiy_root`, so every
     post-commit rebuild died with WinError 123 while `hook install` and `hook status`
     both still reported success. The readers now decode with `utf-8-sig`; this keeps
     the writer from producing the BOM in the first place.
     """
     core, _ = _platform_artifacts("windows")
-    for marker in (".graphify_python", ".graphify_root"):
-        assert f"Out-File -FilePath graphify-out\\{marker} -Encoding utf8" not in core, (
+    for marker in (".nestiy_python", ".nestiy_root"):
+        assert f"Out-File -FilePath nestiy-out\\{marker} -Encoding utf8" not in core, (
             f"the windows render still writes {marker} with a BOM-emitting Out-File"
         )
-        assert f"WriteAllText((Join-Path $PWD 'graphify-out\\{marker}')" in core, (
+        assert f"WriteAllText((Join-Path $PWD 'nestiy-out\\{marker}')" in core, (
             f"{marker} must be written through WriteAllText with a BOM-less encoding"
         )
     assert "New-Object System.Text.UTF8Encoding $false" in core, \
@@ -1207,20 +1207,20 @@ def _step_body(core: str, marker: str) -> str:
 
 def _substituted(body: str, root: Path) -> str:
     """Apply the substitution the skill still asks the agent to make (SPEC_PATH),
-    and simulate Step 1 writing the trusted scan root to .graphify_root, which the
+    and simulate Step 1 writing the trusted scan root to .nestiy_root, which the
     blocks read for INPUT_PATH since #4762 (callers chdir to ``root`` so the
-    relative ``graphify-out/.graphify_root`` resolves there)."""
+    relative ``nestiy-out/.nestiy_root`` resolves there)."""
     spec = root / "extraction-spec.md"
     spec.write_text("extraction prompt fixture\n", encoding="utf-8")
-    out = root / "graphify-out"
+    out = root / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
-    (out / ".graphify_root").write_text(str(root), encoding="utf-8")
+    (out / ".nestiy_root").write_text(str(root), encoding="utf-8")
     return body.replace("'SPEC_PATH'", repr(str(spec)))
 
 
 def _write_chunk(out_dir: Path, payload: dict) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / ".graphify_chunk_01.json").write_text(
+    (out_dir / ".nestiy_chunk_01.json").write_text(
         __import__("json").dumps(payload), encoding="utf-8"
     )
 
@@ -1292,10 +1292,10 @@ def test_coverage_check_flags_a_partly_read_file_and_clears_a_complete_one(
     tmp_path, capsys, monkeypatch
 ):
     """Run the Step B3.5 coverage script: a short read is named, a full read is not."""
-    monkeypatch.chdir(tmp_path)  # the emitted bodies address graphify-out/ relatively
+    monkeypatch.chdir(tmp_path)  # the emitted bodies address nestiy-out/ relatively
     core, _ = _platform_artifacts("claude")
     body = _substituted(_step_body(core, "covered[src] = max("), tmp_path)
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
 
     doc = tmp_path / "big.md"
     doc.write_text("\n".join(f"line {i}" for i in range(1, 51)), encoding="utf-8")
@@ -1308,7 +1308,7 @@ def test_coverage_check_flags_a_partly_read_file_and_clears_a_complete_one(
     printed = capsys.readouterr().out
     assert "WARNING" in printed and "partly read" in printed, printed
     assert "read 10 of 50 lines" in printed, printed
-    flagged = (out / ".graphify_partial.txt").read_text(encoding="utf-8").splitlines()
+    flagged = (out / ".nestiy_partial.txt").read_text(encoding="utf-8").splitlines()
     assert flagged == [str(doc)], f"only the partly-read file may be flagged, got {flagged}"
 
     # Now report the full length for big.md: nothing is flagged and the warning clears.
@@ -1316,7 +1316,7 @@ def test_coverage_check_flags_a_partly_read_file_and_clears_a_complete_one(
     exec(compile(body, "step-b35", "exec"), {"__name__": "__main__"})
     printed = capsys.readouterr().out
     assert "Coverage OK" in printed, printed
-    assert (out / ".graphify_partial.txt").read_text(encoding="utf-8") == ""
+    assert (out / ".nestiy_partial.txt").read_text(encoding="utf-8") == ""
 
 
 def test_a_partly_read_file_is_cached_as_a_miss_so_the_next_update_retries_it(
@@ -1331,20 +1331,20 @@ def test_a_partly_read_file_is_cached_as_a_miss_so_the_next_update_retries_it(
     """
     import json as _json
 
-    from graphify.cache import check_semantic_cache
+    from nestiy.cache import check_semantic_cache
 
-    monkeypatch.chdir(tmp_path)  # the emitted bodies address graphify-out/ relatively
+    monkeypatch.chdir(tmp_path)  # the emitted bodies address nestiy-out/ relatively
     core, _ = _platform_artifacts("claude")
     body = _substituted(_step_body(core, "partial_source_files=partial"), tmp_path)
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
 
     short, whole = tmp_path / "short.md", tmp_path / "whole.md"
     short.write_text("a\n" * 50, encoding="utf-8")
     whole.write_text("b\n" * 10, encoding="utf-8")
-    (out / ".graphify_uncached.txt").write_text(f"{short}\n{whole}\n", encoding="utf-8")
-    (out / ".graphify_partial.txt").write_text(f"{short}\n", encoding="utf-8")
-    (out / ".graphify_semantic_new.json").write_text(
+    (out / ".nestiy_uncached.txt").write_text(f"{short}\n{whole}\n", encoding="utf-8")
+    (out / ".nestiy_partial.txt").write_text(f"{short}\n", encoding="utf-8")
+    (out / ".nestiy_semantic_new.json").write_text(
         _json.dumps({
             "nodes": [
                 {"id": "short_head", "label": "Head", "file_type": "document",
@@ -1375,15 +1375,15 @@ def test_step4_skill_honors_force_flag_on_shrink(tmp_path, capsys, monkeypatch):
     """#4777: Step 4 must pass force=IS_FORCE to to_json so --force allows shrinking."""
     import json as _json
     import networkx as _nx
-    from graphify.export import to_json
+    from nestiy.export import to_json
 
     monkeypatch.chdir(tmp_path)
     core, _ = _platform_artifacts("claude")
     assert "force=IS_FORCE" in core
     assert "IS_FORCE" in core
 
-    body = _substituted(_step_body(core, "wrote = to_json(G, communities, 'graphify-out/graph.json', force=IS_FORCE)"), tmp_path)
-    out = tmp_path / "graphify-out"
+    body = _substituted(_step_body(core, "wrote = to_json(G, communities, 'nestiy-out/graph.json', force=IS_FORCE)"), tmp_path)
+    out = tmp_path / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
 
     # Seed an existing graph with 50 nodes
@@ -1394,8 +1394,8 @@ def test_step4_skill_honors_force_flag_on_shrink(tmp_path, capsys, monkeypatch):
 
     # Prepare extraction and detect fixtures with only 10 nodes (intentional shrink)
     small_nodes = [{"id": f"n{i}", "label": f"n{i}", "source_file": f"f{i}.py", "file_type": "code"} for i in range(10)]
-    (out / ".graphify_extract.json").write_text(_json.dumps({"nodes": small_nodes, "edges": [], "hyperedges": []}), encoding="utf-8")
-    (out / ".graphify_detect.json").write_text(_json.dumps({"files": {"code": [f"f{i}.py" for i in range(10)]}, "total_files": 10, "total_words": 100}), encoding="utf-8")
+    (out / ".nestiy_extract.json").write_text(_json.dumps({"nodes": small_nodes, "edges": [], "hyperedges": []}), encoding="utf-8")
+    (out / ".nestiy_detect.json").write_text(_json.dumps({"files": {"code": [f"f{i}.py" for i in range(10)]}, "total_files": 10, "total_words": 100}), encoding="utf-8")
 
     # 1. When IS_FORCE is False, Step 4 must refuse to shrink and raise SystemExit(1)
     body_no_force = body.replace("IS_DIRECTED", "False").replace("IS_FORCE", "False")
@@ -1430,13 +1430,13 @@ def test_step4_skill_honors_force_flag_on_shrink(tmp_path, capsys, monkeypatch):
 # it, guessed from its name, and those nodes were cached and stamped as complete.
 # Step B3.5 now also treats a missing (or 0) entry as unread: it drops what the
 # chunks attribute to that file by source_file and flags it partial so it is retried
-# (graphify.cache.drop_unreported_chunk_sources).
+# (nestiy.cache.drop_unreported_chunk_sources).
 
 def _unreported_fixture(tmp_path: Path) -> dict:
     """A chunk where read.md was read, never.md/zero.md were not, plus edge cases."""
     import json as _json
 
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
     files = {
         "read": tmp_path / "read.md",
@@ -1452,7 +1452,7 @@ def _unreported_fixture(tmp_path: Path) -> dict:
     files["pic"].write_bytes(b"\x89PNG")
     deleted = tmp_path / "deleted.md"  # dispatched, then deleted before Step B3 ran
     dispatched = [files[k] for k in ("read", "never", "zero", "empty", "pic")] + [deleted]
-    (out / ".graphify_uncached.txt").write_text(
+    (out / ".nestiy_uncached.txt").write_text(
         "\n".join(str(p) for p in dispatched), encoding="utf-8"
     )
 
@@ -1493,15 +1493,15 @@ def _unreported_fixture(tmp_path: Path) -> dict:
     })
     # Part A's AST output: never.md also guessed the code id src_lib_util, so read.md's
     # edge to that real AST node must survive even though never.md's copy is dropped.
-    (out / ".graphify_ast.json").write_text(_json.dumps({"nodes": [
+    (out / ".nestiy_ast.json").write_text(_json.dumps({"nodes": [
         {"id": "src_main_run", "label": "run", "file_type": "code", "source_file": "src/main.py"},
         {"id": "src_lib_util", "label": "util", "file_type": "code", "source_file": "src/lib.py"},
     ], "edges": []}), encoding="utf-8")
-    d = _json.loads((out / ".graphify_chunk_01.json").read_text(encoding="utf-8"))
+    d = _json.loads((out / ".nestiy_chunk_01.json").read_text(encoding="utf-8"))
     d["nodes"].append(node("src_lib_util", n))
     d["edges"].append(edge("read_a", "src_lib_util", r))
-    (out / ".graphify_chunk_01.json").write_text(_json.dumps(d), encoding="utf-8")
-    files["chunk"] = out / ".graphify_chunk_01.json"
+    (out / ".nestiy_chunk_01.json").write_text(_json.dumps(d), encoding="utf-8")
+    files["chunk"] = out / ".nestiy_chunk_01.json"
     files["out"] = out
     return files
 
@@ -1510,7 +1510,7 @@ def test_drop_unreported_chunk_sources_drops_by_source_file_and_returns_unread(t
     """The library helper: unread files found, their items dropped, read files untouched."""
     import json as _json
 
-    from graphify.cache import drop_unreported_chunk_sources
+    from nestiy.cache import drop_unreported_chunk_sources
 
     f = _unreported_fixture(tmp_path)
     unread, dropped = drop_unreported_chunk_sources(f["out"], tmp_path)
@@ -1532,11 +1532,11 @@ def test_drop_unreported_chunk_sources_drops_by_source_file_and_returns_unread(t
 
 
 def test_drop_unreported_chunk_sources_without_a_dispatch_list_is_a_no_op(tmp_path):
-    """No .graphify_uncached.txt (nothing dispatched): nothing is unread, nothing is touched."""
-    from graphify.cache import drop_unreported_chunk_sources
+    """No .nestiy_uncached.txt (nothing dispatched): nothing is unread, nothing is touched."""
+    from nestiy.cache import drop_unreported_chunk_sources
 
     f = _unreported_fixture(tmp_path)
-    (f["out"] / ".graphify_uncached.txt").unlink()
+    (f["out"] / ".nestiy_uncached.txt").unlink()
     before = f["chunk"].read_bytes()
     assert drop_unreported_chunk_sources(f["out"], tmp_path) == ([], 0)
     assert f["chunk"].read_bytes() == before
@@ -1546,7 +1546,7 @@ def test_drop_unreported_chunk_sources_ignores_chunks_without_a_coverage_contrac
     """No chunk reports coverage at all (an older producer): nothing is judged or dropped."""
     import json as _json
 
-    from graphify.cache import drop_unreported_chunk_sources
+    from nestiy.cache import drop_unreported_chunk_sources
 
     f = _unreported_fixture(tmp_path)
     d = _json.loads(f["chunk"].read_text(encoding="utf-8"))
@@ -1561,14 +1561,14 @@ def test_drop_unreported_chunk_sources_leaves_a_chunk_without_coverage_unjudged(
     """Mixed run: a second chunk that wrote no coverage map keeps its files' items."""
     import json as _json
 
-    from graphify.cache import drop_unreported_chunk_sources
+    from nestiy.cache import drop_unreported_chunk_sources
 
     f = _unreported_fixture(tmp_path)
     other = tmp_path / "other.md"
     other.write_text("o\n" * 8, encoding="utf-8")
-    with (f["out"] / ".graphify_uncached.txt").open("a", encoding="utf-8") as fh:
+    with (f["out"] / ".nestiy_uncached.txt").open("a", encoding="utf-8") as fh:
         fh.write(f"\n{other}")
-    second = f["out"] / ".graphify_chunk_02.json"
+    second = f["out"] / ".nestiy_chunk_02.json"
     second.write_text(_json.dumps({
         "nodes": [{"id": "other_x", "label": "x", "file_type": "document", "source_file": str(other)}],
         "edges": [], "hyperedges": [],
@@ -1584,7 +1584,7 @@ def test_coverage_step_flags_unreported_files_alongside_partly_read_ones(tmp_pat
     """Run the rendered Step B3.5: one write holds both kinds of flag, each once."""
     import json as _json
 
-    monkeypatch.chdir(tmp_path)  # the emitted bodies address graphify-out/ relatively
+    monkeypatch.chdir(tmp_path)  # the emitted bodies address nestiy-out/ relatively
     core, _ = _platform_artifacts("claude")
     body = _substituted(_step_body(core, "covered[src] = max("), tmp_path)
     f = _unreported_fixture(tmp_path)
@@ -1596,7 +1596,7 @@ def test_coverage_step_flags_unreported_files_alongside_partly_read_ones(tmp_pat
     printed = capsys.readouterr().out
     assert "2 file(s) reported no coverage" in printed, printed
     assert "read 4 of 10 lines" in printed, printed
-    flagged = (f["out"] / ".graphify_partial.txt").read_text(encoding="utf-8").splitlines()
+    flagged = (f["out"] / ".nestiy_partial.txt").read_text(encoding="utf-8").splitlines()
     # zero.md is both short (0 of 5) and unread: it must appear once.
     assert sorted(flagged) == sorted(str(f[k]) for k in ("read", "never", "zero")), flagged
     assert len(flagged) == len(set(flagged)), f"a file was flagged twice: {flagged}"
@@ -1608,7 +1608,7 @@ def test_an_unreported_file_is_retried_instead_of_cached_as_complete(tmp_path, c
     Before this, the never-opened file's guessed nodes were merged, cached as a complete
     entry and served from the cache on every later --update.
     """
-    from graphify.cache import check_semantic_cache
+    from nestiy.cache import check_semantic_cache
 
     monkeypatch.chdir(tmp_path)
     core, _ = _platform_artifacts("claude")

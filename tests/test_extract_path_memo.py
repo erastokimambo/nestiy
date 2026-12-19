@@ -11,8 +11,8 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from graphify import paths as paths_mod
-from graphify.extract import extract
+from nestiy import paths as paths_mod
+from nestiy.extract import extract
 
 
 def _corpus(root: Path) -> list[Path]:

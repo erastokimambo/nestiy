@@ -18,8 +18,8 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.build import build_from_json, edge_data
-from graphify.extract import extract
+from nestiy.build import build_from_json, edge_data
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str]):
@@ -500,7 +500,7 @@ def test_primary_constructor_competes_with_the_explicit_ones(tmp_path):
 def test_constructor_in_an_unchanged_file_resolves_on_an_incremental_rebuild(tmp_path):
     import json
 
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     files = {
         "Repo.cs": "public class Repo { public Repo() { } public Repo(int a, int b) { } }\n",
@@ -512,7 +512,7 @@ def test_constructor_in_an_unchanged_file_resolves_on_an_incremental_rebuild(tmp
     user = tmp_path / "User.cs"
     user.write_text(user.read_text() + "// touched\n")
     assert _rebuild_code(tmp_path, changed_paths=[user], no_cluster=True, acquire_lock=False)
-    graph = json.loads((tmp_path / "graphify-out" / "graph.json").read_text())
+    graph = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text())
     ctor = next(n["id"] for n in graph["nodes"]
                 if (n.get("metadata") or {}).get("signature") == "int,int")
     go = next(n["id"] for n in graph["nodes"] if n["label"].endswith("Go()"))

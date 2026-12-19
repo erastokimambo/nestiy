@@ -4,8 +4,8 @@ from pathlib import Path
 import subprocess
 import pytest
 
-from graphify.detect import detect, ignored_predicate
-from graphify.watch import _reconcile_existing_graph
+from nestiy.detect import detect, ignored_predicate
+from nestiy.watch import _reconcile_existing_graph
 
 
 def workspace(tmp_path):
@@ -48,7 +48,7 @@ def test_reconcile_prunes_node_edge_and_hyperedge_owned_by_linked_copy(tmp_path,
                           {"id": "control-edge", "nodes": ["a", "b"], "source_file": str(control)}]}
     if not linked_node:
         old["nodes"] = [n for n in old["nodes"] if n["id"] != "linked"]
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = out / "graph.json"
     graph.write_text(json.dumps(old), encoding="utf-8")

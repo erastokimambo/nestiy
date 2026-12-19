@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from graphify import export, watch
+from nestiy import export, watch
 
 
 @pytest.mark.parametrize("module", [export, watch], ids=["export", "watch"])

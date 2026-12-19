@@ -4,7 +4,7 @@
 the shape of `source_location`: `L<line>` means AST. extract() stamps its own
 items `ast`; nothing stamped the semantic side. A subagent (or a backend)
 that reports `L12` for a document section therefore made that node read as
-AST, and the next `graphify update` — which replaces the AST tier of every
+AST, and the next `nestiy update` — which replaces the AST tier of every
 re-extracted code file — deleted the document's whole semantic layer. On the
 reporter's 21-document corpus: 8 files, 133 nodes, 236 edges lost on a
 commit that touched one file.
@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import _is_ast_tier
+from nestiy.build import _is_ast_tier
 
 try:
-    from graphify.llm import _stamp_semantic_origin
+    from nestiy.llm import _stamp_semantic_origin
 except ImportError:  # pre-fix tree
     _stamp_semantic_origin = None
 
@@ -78,12 +78,12 @@ def _part_c_python(fragment: Path) -> str:
 def test_part_c_stamps_the_semantic_side(fragment, tmp_path):
     code = _part_c_python(FRAGMENTS / fragment)
     # The three runbooks read their intermediates from different places.
-    ast_path = re.search(r"Path\('([^']*\.graphify_ast\.json)'\)", code).group(1)
-    sem_path = re.search(r"Path\('([^']*\.graphify_semantic\.json)'\)", code).group(1)
-    out_path = re.search(r"Path\('([^']*\.graphify_extract\.json)'\)", code).group(1)
+    ast_path = re.search(r"Path\('([^']*\.nestiy_ast\.json)'\)", code).group(1)
+    sem_path = re.search(r"Path\('([^']*\.nestiy_semantic\.json)'\)", code).group(1)
+    out_path = re.search(r"Path\('([^']*\.nestiy_extract\.json)'\)", code).group(1)
     for rel in (ast_path, sem_path, out_path):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / "graphify-out").mkdir(exist_ok=True)
+    (tmp_path / "nestiy-out").mkdir(exist_ok=True)
     ast = {"nodes": [{"id": "src_app_main", "label": "main", "file_type": "code",
                       "source_file": "src/app.py", "source_location": "L1", "_origin": "ast"}],
            "edges": []}
@@ -112,8 +112,8 @@ def test_a_stamped_document_survives_the_code_files_re_extraction(tmp_path):
     """The failure the reporter measured: re-extract one code file, and the
     line-located document node — unstamped — is treated as that file's stale
     AST and dropped. Stamped, it stays."""
-    from graphify.build import build_from_json, build_merge
-    from graphify.export import to_json
+    from nestiy.build import build_from_json, build_merge
+    from nestiy.export import to_json
 
     def graph_with(doc_node):
         extraction = {
@@ -144,11 +144,11 @@ def test_a_stamped_document_survives_the_code_files_re_extraction(tmp_path):
 
 @pytest.mark.parametrize("no_cluster", [False, True])
 def test_update_keeps_semantic_evidence_when_an_ast_id_collides(tmp_path, no_cluster):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     (tmp_path / "sample.py").write_text("def answer():\n    return 42\n", encoding="utf-8")
     (tmp_path / "design.md").write_text("# Design\nA stable protocol.\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = out / "graph.json"
     graph.write_text(json.dumps({
@@ -189,10 +189,10 @@ def test_update_keeps_semantic_evidence_when_an_ast_id_collides(tmp_path, no_clu
      "source_file": "", "_origin": "semantic"},
 ], ids=["same-source", "external-stub", "sourceless"])
 def test_unattributed_semantics_never_replace_a_fresh_ast_definition(tmp_path, no_cluster, prior):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     (tmp_path / "sample.py").write_text("def answer():\n    return 42\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = out / "graph.json"
     graph.write_text(json.dumps({
@@ -212,12 +212,12 @@ def test_unattributed_semantics_never_replace_a_fresh_ast_definition(tmp_path, n
 
 @pytest.mark.parametrize("no_cluster", [False, True])
 def test_update_keeps_both_semantic_nodes_when_the_reference_namespace_is_taken(tmp_path, no_cluster):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     (tmp_path / "sample.py").write_text("def answer():\n    return 42\n", encoding="utf-8")
     for name in ("design.md", "notes.md"):
         (tmp_path / name).write_text("# Evidence\nA stable protocol.\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = out / "graph.json"
     graph.write_text(json.dumps({
@@ -248,11 +248,11 @@ def test_update_keeps_both_semantic_nodes_when_the_reference_namespace_is_taken(
 
 @pytest.mark.parametrize("no_cluster", [False, True])
 def test_semantic_alias_keeps_authored_ast_links_and_document_provenance(tmp_path, no_cluster):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     (tmp_path / "sample.py").write_text("def answer():\n    return 42\n", encoding="utf-8")
     (tmp_path / "design.md").write_text("# Design\nA stable protocol.\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = out / "graph.json"
     graph.write_text(json.dumps({

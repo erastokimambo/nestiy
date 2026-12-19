@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify import extract as extract_mod
-from graphify.watch import _rebuild_code
+from nestiy import extract as extract_mod
+from nestiy.watch import _rebuild_code
 
 
 @pytest.fixture(autouse=True)
@@ -42,7 +42,7 @@ def _write_corpus(root: Path, *, local_binding: bool = False) -> Path:
 
 
 def _calls(root: Path) -> list[tuple[str, str, str, str, str]]:
-    graph = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {node["id"]: node for node in graph["nodes"]}
     return sorted(
         (
@@ -75,7 +75,7 @@ def _watch(root: Path, *, changed: Path | None = None, force: bool = False) -> N
 
 
 def _cli(root: Path, *, force: bool = False) -> None:
-    command = [sys.executable, "-m", "graphify", "extract", ".", "--code-only"]
+    command = [sys.executable, "-m", "nestiy", "extract", ".", "--code-only"]
     if force:
         command.append("--force")
     result = subprocess.run(
@@ -94,7 +94,7 @@ def _cli(root: Path, *, force: bool = False) -> None:
 def test_caller_only_edit_preserves_calls_through_unchanged_barrels(
     tmp_path, monkeypatch, runner, local_binding
 ):
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
     caller = _write_corpus(tmp_path / "corpus", local_binding=local_binding)
     rebuild = _cli if runner == "cli" else _watch
 
@@ -125,7 +125,7 @@ def test_caller_only_edit_preserves_calls_through_unchanged_barrels(
 
 
 def test_caller_edit_cannot_resolve_through_deleted_reexport_target(tmp_path, monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
     caller = _write_corpus(tmp_path / "corpus")
     _watch(caller.parent)
     assert _calls(caller.parent) == _expected_calls(4)

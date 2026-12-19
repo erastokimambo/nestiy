@@ -23,7 +23,7 @@ FIXTURE_PATH = FIXTURES / "sample_record_methods.pas"
 
 
 def _extractors():
-    from graphify.extract import extract_pascal, _extract_pascal_regex
+    from nestiy.extract import extract_pascal, _extract_pascal_regex
     return [extract_pascal, _extract_pascal_regex]
 
 

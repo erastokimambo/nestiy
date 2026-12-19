@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.detect import CODE_EXTENSIONS
-from graphify.extract import (
+from nestiy.detect import CODE_EXTENSIONS
+from nestiy.extract import (
     _make_id,
     extract_astro,
 )
@@ -212,7 +212,7 @@ def test_extract_astro_trailing_comment_does_not_hide_next_script(tmp_path):
 
 
 def test_astro_mask_preserves_bytes_and_newlines_after_comment():
-    from graphify.extract import _astro_mask_non_script
+    from nestiy.extract import _astro_mask_non_script
 
     source = (
         "---\nconst title = 'hello';\n---\n"

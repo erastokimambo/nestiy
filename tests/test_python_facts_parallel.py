@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extractors import resolution
+from nestiy.extractors import resolution
 
 
 def _facts(facts: resolution._SymbolResolutionFacts) -> dict[str, list]:
@@ -52,14 +52,14 @@ def test_parallel_python_facts_match_serial_and_raw_bindings(
         {"source_file": str(app), "callee": "target", "_python_call_site": (second_site, 0)},
     ]
 
-    monkeypatch.setenv("GRAPHIFY_PY_FACT_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_PY_FACT_WORKERS", "1")
     serial = resolution._SymbolResolutionFacts()
     serial_calls = copy.deepcopy(base_raw_calls)
     resolution._collect_python_symbol_resolution_facts(
         paths, tmp_path, serial, raw_calls=serial_calls
     )
 
-    monkeypatch.setenv("GRAPHIFY_PY_FACT_WORKERS", "2")
+    monkeypatch.setenv("NESTIY_PY_FACT_WORKERS", "2")
     parallel = resolution._SymbolResolutionFacts()
     parallel_calls = copy.deepcopy(base_raw_calls)
     resolution._collect_python_symbol_resolution_facts(
@@ -96,7 +96,7 @@ def test_parallel_python_path_is_used_when_requested(
         "_collect_python_facts_for_path",
         lambda path, root, ambiguous: (calls.append(path), real(path, root, ambiguous))[1],
     )
-    monkeypatch.setenv("GRAPHIFY_PY_FACT_WORKERS", "2")
+    monkeypatch.setenv("NESTIY_PY_FACT_WORKERS", "2")
     facts = resolution._SymbolResolutionFacts()
     resolution._collect_python_symbol_resolution_facts(paths, tmp_path, facts)
 
@@ -114,7 +114,7 @@ def test_python_fact_worker_count_defaults_stay_serial_on_small_corpora() -> Non
 def test_parallel_python_facts_honour_language_overrides(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from graphify.rcfile import get_language_overrides, set_language_overrides
+    from nestiy.rcfile import get_language_overrides, set_language_overrides
 
     pkg = tmp_path / "pkg.pyt"
     pkg.write_text("def ping():\n    return 1\n", encoding="utf-8")
@@ -125,12 +125,12 @@ def test_parallel_python_facts_honour_language_overrides(
     previous = get_language_overrides()
     set_language_overrides({".pyt": ".py"})
     try:
-        monkeypatch.setenv("GRAPHIFY_PY_FACT_WORKERS", "1")
+        monkeypatch.setenv("NESTIY_PY_FACT_WORKERS", "1")
         serial = resolution._SymbolResolutionFacts()
         resolution._collect_python_symbol_resolution_facts(paths, tmp_path, serial)
         assert serial.imports and serial.uses, "override must make .pyt Python"
 
-        monkeypatch.setenv("GRAPHIFY_PY_FACT_WORKERS", "2")
+        monkeypatch.setenv("NESTIY_PY_FACT_WORKERS", "2")
         parallel = resolution._SymbolResolutionFacts()
         resolution._collect_python_symbol_resolution_facts(paths, tmp_path, parallel)
     finally:

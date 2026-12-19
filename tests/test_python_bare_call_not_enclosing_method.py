@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _BUILD_API = "def get_build_status(c, b):\n    return 1\n"
 
@@ -22,7 +22,7 @@ def _calls(tmp_path: Path, files: dict[str, str]) -> set[tuple[str, str]]:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    r = extract(paths, root=tmp_path, cache_root=tmp_path / "graphify-out", parallel=False)
+    r = extract(paths, root=tmp_path, cache_root=tmp_path / "nestiy-out", parallel=False)
     nodes = {n["id"]: n for n in r["nodes"]}
 
     def name(nid: str) -> str:

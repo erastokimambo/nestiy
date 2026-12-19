@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract, extract_js
+from nestiy.extract import extract, extract_js
 
 
 def _method_edges(path: Path, source: str) -> set[tuple[str, str, str]]:

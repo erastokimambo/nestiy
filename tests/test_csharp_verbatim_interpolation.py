@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify.extract import (
+from nestiy.extract import (
     _csharp_broken_escape_offsets,
     _normalize_csharp_verbatim_interpolation,
     extract,

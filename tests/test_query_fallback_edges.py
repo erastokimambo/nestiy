@@ -13,7 +13,7 @@ from networkx.readwrite import json_graph
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 QUERY_FRAGMENT = REPO_ROOT / "tools/skillgen/fragments/references/query/default.md"
-FALLBACK_OPEN = '$(cat graphify-out/.graphify_python) -c "\n'
+FALLBACK_OPEN = '$(cat nestiy-out/.nestiy_python) -c "\n'
 FALLBACK_LOCATOR = (
     FALLBACK_OPEN
     + "import sys, json\nfrom networkx.readwrite import json_graph\n"
@@ -41,7 +41,7 @@ def _run_fallback(
         data = json_graph.node_link_data(graph, edges="links")
     except TypeError:  # NetworkX before the ``edges`` keyword.
         data = json_graph.node_link_data(graph)
-    output_dir = tmp_path / "graphify-out"
+    output_dir = tmp_path / "nestiy-out"
     output_dir.mkdir()
     (output_dir / "graph.json").write_text(json.dumps(data), encoding="utf-8")
 

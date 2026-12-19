@@ -12,7 +12,7 @@ import sys
 
 import pytest
 
-from graphify import cli
+from nestiy import cli
 
 _COMMANDING = re.compile(r"MANDATORY|\bMUST\b|every subagent prompt|subagent prompt", re.I)
 
@@ -33,8 +33,8 @@ def test_strict_deny_does_not_ask_to_spread_itself_to_subagents():
     ("read", {"file_path": "src/app.py"}),
 ])
 def test_emitted_reminder_has_no_commands(tmp_path, monkeypatch, kind, tool_input):
-    (tmp_path / "graphify-out").mkdir()
-    (tmp_path / "graphify-out" / "graph.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "nestiy-out").mkdir()
+    (tmp_path / "nestiy-out" / "graph.json").write_text("{}", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
     payload = json.dumps({"session_id": "s1", "tool_input": tool_input}).encode()
@@ -43,5 +43,5 @@ def test_emitted_reminder_has_no_commands(tmp_path, monkeypatch, kind, tool_inpu
     monkeypatch.setattr(sys, "stdout", out)
     cli._run_hook_guard(kind)
     text = json.loads(out.getvalue())["hookSpecificOutput"]["additionalContext"]
-    assert "graphify query" in text
+    assert "nestiy query" in text
     assert not _COMMANDING.search(text), text

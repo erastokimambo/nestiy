@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _TYPES = "package alpha\n\ntype Service struct{}\n"
 _IMPL = (

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract_scala
+from nestiy.extract import extract_scala
 
 SRC = (
     "trait Show[A]:\n"

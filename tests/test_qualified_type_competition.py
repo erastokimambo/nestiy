@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 CASES = [
@@ -282,7 +282,7 @@ def test_changed_caller_keeps_unchanged_qualified_type_facts(
     tmp_path: Path, backend: str, name: str, suffix: str,
     target: str, caller: str, competitor: str,
 ):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     left, use, right = [tmp_path / f"{stem}.{suffix}" for stem in ("Left", "Caller", "Right")]
     for path, body in zip((left, use, right), (target, caller, competitor)):
@@ -295,7 +295,7 @@ def test_changed_caller_keeps_unchanged_qualified_type_facts(
             )
         else:
             result = subprocess.run(
-                [sys.executable, "-B", "-m", "graphify", "extract", ".", "--code-only", "--no-cluster"],
+                [sys.executable, "-B", "-m", "nestiy", "extract", ".", "--code-only", "--no-cluster"],
                 cwd=tmp_path,
                 env=dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1])),
                 capture_output=True, text=True, timeout=90,
@@ -303,7 +303,7 @@ def test_changed_caller_keeps_unchanged_qualified_type_facts(
             assert result.returncode == 0, result.stdout + result.stderr
 
     def targets():
-        graph = json.loads((tmp_path / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        graph = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         nodes = {n["id"]: n for n in graph["nodes"]}
         return {
             e["target"] for e in graph.get("links", graph.get("edges", []))

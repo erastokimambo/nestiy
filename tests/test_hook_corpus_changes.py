@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.watch import _rebuild_code
+from nestiy.watch import _rebuild_code
 
 
 @pytest.mark.parametrize("change", ["rename", "ignore", "unignore"])
@@ -12,7 +12,7 @@ def test_hook_reconciles_corpus_only_changes(tmp_path, monkeypatch, change):
     (tmp_path / "app.py").write_text("def main(): return 0\n", encoding="utf-8")
     source = tmp_path / "util.py"
     source.write_text("def helper(): return 1\n", encoding="utf-8")
-    ignore = tmp_path / ".graphifyignore"
+    ignore = tmp_path / ".nestiyignore"
     if change == "unignore":
         ignore.write_text("util.py\n", encoding="utf-8")
 
@@ -21,7 +21,7 @@ def test_hook_reconciles_corpus_only_changes(tmp_path, monkeypatch, change):
                              no_cluster=True, acquire_lock=False)
 
     def graph():
-        return json.loads((tmp_path / "graphify-out/graph.json").read_text(encoding="utf-8"))
+        return json.loads((tmp_path / "nestiy-out/graph.json").read_text(encoding="utf-8"))
 
     assert rebuild()
     assert any(n["id"] == "util_helper" for n in graph()["nodes"]) == (change != "unignore")

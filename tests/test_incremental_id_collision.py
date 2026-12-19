@@ -35,16 +35,16 @@ _COMMANDS = {
 
 def _update(project: Path, command: str = "update") -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {node["id"] for node in graph["nodes"]}
     edges = {
         (edge["source"], edge["target"], edge["relation"])

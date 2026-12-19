@@ -1,9 +1,9 @@
 """A cache entry whose path exceeds Windows MAX_PATH must still save and load.
 
 Under a deep root (a nested temp dir, OneDrive, a long user name) the AST cache
-path — <root>/graphify-out/cache/ast/v<ver>-s<schema>-g<grammars>/<64 hex>.json,
+path — <root>/nestiy-out/cache/ast/v<ver>-s<schema>-g<grammars>/<64 hex>.json,
 plus mkstemp's longer ``<hash>.<random>.tmp`` temp name — overruns 260 chars.
-The write raised FileNotFoundError and ``graphify extract`` failed outright.
+The write raised FileNotFoundError and ``nestiy extract`` failed outright.
 """
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import os
 
 import pytest
 
-from graphify.cache import cache_dir, load_cached, save_cached
-from graphify.paths import _WINDOWS_MAX_PATH
+from nestiy.cache import cache_dir, load_cached, save_cached
+from nestiy.paths import _WINDOWS_MAX_PATH
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows MAX_PATH semantics")

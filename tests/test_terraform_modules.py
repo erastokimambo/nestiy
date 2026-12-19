@@ -12,8 +12,8 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.build import build_from_json
-from graphify.extract import extract, extract_terraform
+from nestiy.build import build_from_json
+from nestiy.extract import extract, extract_terraform
 
 
 def _write(root, name, body):
@@ -54,7 +54,7 @@ def _assert_integrity(result):
 def test_copied_ast_cache_preserves_terraform_ids(
     tmp_path, monkeypatch, capsys, suffix, directory, parallel,
 ):
-    import graphify.extract as ex
+    import nestiy.extract as ex
 
     roots = [tmp_path / name for name in ("original", "copied", "clean")]
     original, copied, clean = roots
@@ -89,7 +89,7 @@ def test_copied_ast_cache_preserves_terraform_ids(
     assert any(e["source"] == output["id"] and e["target"] == variable["id"]
                and e["relation"] == "references" for e in first["edges"])
     shutil.copytree(original, copied)
-    shutil.copytree(original, clean, ignore=shutil.ignore_patterns("graphify-out"))
+    shutil.copytree(original, clean, ignore=shutil.ignore_patterns("nestiy-out"))
     cold = scan(clean)
     assert first["nodes"] == cold["nodes"]
     assert first["edges"] == cold["edges"]
@@ -125,7 +125,7 @@ def test_copied_ast_cache_preserves_terraform_ids(
 
 
 def test_copied_ast_cache_preserves_module_topology(tmp_path, monkeypatch):
-    import graphify.extract as ex
+    import nestiy.extract as ex
 
     original, copied = [tmp_path / name for name in ("original", "copied")]
     _write(original, "main.tf", 'module "app" { source = "./app" }\n')
@@ -151,7 +151,7 @@ def test_copied_ast_cache_preserves_module_topology(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("with_scope", [False, True])
 def test_prepare_terraform_is_idempotent_with_or_without_scope(tmp_path, with_scope):
-    from graphify.extractors.terraform import prepare_terraform
+    from nestiy.extractors.terraform import prepare_terraform
 
     path = _write(tmp_path, "deploy/main.tf",
                   'variable "name" {}\noutput "name" { value = var.name }\n')
@@ -166,8 +166,8 @@ def test_prepare_terraform_is_idempotent_with_or_without_scope(tmp_path, with_sc
 
 
 def _assert_outside_preparation(path, root, cached):
-    from graphify.cache import load_cached, save_cached
-    from graphify.extractors.terraform import prepare_terraform
+    from nestiy.cache import load_cached, save_cached
+    from nestiy.extractors.terraform import prepare_terraform
 
     result = extract_terraform(path)
     assert "error" not in result
@@ -214,7 +214,7 @@ def test_prepare_terraform_discards_scope_for_symlink_escape(
 
 
 def test_prepare_terraform_without_scope_outside_root_is_unchanged(tmp_path):
-    from graphify.extractors.terraform import prepare_terraform
+    from nestiy.extractors.terraform import prepare_terraform
 
     root = tmp_path / "repo"
     root.mkdir()
@@ -229,7 +229,7 @@ def test_prepare_terraform_without_scope_outside_root_is_unchanged(tmp_path):
 
 
 def test_terraform_cache_without_scope_is_reextracted(tmp_path, monkeypatch):
-    import graphify.cache as cache
+    import nestiy.cache as cache
 
     path = _write(tmp_path, "main.tf", 'variable "name" {}\n')
     legacy = extract_terraform(path)
@@ -371,7 +371,7 @@ def test_cache_recomputes_topology_and_ids_are_portable(tmp_path, monkeypatch):
         _write(root, "main.tf", 'module "app" { source = "./app" }')
         _write(root, "app/main.tf", 'variable "x" {}')
     first = _extract(roots[0])
-    from graphify.extract import _DISPATCH
+    from nestiy.extract import _DISPATCH
     with monkeypatch.context() as cached:
         def unexpected_parse(path):
             raise AssertionError(f"cache miss for unchanged {path}")
@@ -405,16 +405,16 @@ def test_incremental_source_change_target_addition_and_deletion(tmp_path, monkey
 
     def rebuild(changed=None):
         if mode == "watch":
-            from graphify.watch import _rebuild_code
+            from nestiy.watch import _rebuild_code
             assert _rebuild_code(root, changed_paths=changed, acquire_lock=False,
                                  no_cluster=no_cluster)
         else:
-            args = [sys.executable, "-m", "graphify", "extract", str(root), "--code-only"]
+            args = [sys.executable, "-m", "nestiy", "extract", str(root), "--code-only"]
             if no_cluster:
                 args.append("--no-cluster")
             p = subprocess.run(args, cwd=root, env=os.environ.copy(), capture_output=True, text=True)
             assert p.returncode == 0, p.stdout + p.stderr
-        result = json.loads((root / "graphify-out/graph.json").read_text())
+        result = json.loads((root / "nestiy-out/graph.json").read_text())
         _assert_integrity(result)
         return result
 
@@ -445,18 +445,18 @@ def test_incremental_exclusion_removes_incoming_module_links(tmp_path, monkeypat
 
     def rebuild(changed=None):
         if mode == "watch":
-            from graphify.watch import _rebuild_code
+            from nestiy.watch import _rebuild_code
             assert _rebuild_code(root, changed_paths=changed, acquire_lock=False, no_cluster=True)
         else:
             p = subprocess.run(
-                [sys.executable, "-m", "graphify", "extract", str(root), "--code-only", "--no-cluster"],
+                [sys.executable, "-m", "nestiy", "extract", str(root), "--code-only", "--no-cluster"],
                 capture_output=True, text=True,
             )
             assert p.returncode == 0, p.stdout + p.stderr
-        return json.loads((root / "graphify-out/graph.json").read_text())
+        return json.loads((root / "nestiy-out/graph.json").read_text())
 
     assert len(_module_edges(rebuild())) == 1
-    ignore = _write(root, ".graphifyignore", "app/\n")
+    ignore = _write(root, ".nestiyignore", "app/\n")
     result = rebuild([ignore])
     _assert_integrity(result)
     assert _module_edges(result) == []

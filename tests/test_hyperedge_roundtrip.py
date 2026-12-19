@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import json
 
-from graphify.build import build_from_json
-from graphify.export import to_json
+from nestiy.build import build_from_json
+from nestiy.export import to_json
 
 
 def _node(nid: str) -> dict:

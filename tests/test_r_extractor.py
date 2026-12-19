@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract, extract_r
+from nestiy.extract import extract, extract_r
 
 # tree-sitter-language-pack is an optional extra, not installed by a default
 # `uv sync`. Skip the grammar tests when it is absent; the missing-parser
@@ -233,7 +233,7 @@ def test_r_missing_parser_reports_install_hint(tmp_path, monkeypatch, capsys):
     result = extract([source], cache_root=tmp_path)
 
     assert result["nodes"] == []
-    assert 'pip install "graphifyy[r]"' in capsys.readouterr().err
+    assert 'pip install "nestiy[r]"' in capsys.readouterr().err
 
 
 @_needs_r
@@ -270,7 +270,7 @@ def test_r_symbol_only_function_with_external_call_terminates(tmp_path):
     completed = subprocess.run(
         [sys.executable, "-c",
          "import json, sys; from pathlib import Path; "
-         "from graphify.extractors.r import extract_r; "
+         "from nestiy.extractors.r import extract_r; "
          "print(json.dumps(extract_r(Path(sys.argv[1]))))", str(source)],
         check=True, capture_output=True, text=True, timeout=10,
     )
@@ -281,7 +281,7 @@ def test_r_symbol_only_function_with_external_call_terminates(tmp_path):
 
 @_needs_r
 def test_r_operator_fallback_does_not_collide_with_ordinary_binding(tmp_path):
-    from graphify.build import build
+    from nestiy.build import build
 
     source = tmp_path / "ops.R"
     operator = "`%||%` <- function(a, b) a\n"

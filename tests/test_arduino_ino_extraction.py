@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.detect import classify_file
-from graphify.extract import extract
+from nestiy.detect import classify_file
+from nestiy.extract import extract
 
 
 def _extract(tmp_path: Path, files: dict[str, str]):

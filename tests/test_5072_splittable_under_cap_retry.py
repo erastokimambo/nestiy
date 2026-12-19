@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 import pytest
 
-import graphify.llm as llm
-from graphify.file_slice import (
+import nestiy.llm as llm
+from nestiy.file_slice import (
     FileSlice,
     is_splittable_text,
     read_slice_text,

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json, build_merge
-from graphify.export import to_json
-from graphify.extract import extract
+from nestiy.build import build_from_json, build_merge
+from nestiy.export import to_json
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files, *, reverse=False):
@@ -158,7 +158,7 @@ def test_changed_forward_rebuilds_only_its_group_and_preserves_incoming_edges(tm
 
 
 def test_group_refresh_stays_inside_the_permitted_corpus_and_handles_deletions(tmp_path):
-    from graphify.extractors.resolution import _cpp_reconciliation_paths
+    from nestiy.extractors.resolution import _cpp_reconciliation_paths
 
     for name in ("forward.hpp", "service.hpp", "excluded.hpp", "unrelated.hpp"):
         (tmp_path / name).write_text("class Service;", encoding="utf-8")
@@ -227,7 +227,7 @@ def test_cache_anchor_on_another_drive_keeps_distinct_source_and_include_identit
 
 @pytest.mark.parametrize("source,target", [("", ""), ("", "known.hpp"), ("known.hpp", "")])
 def test_unknown_include_endpoints_never_prove_symbol_equivalence(source, target):
-    from graphify.extractors.resolution import _cpp_include_path
+    from nestiy.extractors.resolution import _cpp_include_path
 
     assert _cpp_include_path({source: {target}}, source, target) == []
 
@@ -242,10 +242,10 @@ def test_persisted_graph_rechecks_the_group_when_a_source_or_proof_changes(tmp_p
         "service.hpp": '#include "bridge.hpp"\nclass Service {};',
     })
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
-    command = [sys.executable, "-m", "graphify", "extract", str(project), "--code-only", "--no-cluster"]
+    command = [sys.executable, "-m", "nestiy", "extract", str(project), "--code-only", "--no-cluster"]
     before = subprocess.run(command, env=env, cwd=tmp_path, text=True, capture_output=True)
     assert before.returncode == 0, before.stdout + before.stderr
-    graph_path = project / "graphify-out/graph.json"
+    graph_path = project / "nestiy-out/graph.json"
     assert len(_classes(json.loads(graph_path.read_text(encoding="utf-8")))) == 1
     changed = project / {"forward": "forward.hpp", "definition": "service.hpp",
                          "proof": "bridge.hpp", "delete": "service.hpp"}[change]
@@ -258,7 +258,7 @@ def test_persisted_graph_rechecks_the_group_when_a_source_or_proof_changes(tmp_p
         after = subprocess.run(command, env=env, cwd=tmp_path, text=True, capture_output=True)
         assert after.returncode == 0, after.stdout + after.stderr
     else:
-        from graphify.watch import _rebuild_code
+        from nestiy.watch import _rebuild_code
         assert _rebuild_code(project, changed_paths=[changed], no_cluster=True, acquire_lock=False)
     saved = json.loads(graph_path.read_text(encoding="utf-8"))
     classes = _classes(saved)
@@ -275,7 +275,7 @@ def test_updates_form_new_groups_and_split_new_ambiguities(tmp_path, update, cha
         "service.hpp": '#include "forward.hpp"\nclass Service {};',
     })
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
-    command = [sys.executable, "-m", "graphify", "extract", str(project), "--code-only", "--no-cluster"]
+    command = [sys.executable, "-m", "nestiy", "extract", str(project), "--code-only", "--no-cluster"]
     initial = subprocess.run(command, env=env, cwd=tmp_path, text=True, capture_output=True)
     assert initial.returncode == 0, initial.stdout + initial.stderr
     changed = project / ("forward.hpp" if change == "new-forward" else "other.hpp")
@@ -284,16 +284,16 @@ def test_updates_form_new_groups_and_split_new_ambiguities(tmp_path, update, cha
         after = subprocess.run(command, env=env, cwd=tmp_path, text=True, capture_output=True)
         assert after.returncode == 0, after.stdout + after.stderr
     else:
-        from graphify.watch import _rebuild_code
+        from nestiy.watch import _rebuild_code
         assert _rebuild_code(project, changed_paths=[changed], no_cluster=True, acquire_lock=False)
-    saved = json.loads((project / "graphify-out/graph.json").read_text(encoding="utf-8"))
+    saved = json.loads((project / "nestiy-out/graph.json").read_text(encoding="utf-8"))
     classes = _classes(saved)
     assert len(classes) == (1 if change == "new-forward" else 3)
     assert bool(classes[0].get("metadata", {}).get("cpp_declaration_sites")) == (change == "new-forward")
 
 
 def test_scoped_watch_paths_rebase_both_forward_sites_and_include_proofs(tmp_path):
-    from graphify.watch import _rebase_relative_source_files
+    from nestiy.watch import _rebase_relative_source_files
 
     payload = {"nodes": [{"source_file": "service.hpp", "_cpp_reconcile_files": ["forward.hpp", "service.hpp"],
                           "metadata": {"cpp_declaration_sites": [{"source_file": "forward.hpp", "source_location": "L2"}]}}]}
@@ -324,7 +324,7 @@ def test_same_stem_conflicts_keep_distinct_class_member_ids_and_provenance_after
 
 
 def test_recovered_conditional_facts_do_not_become_equivalence_evidence(tmp_path):
-    from graphify.extractors.resolution import _merge_cpp_forward_classes
+    from nestiy.extractors.resolution import _merge_cpp_forward_classes
 
     condition = [{"group_line": 1, "branch": 0}]
     nodes = [

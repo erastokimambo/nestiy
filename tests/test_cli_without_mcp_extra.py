@@ -13,8 +13,8 @@ _RUN_WITHOUT_MCP_EXTRA = """
 import sys
 for name in ("anyio", "mcp", "starlette"):
     sys.modules[name] = None
-from graphify.__main__ import main
-sys.argv = ["graphify", *sys.argv[1:]]
+from nestiy.__main__ import main
+sys.argv = ["nestiy", *sys.argv[1:]]
 main()
 """
 
@@ -37,7 +37,7 @@ def graph_path(tmp_path):
              "source_location": "L2", "weight": 1.0},
         ],
     }
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     path = out / "graph.json"
     path.write_text(json.dumps(graph), encoding="utf-8")

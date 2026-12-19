@@ -6,7 +6,7 @@
 two, so a directed walk from `Job.execute()` never reached the class that runs.
 
 `resolve_java_interface_dispatch` is the `.java` gate over the shared
-`graphify.interface_dispatch` mechanism the C#, Swift and Go passes use.
+`nestiy.interface_dispatch` mechanism the C#, Swift and Go passes use.
 Confidence falls as the implementer count grows (0.85 / 0.75 / 0.65).
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _FIXTURE = Path(__file__).parent / "fixtures" / "java_interface_dispatch"
 
@@ -353,7 +353,7 @@ def test_a_qualified_implements_clause_is_a_known_limit(tmp_path):
 
 
 def test_a_csharp_pair_is_untouched_by_the_java_pass():
-    from graphify.java_dispatch import resolve_java_interface_dispatch
+    from nestiy.java_dispatch import resolve_java_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs", "_callable_class": True},
@@ -371,8 +371,8 @@ def test_a_csharp_pair_is_untouched_by_the_java_pass():
 
 
 def test_java_pass_is_registered_with_the_other_dispatch_passes():
-    import graphify.extract  # noqa: F401  (registers resolvers on import)
-    from graphify.resolver_registry import registered_resolvers
+    import nestiy.extract  # noqa: F401  (registers resolvers on import)
+    from nestiy.resolver_registry import registered_resolvers
 
     names = [r.name for r in registered_resolvers()]
     assert "java_interface_dispatch" in names

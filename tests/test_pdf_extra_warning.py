@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import detect
+from nestiy import detect
 
 
 @pytest.fixture(autouse=True)
@@ -26,7 +26,7 @@ def test_extract_pdf_text_missing_pypdf_warns(tmp_path: Path, monkeypatch, capsy
 
     captured = capsys.readouterr()
     assert "PDF text extraction skipped: 'pypdf' is not installed." in captured.err
-    assert "uv tool install 'graphifyy[pdf]'" in captured.err
+    assert "uv tool install 'nestiy[pdf]'" in captured.err
 
 
 def test_extract_pdf_text_missing_pypdf_warns_once_across_many_pdfs(

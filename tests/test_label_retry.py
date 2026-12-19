@@ -1,4 +1,4 @@
-"""Tests for graphify.llm._label_batch_with_retry — adaptive split-and-retry
+"""Tests for nestiy.llm._label_batch_with_retry — adaptive split-and-retry
 on JSON parse failure during community labeling (#1278).
 """
 from __future__ import annotations
@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from graphify import llm as llm_mod
+from nestiy import llm as llm_mod
 
 
 def test_label_batch_recovers_via_split_on_invalid_json(monkeypatch):
@@ -149,7 +149,7 @@ def test_a_batch_that_never_parses_still_raises(monkeypatch):
 def test_label_batch_retry_keeps_a_safe_output_token_floor(monkeypatch):
     """Split retries must not starve small batches of output tokens (#2086)."""
     token_budgets: list[int] = []
-    monkeypatch.delenv("GRAPHIFY_MAX_OUTPUT_TOKENS", raising=False)
+    monkeypatch.delenv("NESTIY_MAX_OUTPUT_TOKENS", raising=False)
 
     def fake_call_llm(prompt: str, **kwargs) -> str:
         token_budgets.append(kwargs["max_tokens"])

@@ -12,8 +12,8 @@ from pathlib import Path
 
 from networkx.readwrite import json_graph
 
-from graphify.extract import extract
-from graphify.serve import _find_node_tiers, _resolve_single_node
+from nestiy.extract import extract
+from nestiy.serve import _find_node_tiers, _resolve_single_node
 
 _JAVA = (
     "package demo;\n"

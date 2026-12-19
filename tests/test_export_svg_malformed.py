@@ -7,7 +7,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.export import to_svg
+from nestiy.export import to_svg
 
 
 def test_to_svg_handles_null_bool_string_and_non_finite_weights(tmp_path: Path) -> None:

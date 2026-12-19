@@ -11,7 +11,7 @@ import importlib
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_go") is None,
@@ -35,7 +35,7 @@ def _extract(tmp_path, files: dict[str, str]) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     return extract([tmp_path / n for n in files if n.endswith(".go")],
-                   cache_root=tmp_path / "graphify-out", root=tmp_path, parallel=False)
+                   cache_root=tmp_path / "nestiy-out", root=tmp_path, parallel=False)
 
 
 def _file_refs(result: dict, file_label: str) -> set[tuple[str, str]]:

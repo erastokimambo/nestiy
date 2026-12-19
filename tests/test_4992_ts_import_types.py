@@ -1,7 +1,7 @@
 """TypeScript import types must not become runtime dependencies (#4992)."""
 import pytest
 
-from graphify.extract import extract_js
+from nestiy.extract import extract_js
 
 
 @pytest.mark.parametrize("suffix", [".ts", ".tsx", ".mts", ".cts"])

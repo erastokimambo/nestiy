@@ -7,7 +7,7 @@ import types
 import networkx as nx
 import pytest
 
-from graphify.exporters.graphdb import _distinct_node_labels, push_to_falkordb, push_to_neo4j
+from nestiy.exporters.graphdb import _distinct_node_labels, push_to_falkordb, push_to_neo4j
 
 
 class _RecordingTarget:
@@ -77,7 +77,7 @@ def test_push_to_neo4j_handles_null_file_type_label_and_relation(fake_neo4j):
 
 
 def test_push_to_falkordb_handles_null_file_type_label_and_relation(fake_falkordb):
-    result = push_to_falkordb(_null_attr_graph(), uri="localhost:6379", graph_name="graphify")
+    result = push_to_falkordb(_null_attr_graph(), uri="localhost:6379", graph_name="nestiy")
 
     assert result == {"nodes": 2, "edges": 1}
     cyphers = [c for c, _ in fake_falkordb.calls]

@@ -8,8 +8,8 @@ import re
 
 import networkx as nx
 
-import graphify.__main__ as mainmod
-from graphify.serve import _cut_lines_to_budget, _subgraph_to_text
+import nestiy.__main__ as mainmod
+from nestiy.serve import _cut_lines_to_budget, _subgraph_to_text
 
 
 def _write_hub_graph(tmp_path, n_callers=25):
@@ -30,7 +30,7 @@ def _write_hub_graph(tmp_path, n_callers=25):
 def _explain(monkeypatch, capsys, graph_path, *extra):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "explain", "hub", "--graph", str(graph_path), *extra])
+        ["nestiy", "explain", "hub", "--graph", str(graph_path), *extra])
     mainmod.main()
     return capsys.readouterr().out
 

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import networkx as nx
 
-from graphify.paths import write_text_atomic_if_changed
-from graphify.export import to_obsidian
-from graphify.wiki import to_wiki
+from nestiy.paths import write_text_atomic_if_changed
+from nestiy.export import to_obsidian
+from nestiy.wiki import to_wiki
 
 
 def _mtime(p: Path) -> int:

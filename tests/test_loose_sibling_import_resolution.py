@@ -1,12 +1,12 @@
-"""Regression tests for Graphify issue #3430:
+"""Regression tests for Nestiy issue #3430:
 Loose/namespace-style sibling module imports below scan root.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.build import build_from_json
-from graphify.extract import _file_node_id, _repoint_python_sibling_imports, extract
+from nestiy.build import build_from_json
+from nestiy.extract import _file_node_id, _repoint_python_sibling_imports, extract
 
 
 def _edge_set(G):
@@ -131,7 +131,7 @@ def test_same_name_modules_in_separate_loose_directories(tmp_path):
     # that predates private import-resolution metadata and mask the ambiguity
     # guard's behavior.
     res = extract(
-        paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache"
+        paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache"
     )
     G = build_from_json(res, root=str(tmp_path), directed=True)
 
@@ -293,7 +293,7 @@ def test_bare_stdlib_import_does_not_bind_to_same_stem_sibling(tmp_path):
     # Cold cache: the shared content-hash cache can replay an extraction that
     # predates the stdlib-shadow guard and mask the fix.
     res = extract(
-        paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache"
+        paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache"
     )
 
     import_edges = [
@@ -332,7 +332,7 @@ def test_non_stdlib_sibling_still_repoints_control(tmp_path):
 
     paths = [scripts / "greeter.py", scripts / "service.py"]
     res = extract(
-        paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache"
+        paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache"
     )
     G = build_from_json(res, root=str(tmp_path), directed=True)
     edges = _edge_set(G)

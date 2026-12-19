@@ -3,7 +3,7 @@ import importlib.util
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_cpp") is None,

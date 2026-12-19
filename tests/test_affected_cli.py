@@ -6,7 +6,7 @@ import networkx as nx
 import pytest
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
+import nestiy.__main__ as mainmod
 
 
 def _write_graph(tmp_path):
@@ -29,7 +29,7 @@ def test_affected_cli_reverse_traverses_impact_edges(monkeypatch, tmp_path, caps
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "affected", "Foo", "--graph", str(graph_path)],
+        ["nestiy", "affected", "Foo", "--graph", str(graph_path)],
     )
 
     mainmod.main()
@@ -50,7 +50,7 @@ def test_affected_cli_relation_filter_limits_reverse_traversal(monkeypatch, tmp_
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "affected", "Foo", "--relation", "calls", "--graph", str(graph_path)],
+        ["nestiy", "affected", "Foo", "--relation", "calls", "--graph", str(graph_path)],
     )
 
     mainmod.main()
@@ -82,7 +82,7 @@ def test_affected_cli_forces_directed_on_undirected_graph(monkeypatch, tmp_path,
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "affected", "B", "--relation", "calls", "--graph", str(graph_path)],
+        ["nestiy", "affected", "B", "--relation", "calls", "--graph", str(graph_path)],
     )
 
     mainmod.main()
@@ -96,7 +96,7 @@ def test_affected_cli_forces_directed_on_undirected_graph(monkeypatch, tmp_path,
 
 
 def test_affected_cli_loads_edges_keyed_graph(monkeypatch, tmp_path, capsys):
-    """graphify's `extract` writes graph.json with an "edges" key (not networkx's
+    """nestiy's `extract` writes graph.json with an "edges" key (not networkx's
     default "links"). affected.load_graph must handle it; before the edges/links
     normalization it raised an uncaught KeyError: 'links' (same class as #1198)."""
     graph = nx.DiGraph()
@@ -104,7 +104,7 @@ def test_affected_cli_loads_edges_keyed_graph(monkeypatch, tmp_path, capsys):
     graph.add_node("caller", label="X()", source_file="app.py", source_location="L4")
     graph.add_edge("caller", "target", relation="calls", context="call", confidence="EXTRACTED")
 
-    # Emulate graphify extract output: top-level "edges" key instead of "links".
+    # Emulate nestiy extract output: top-level "edges" key instead of "links".
     data = json_graph.node_link_data(graph, edges="links")
     data["edges"] = data.pop("links")
     graph_path = tmp_path / "graph.json"
@@ -114,7 +114,7 @@ def test_affected_cli_loads_edges_keyed_graph(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "affected", "Foo", "--graph", str(graph_path)],
+        ["nestiy", "affected", "Foo", "--graph", str(graph_path)],
     )
 
     mainmod.main()
@@ -126,7 +126,7 @@ def test_affected_cli_loads_edges_keyed_graph(monkeypatch, tmp_path, capsys):
 
 
 def test_resolve_seed_bare_name_matches_callable_label():
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     graph.add_node("a", label="classifyProperty()", source_file="pkg/entity.py")
@@ -137,7 +137,7 @@ def test_resolve_seed_bare_name_matches_callable_label():
 
 
 def test_resolve_seed_decorated_query_matches_bare_label():
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     graph.add_node("a", label="Foo", source_file="pkg/foo.py")
@@ -149,7 +149,7 @@ def test_resolve_seed_decorated_query_matches_bare_label():
 def test_resolve_seed_matches_unicode_normalized_label():
     import unicodedata
 
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     graph.add_node("a", label="Auditoría", source_file="pkg/auditoria.py")
@@ -158,7 +158,7 @@ def test_resolve_seed_matches_unicode_normalized_label():
 
 
 def test_resolve_seed_preserves_distinct_accents():
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     graph.add_node("a", label="resume", source_file="pkg/resume.py")
@@ -168,7 +168,7 @@ def test_resolve_seed_preserves_distinct_accents():
 
 
 def test_resolve_seed_bare_name_tie_still_returns_none():
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     graph.add_node("a", label="dup()", source_file="pkg/one.py")
@@ -178,7 +178,7 @@ def test_resolve_seed_bare_name_tie_still_returns_none():
 
 
 def test_resolve_seed_source_file_path_prefers_file_level_node():
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     source_file = "app/api/example/route.ts"
@@ -201,7 +201,7 @@ def test_resolve_seed_source_file_path_prefers_file_level_node():
 def test_resolve_seed_source_file_trailing_slash_parity():
     """A trailing path separator must not change the match (parity with explain's
     _find_node, which tokenizes the path and drops the slash)."""
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     source_file = "app/api/example/route.ts"
@@ -214,7 +214,7 @@ def test_resolve_seed_source_file_trailing_slash_parity():
 def test_resolve_seed_source_file_ambiguous_no_file_node_returns_none():
     """Several nodes share a source_file but none is the L1 file node and none's
     basename matches the path — must not guess; return None."""
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     source_file = "pkg/handlers.py"
@@ -259,7 +259,7 @@ def test_affected_cli_source_file_path_uses_file_level_node(monkeypatch, tmp_pat
     monkeypatch.setattr(
         mainmod.sys,
         "argv",
-        ["graphify", "affected", source_file, "--graph", str(graph_path)],
+        ["nestiy", "affected", source_file, "--graph", str(graph_path)],
     )
 
     mainmod.main()
@@ -293,7 +293,7 @@ def test_affected_reports_call_site_line_not_def_line(monkeypatch, tmp_path, cap
     gp = _write_callsite_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-                        ["graphify", "affected", "transition_state", "--graph", str(gp)])
+                        ["nestiy", "affected", "transition_state", "--graph", str(gp)])
     mainmod.main()
     out = capsys.readouterr().out
     assert "apollo_pipeline_status.py:L158" in out, "must report the call SITE line (BUG1)"
@@ -309,7 +309,7 @@ def test_affected_falls_back_to_def_line_when_edge_has_no_location(monkeypatch, 
     gp = tmp_path / "graph.json"
     gp.write_text(json.dumps(json_graph.node_link_data(g, edges="links")), encoding="utf-8")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "affected", "target", "--graph", str(gp)])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "affected", "target", "--graph", str(gp)])
     mainmod.main()
     assert "a.py:L90" in capsys.readouterr().out
 
@@ -323,7 +323,7 @@ def test_affected_resolves_equivalent_path_forms(tmp_path, monkeypatch):
     blast-radius tool reporting "nothing depends on this" about a file with three
     dependents, and indistinguishable both from a genuine zero and from a typo.
     """
-    from graphify.affected import resolve_seed
+    from nestiy.affected import resolve_seed
 
     graph = nx.DiGraph()
     graph.add_node("target", label="Foo", source_file="pkg/foo.py", source_location="L1")
@@ -346,12 +346,12 @@ def test_affected_absolute_seed_resolves_via_graph_root_off_cwd(tmp_path, monkey
     was the analysed repo root. Editors and scripts pass an absolute path from
     anywhere, so `affected` kept answering "nothing depends on this" — the
     maintainer's noted follow-up. The root is now derived from the graph's own
-    location (`<root>/graphify-out/graph.json`).
+    location (`<root>/nestiy-out/graph.json`).
     """
-    from graphify.paths import GRAPHIFY_OUT_NAME
+    from nestiy.paths import NESTIY_OUT_NAME
 
     repo_root = tmp_path / "repo"
-    out_dir = repo_root / GRAPHIFY_OUT_NAME
+    out_dir = repo_root / NESTIY_OUT_NAME
     out_dir.mkdir(parents=True)
     g = nx.DiGraph()
     g.add_node("target", label="Foo", source_file="pkg/foo.py", source_location="L1")
@@ -365,7 +365,7 @@ def test_affected_absolute_seed_resolves_via_graph_root_off_cwd(tmp_path, monkey
     monkeypatch.chdir(elsewhere)  # NOT the repo root — mimics an editor/script caller
     abs_seed = str(repo_root / "pkg" / "foo.py")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "affected", abs_seed, "--graph", str(gp)])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "affected", abs_seed, "--graph", str(gp)])
     mainmod.main()
 
     out = capsys.readouterr().out
@@ -376,10 +376,10 @@ def test_affected_absolute_seed_resolves_via_graph_root_off_cwd(tmp_path, monkey
 def test_affected_absolute_seed_outside_root_misses_cleanly(tmp_path, monkeypatch, capsys):
     """An absolute seed that is NOT under the derived repo root must report a clean
     no-match, not silently traverse from a wrong/guessed node (#2706)."""
-    from graphify.paths import GRAPHIFY_OUT_NAME
+    from nestiy.paths import NESTIY_OUT_NAME
 
     repo_root = tmp_path / "repo"
-    out_dir = repo_root / GRAPHIFY_OUT_NAME
+    out_dir = repo_root / NESTIY_OUT_NAME
     out_dir.mkdir(parents=True)
     g = nx.DiGraph()
     g.add_node("target", label="Foo", source_file="pkg/foo.py", source_location="L1")
@@ -392,11 +392,11 @@ def test_affected_absolute_seed_outside_root_misses_cleanly(tmp_path, monkeypatc
     outside_seed = str(tmp_path / "other-repo" / "pkg" / "foo.py")  # same basename, different tree
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-                        ["graphify", "affected", outside_seed, "--graph", str(gp)])
+                        ["nestiy", "affected", outside_seed, "--graph", str(gp)])
     # An unmatched seed now exits EXIT_NOT_FOUND instead of 0 (#4792).
     with pytest.raises(SystemExit) as excinfo:
         mainmod.main()
-    from graphify.cli import EXIT_NOT_FOUND
+    from nestiy.cli import EXIT_NOT_FOUND
 
     assert excinfo.value.code == EXIT_NOT_FOUND
 
@@ -406,14 +406,14 @@ def test_affected_absolute_seed_outside_root_misses_cleanly(tmp_path, monkeypatc
 
 def test_affected_absolute_seed_with_graph_not_under_out_dir(tmp_path, monkeypatch, capsys):
     """Fallback layout: when --graph points at a graph.json NOT under the
-    graphify-out dir, the root is the graph's own parent (`else gp.parent`)."""
+    nestiy-out dir, the root is the graph's own parent (`else gp.parent`)."""
     repo_root = tmp_path / "repo"
     repo_root.mkdir(parents=True)
     g = nx.DiGraph()
     g.add_node("target", label="Foo", source_file="pkg/foo.py", source_location="L1")
     g.add_node("caller", label="X()", source_file="app.py", source_location="L4")
     g.add_edge("caller", "target", relation="calls")
-    gp = repo_root / "graph.json"  # directly under repo_root, not graphify-out/
+    gp = repo_root / "graph.json"  # directly under repo_root, not nestiy-out/
     gp.write_text(json.dumps(json_graph.node_link_data(g, edges="links")), encoding="utf-8")
 
     elsewhere = tmp_path / "elsewhere"
@@ -422,7 +422,7 @@ def test_affected_absolute_seed_with_graph_not_under_out_dir(tmp_path, monkeypat
     abs_seed = str(repo_root / "pkg" / "foo.py")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-                        ["graphify", "affected", abs_seed, "--graph", str(gp)])
+                        ["nestiy", "affected", abs_seed, "--graph", str(gp)])
     mainmod.main()
 
     out = capsys.readouterr().out
@@ -444,7 +444,7 @@ def test_affected_lists_every_call_line_of_an_edge_ascending(monkeypatch, tmp_pa
     gp.write_text(json.dumps(json_graph.node_link_data(g, edges="links")), encoding="utf-8")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-                        ["graphify", "affected", "callee.liquid", "--relation", "renders", "--graph", str(gp)])
+                        ["nestiy", "affected", "callee.liquid", "--relation", "renders", "--graph", str(gp)])
     mainmod.main()
     out = capsys.readouterr().out
     assert "snippets/caller.liquid:L58,L100" in out
@@ -452,8 +452,8 @@ def test_affected_lists_every_call_line_of_an_edge_ascending(monkeypatch, tmp_pa
 
 
 def _class_theme_graph(tmp_path, with_css: bool):
-    from graphify.build import build_from_json
-    from graphify.extract import extract
+    from nestiy.build import build_from_json
+    from nestiy.extract import extract
 
     root = tmp_path / ("with" if with_css else "without")
     files = {
@@ -473,7 +473,7 @@ def _class_theme_graph(tmp_path, with_css: bool):
 
 
 def _affected_sources(graph, label: str) -> set[str]:
-    from graphify.affected import affected_nodes
+    from nestiy.affected import affected_nodes
 
     seed = next(n for n, d in graph.nodes(data=True) if d.get("label") == label)
     return {str(graph.nodes[h.node_id].get("source_file")) for h in affected_nodes(graph, seed)}
@@ -495,7 +495,7 @@ def test_affected_single_line_edge_keeps_plain_format(monkeypatch, tmp_path, cap
     gp = _write_callsite_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-                        ["graphify", "affected", "transition_state", "--graph", str(gp)])
+                        ["nestiy", "affected", "transition_state", "--graph", str(gp)])
     mainmod.main()
     assert "apollo_pipeline_status.py:L158\n" in capsys.readouterr().out + "\n"
 
@@ -517,7 +517,7 @@ def test_affected_cli_rejects_missing_flag_values_and_non_positive_depth(
 ):
     gp = _write_callsite_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    base_args = ["graphify", "affected", "transition_state"]
+    base_args = ["nestiy", "affected", "transition_state"]
     if not any(a.startswith("--graph") for a in extra):
         base_args += ["--graph", str(gp)]
     monkeypatch.setattr(mainmod.sys, "argv", base_args + extra)

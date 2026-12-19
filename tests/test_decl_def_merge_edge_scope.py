@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _HEADER = "@interface Widget\n- (void)render;\n@end\n"
 _IMPL = '#import "Widget.h"\n\n@implementation Widget\n- (void)render {\n}\n@end\n'

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 SPEC = {
     ".ts": "export async function requestId(): Promise<string> { return 'x'; }\n",

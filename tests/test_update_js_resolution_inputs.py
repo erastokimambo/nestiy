@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from graphify import extract as extract_mod
-from graphify.watch import _rebuild_code
+from nestiy import extract as extract_mod
+from nestiy.watch import _rebuild_code
 
 
 @pytest.mark.parametrize("change", ["edit", "remove", "add"])
@@ -25,7 +25,7 @@ def test_update_refreshes_unchanged_typescript_importers(tmp_path, change):
             "@app/*": [f"./{target}/*"],
         }}}), encoding="utf-8")
 
-    graph = tmp_path / "graphify-out" / "graph.json"
+    graph = tmp_path / "nestiy-out" / "graph.json"
 
     def local_imports():
         data = json.loads(graph.read_text(encoding="utf-8"))

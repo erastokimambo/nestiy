@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import terse
+from nestiy import terse
 
 CALLER = "def caller():\n    target()\n"
 

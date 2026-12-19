@@ -12,8 +12,8 @@ from pathlib import Path
 
 import networkx as nx
 
-from graphify.affected import affected_nodes, load_graph
-from graphify.extract import extract
+from nestiy.affected import affected_nodes, load_graph
+from nestiy.extract import extract
 
 
 def _graph(*edges: tuple[str, str, str]) -> nx.DiGraph:
@@ -131,8 +131,8 @@ def _extract_graph(tmp_path: Path, files: dict[str, str]) -> nx.Graph:
         p = tmp_path / name
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    result = extract(paths, cache_root=tmp_path / "graphify-out")
-    # loaded the way `graphify affected` loads graph.json (parallel edges kept)
+    result = extract(paths, cache_root=tmp_path / "nestiy-out")
+    # loaded the way `nestiy affected` loads graph.json (parallel edges kept)
     graph_json = tmp_path / "graph.json"
     graph_json.write_text(json.dumps({"nodes": result["nodes"], "links": result["edges"]}), encoding="utf-8")
     return load_graph(graph_json)

@@ -9,7 +9,7 @@ script trees, so both get the ``out`` treatment (#3347): keep on doubt, prune
 on proof.
 """
 
-from graphify.detect import detect
+from nestiy.detect import detect
 
 
 def _scanned(td):

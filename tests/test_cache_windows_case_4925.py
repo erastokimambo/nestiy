@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import cache
+from nestiy import cache
 
 
 def _reset_stat_index() -> None:

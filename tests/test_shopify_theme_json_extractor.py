@@ -11,7 +11,7 @@ import json
 import shutil
 from pathlib import Path
 
-from graphify.extract import _get_extractor, _make_id, extract, extract_liquid
+from nestiy.extract import _get_extractor, _make_id, extract, extract_liquid
 
 FIXTURE = Path(__file__).parent / "fixtures" / "liquid_theme"
 
@@ -75,8 +75,8 @@ def test_settings_schema_file_node_contains_each_setting(tmp_path):
 
 
 def test_registered():
-    from graphify.extractors import LANGUAGE_EXTRACTORS
-    from graphify.extractors.shopify_theme_json import extract_shopify_theme_json
+    from nestiy.extractors import LANGUAGE_EXTRACTORS
+    from nestiy.extractors.shopify_theme_json import extract_shopify_theme_json
 
     assert LANGUAGE_EXTRACTORS["shopify_theme_json"] is extract_shopify_theme_json
 
@@ -84,8 +84,8 @@ def test_registered():
 def test_tracer_template_reaches_affected(tmp_path):
     import networkx as nx
 
-    from graphify.affected import affected_nodes
-    from graphify.build import build_from_json
+    from nestiy.affected import affected_nodes
+    from nestiy.build import build_from_json
 
     theme = tmp_path / "theme"
     shutil.copytree(FIXTURE, theme)
@@ -102,7 +102,7 @@ def test_tracer_template_reaches_affected(tmp_path):
 
 
 def test_template_with_schema_key_routes_to_theme_extractor(tmp_path):
-    from graphify.extractors.shopify_theme_json import extract_shopify_theme_json
+    from nestiy.extractors.shopify_theme_json import extract_shopify_theme_json
 
     root = _theme(tmp_path, {
         "sections/hero.liquid": "",
@@ -214,7 +214,7 @@ def test_unsafe_section_type_gets_nothing(tmp_path):
 
 
 def test_json_outside_a_theme_keeps_generic_routing(tmp_path):
-    from graphify.extractors.json_config import extract_json
+    from nestiy.extractors.json_config import extract_json
 
     repo = tmp_path / "repo"
     (repo / "templates").mkdir(parents=True)
@@ -224,7 +224,7 @@ def test_json_outside_a_theme_keeps_generic_routing(tmp_path):
 
 
 def test_depth_and_unrelated_json_are_not_routed(tmp_path):
-    from graphify.extractors.shopify_theme_json import is_shopify_theme_json_path
+    from nestiy.extractors.shopify_theme_json import is_shopify_theme_json_path
 
     root = _theme(tmp_path, {
         "templates/customers/login.json": "{}",
@@ -242,7 +242,7 @@ def test_depth_and_unrelated_json_are_not_routed(tmp_path):
 
 
 def test_settings_data_places_current_and_preset_sections(tmp_path):
-    from graphify.extractors.shopify_theme_json import extract_shopify_theme_json
+    from nestiy.extractors.shopify_theme_json import extract_shopify_theme_json
 
     data = json.dumps({
         "current": {

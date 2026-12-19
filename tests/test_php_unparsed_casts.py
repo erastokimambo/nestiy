@@ -10,7 +10,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from graphify.extract import (
+from nestiy.extract import (
     _PHP_CONFIG,
     _extract_generic,
     _php_blank_unparsed_casts,

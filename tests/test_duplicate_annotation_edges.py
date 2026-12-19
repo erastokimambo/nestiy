@@ -10,8 +10,8 @@ extraction; anything differing in any field still survives.
 
 import collections
 
-from graphify.diagnostics import diagnose_extraction
-from graphify.extract import extract
+from nestiy.diagnostics import diagnose_extraction
+from nestiy.extract import extract
 
 
 def _edge_counts(result):

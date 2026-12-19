@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str], cache_root: Path | None = None):
@@ -222,7 +222,7 @@ def test_class_without_explicit_implementations_keeps_its_ids(tmp_path):
 
 
 def test_prior_ast_cache_is_not_reused(tmp_path, monkeypatch):
-    import graphify.cache as cache
+    import nestiy.cache as cache
     assert cache._AST_CACHE_SCHEMA > 45
     files = {"Service.cs": _TWO_INTERFACES}
     with monkeypatch.context() as old:

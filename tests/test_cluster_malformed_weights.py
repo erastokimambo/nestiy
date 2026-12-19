@@ -6,7 +6,7 @@ from pathlib import Path
 
 import networkx as nx
 
-from graphify.cluster import cluster
+from nestiy.cluster import cluster
 
 
 def test_cluster_handles_null_bool_string_negative_and_non_finite_weights(

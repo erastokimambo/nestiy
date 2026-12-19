@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify.extract import _merge_csharp_partial_class_nodes, extract
+from nestiy.extract import _merge_csharp_partial_class_nodes, extract
 
 
 def _extract(tmp_path, files: dict[str, str]):
@@ -526,9 +526,9 @@ def test_base_named_by_two_halves_resolves_once(tmp_path):
 def test_schema_bump_retires_csharp_entries_cached_without_type_path(tmp_path, monkeypatch):
     """An entry from schema 8 has no `type_path`; replayed, its nested halves
     stay split and `Box` / `Box<T>` fold back into one node."""
-    import graphify.cache as cache_mod
-    from graphify.cache import save_cached
-    from graphify.extract import extract_csharp
+    import nestiy.cache as cache_mod
+    from nestiy.cache import save_cached
+    from nestiy.extract import extract_csharp
 
     files = {
         **{k: v for k, v in _NESTED_HALVES.items() if k != "Decoy.cs"},

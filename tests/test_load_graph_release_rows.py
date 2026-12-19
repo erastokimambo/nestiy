@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from networkx.readwrite import json_graph
 
-from graphify.paths import consumed, load_node_link_graph, restore_arc_direction
+from nestiy.paths import consumed, load_node_link_graph, restore_arc_direction
 
 
 def _graph_file(tmp_path: Path, nodes: list, links: list) -> Path:

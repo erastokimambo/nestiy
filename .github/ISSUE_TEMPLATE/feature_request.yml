@@ -13,7 +13,7 @@ body:
     id: problem
     attributes:
       label: Problem or use case
-      description: What are you trying to do that Graphify cannot do today?
+      description: What are you trying to do that Nestiy cannot do today?
     validations:
       required: true
 

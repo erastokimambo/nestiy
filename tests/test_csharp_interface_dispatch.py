@@ -17,7 +17,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str]):
@@ -130,7 +130,7 @@ def test_one_ambiguous_implementer_does_not_suppress_its_siblings(tmp_path):
     # B owns two distinct nodes named `.M()` with nothing (signature or
     # arity) to tell them apart. B's ambiguity must stay scoped to B and not
     # suppress A's clean match.
-    from graphify.csharp_dispatch import resolve_csharp_interface_dispatch
+    from nestiy.csharp_dispatch import resolve_csharp_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs", "_callable_class": True},
@@ -195,7 +195,7 @@ def test_interface_hierarchy_is_not_walked_transitively(tmp_path):
 
 def test_java_interface_and_implementation_are_untouched(tmp_path):
     # The C# pass is gated on .cs; a Java pair is the Java pass's job.
-    from graphify.csharp_dispatch import resolve_csharp_interface_dispatch
+    from nestiy.csharp_dispatch import resolve_csharp_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IReport", "source_file": "IReport.java", "_callable_class": True},
@@ -224,7 +224,7 @@ def test_case_only_member_difference_is_not_a_match(tmp_path):
 def test_an_unrelated_edge_between_the_members_does_not_suppress_the_link(tmp_path):
     # The dedup is scoped to dispatches_to. Another relation between the two
     # member nodes says nothing about whether the dispatch link is present.
-    from graphify.csharp_dispatch import resolve_csharp_interface_dispatch
+    from nestiy.csharp_dispatch import resolve_csharp_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs", "_callable_class": True},
@@ -245,7 +245,7 @@ def test_an_unrelated_edge_between_the_members_does_not_suppress_the_link(tmp_pa
 
 
 def test_an_existing_dispatch_edge_is_not_duplicated(tmp_path):
-    from graphify.csharp_dispatch import resolve_csharp_interface_dispatch
+    from nestiy.csharp_dispatch import resolve_csharp_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs", "_callable_class": True},
@@ -279,7 +279,7 @@ def test_a_gate_failing_implementer_does_not_dilute_confidence(tmp_path):
     # reference stub). Only `A` passes the gate and gets an edge; the stub
     # must not count toward "how many implementers" for confidence purposes,
     # or a single real implementer would score as if it had a sibling.
-    from graphify.csharp_dispatch import resolve_csharp_interface_dispatch
+    from nestiy.csharp_dispatch import resolve_csharp_interface_dispatch
 
     nodes = [
         {"id": "iface", "label": "IR", "source_file": "a.cs", "_callable_class": True},
@@ -318,7 +318,7 @@ def test_mixed_corpus_links_each_pair_within_its_own_language(tmp_path):
 def test_member_name_is_read_up_to_the_first_parenthesis(tmp_path):
     # The pair match is keyed on this string. C# labels are `.Name()` today, so
     # this pins the reduction itself rather than a shape the extractor emits.
-    from graphify.csharp_dispatch import _method_label
+    from nestiy.csharp_dispatch import _method_label
 
     assert _method_label({"label": ".Build()"}) == "Build"
     assert _method_label({"label": "Build"}) == "Build"

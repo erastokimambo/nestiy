@@ -1,6 +1,6 @@
 """Bind qualified C++ definitions through explicit included declarations."""
 import pytest
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 @pytest.mark.parametrize("reverse", [False, True])

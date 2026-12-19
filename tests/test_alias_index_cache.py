@@ -2,7 +2,7 @@
 from pathlib import Path
 from unittest.mock import patch
 
-from graphify import build
+from nestiy import build
 
 
 def test_alias_index_caches_per_source_file(tmp_path: Path) -> None:
@@ -15,7 +15,7 @@ def test_alias_index_caches_per_source_file(tmp_path: Path) -> None:
         ("pkg_sub_other_fn0", {"id": "pkg_sub_other_fn0", "label": ".run()", "source_file": "pkg/sub/other.py", "_origin": "ast"}),
     ]
 
-    with patch("graphify.build._old_file_stems", wraps=build._old_file_stems) as spy:
+    with patch("nestiy.build._old_file_stems", wraps=build._old_file_stems) as spy:
         idx = build._alias_index(nodes)
 
     assert spy.call_count == 2

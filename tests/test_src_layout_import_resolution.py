@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
-from graphify.extractors.resolution import _resolve_python_module_path
-from graphify.build import build_from_json
+from nestiy.extract import extract
+from nestiy.extractors.resolution import _resolve_python_module_path
+from nestiy.build import build_from_json
 
 
 _FILES = {
@@ -431,7 +431,7 @@ def test_namespace_module_under_two_src_roots_stays_unresolved(tmp_path):
 def test_loose_module_directly_under_src_is_not_aliased(tmp_path):
     """`src/helpers.py` (no namespace dir) keeps its old handling: a bare
     `import helpers` elsewhere may name a third-party module."""
-    from graphify.extract import _namespace_src_module_parts
+    from nestiy.extract import _namespace_src_module_parts
 
     assert _namespace_src_module_parts(("pkg", "src", "helpers.py")) is None
     assert _namespace_src_module_parts(("pkg", "src", "logging", "handlers.py")) is None

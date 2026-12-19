@@ -1,12 +1,12 @@
-# Contributing to Graphify
+# Contributing to Nestiy
 
-Graphify is a graph-building system whose correctness depends on preserving provenance, deterministic extraction, and safe incremental updates. A contribution is not complete because the new code works on the happy path; it is complete when the relevant invariant is explicit, tested, and preserved across rebuilds.
+Nestiy is a graph-building system whose correctness depends on preserving provenance, deterministic extraction, and safe incremental updates. A contribution is not complete because the new code works on the happy path; it is complete when the relevant invariant is explicit, tested, and preserved across rebuilds.
 
 ## Before You Start
 - Read [ARCHITECTURE.md](ARCHITECTURE.md)
 - Read [SECURITY.md](SECURITY.md) when relevant
 - Understand `v8` is the active development branch
-- Use `graphify-out/GRAPH_REPORT.md` for repository orientation
+- Use `nestiy-out/GRAPH_REPORT.md` for repository orientation
 
 ## What We Value
 
@@ -24,21 +24,21 @@ Graphify is a graph-building system whose correctness depends on preserving prov
 12. **Treat paths, source text, model output, URLs, and generated commands as untrusted**. Never construct shell commands or Python source by interpolating free text.
 13. **Check cross-platform behavior when touching filesystem/process/install logic**. A change is not considered cross-platform-safe merely because it passes on Linux.
 14. **Update documentation when behavior or invariants change**. Documentation is part of the behavior contract.
-15. **Use Graphify itself to understand Graphify**, except when the graph is the thing being debugged. 
+15. **Use Nestiy itself to understand Nestiy**, except when the graph is the thing being debugged. 
 
 ## Repository Architecture
 - **Pipeline**: `detect()` → `extract()` → `build()` → `cluster()` → analyze helpers → `report.generate()` → `export.to_*()`
-- **Where extractors live**: `graphify/extractors/`
-- **Generated skills vs source fragments**: Skill files in `graphify/` are generated from fragments in `tools/skillgen/`. 
+- **Where extractors live**: `nestiy/extractors/`
+- **Generated skills vs source fragments**: Skill files in `nestiy/` are generated from fragments in `tools/skillgen/`. 
 - **What is generated and what is authoritative**: `tools/skillgen/fragments/` is authoritative.
 
 ## Development Setup
 
 ```bash
 # Fork and clone the repository
-git clone https://github.com/<your-username>/graphify.git
-cd graphify
-git remote add upstream https://github.com/Graphify-Labs/graphify.git
+git clone https://github.com/<your-username>/nestiy.git
+cd nestiy
+git remote add upstream https://github.com/erastokimambo/nestiy.git
 git fetch upstream
 git checkout -b my-feature-branch upstream/v8  # Always branch off upstream v8, never commit directly to v8
 
@@ -59,12 +59,12 @@ uv run pyright
 - **uv**: We use `uv` for dependency management.
 
 ## Working on the Codebase
-- **Use graphify itself**: Before making non-trivial architectural changes, use `graphify query ...` to navigate the codebase rather than blind grepping. Do not use the graph as evidence when the task concerns the graph's own correctness.
-- **Update graph after code changes**: `graphify update .`
+- **Use nestiy itself**: Before making non-trivial architectural changes, use `nestiy query ...` to navigate the codebase rather than blind grepping. Do not use the graph as evidence when the task concerns the graph's own correctness.
+- **Update graph after code changes**: `nestiy update .`
 - **Root/path invariants**: Paths resolve relative to the calling module or scan root.
 - **Cache considerations**: Be aware of relative/absolute path caching across rebuilds.
 - **Generated skill files**: Regenerate with `uv run python -m tools.skillgen --bless`. Never hand-edit the generated files directly.
-- **Corpus boundaries**: Do not create a second interpretation of the corpus boundary. Reuse the existing detection/ignore semantics whenever another pass walks project files (e.g. `.graphifyignore`).
+- **Corpus boundaries**: Do not create a second interpretation of the corpus boundary. Reuse the existing detection/ignore semantics whenever another pass walks project files (e.g. `.nestiyignore`).
 - **Cross-platform**: Windows portability is a first-class contribution concern. Path separators, symlinks, absolute/relative paths, hash seeds, and shell interpolation must work correctly on Windows.
 
 ## Making a Change
@@ -146,11 +146,10 @@ Focus on the problem first, proposed behavior, alternatives, and compatibility c
 
 ## Release / Generated Artifacts
 - **What gets regenerated**: Skill files via skillgen, HTML exports.
-- **What should not be committed**: Local cache (`.graphify_cached.json`), generated node artifacts outside of the expected outputs.
+- **What should not be committed**: Local cache (`.nestiy_cached.json`), generated node artifacts outside of the expected outputs.
 
 ## Getting Help
-- **Discord**: Join the [Graphify Discord](https://discord.gg/graphify) for questions and discussion.
-- **Issues**: Search [existing issues](https://github.com/Graphify-Labs/graphify/issues) before opening a new one.
+- **Issues**: Search [existing issues](https://github.com/erastokimambo/nestiy/issues) before opening a new one.
 - **Discussions**: Use GitHub issues for bugs and feature requests, Discord for open-ended questions.
 
 ## Further Reading
@@ -158,5 +157,4 @@ Focus on the problem first, proposed behavior, alternatives, and compatibility c
 - [ARCHITECTURE.md](ARCHITECTURE.md)
 - [SECURITY.md](SECURITY.md)
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- [VISION_VALUES.md](VISION_VALUES.md)
 - [RELEASING.md](RELEASING.md) (maintainers)

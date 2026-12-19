@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("tree_sitter_sql")
 
-from graphify.extractors.sql import extract_sql  # noqa: E402
+from nestiy.extractors.sql import extract_sql  # noqa: E402
 
 PROCEDURE = (
     "CREATE OR REPLACE {kw}PROCEDURE hr.load_emp IS\n"

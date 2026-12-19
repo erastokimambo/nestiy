@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import threading
 
-from graphify.extractors import base as base_mod
+from nestiy.extractors import base as base_mod
 
 
 def test_concurrent_save_restore_pairs_do_not_leak():

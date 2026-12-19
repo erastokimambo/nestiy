@@ -6,7 +6,6 @@ We as members, contributors, and leaders pledge to make participation in our com
 
 We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
 
-The values behind how Graphify Labs works, and how we treat the community, are in our [Vision & Values](VISION_VALUES.md).
 
 ## Our Standards
 
@@ -34,11 +33,11 @@ Community leaders have the right and responsibility to remove, edit, or reject c
 
 ## Scope
 
-This Code of Conduct applies within all community spaces, including the GitHub repository, Discord server, and any other channels managed by Graphify Labs. It also applies when an individual is officially representing the community in public spaces.
+This Code of Conduct applies within all community spaces, including the GitHub repository, Discord server, and any other channels managed by the Nestiy maintainers. It also applies when an individual is officially representing the community in public spaces.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers at safi@graphify.com, or by directly messaging a Community Leader on the [Graphify Discord server](https://discord.gg/graphify).
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers through the repository owner on GitHub, or by directly messaging a Community Leader on the [Nestiy Discord server](https://discord.gg/nestiy).
 
 All complaints will be reviewed and investigated promptly and fairly. All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

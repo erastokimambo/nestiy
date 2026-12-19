@@ -3,13 +3,13 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
-import graphify from "../graphify/pi/index.ts";
+import nestiy from "../nestiy/pi/index.ts";
 
 // Use the real installed Python CLI for policy tests. No mock of host path helpers.
-const realCLI = process.env.GRAPHIFY_TEST_CLI ?? Bun.which("graphify");
-if (!realCLI) throw new Error("Install graphifyy or set GRAPHIFY_TEST_CLI to its executable before running this test");
+const realCLI = process.env.NESTIY_TEST_CLI ?? Bun.which("nestiy");
+if (!realCLI) throw new Error("Install nestiy or set NESTIY_TEST_CLI to its executable before running this test");
 const savedPath = process.env.PATH;
-const savedStrict = process.env.GRAPHIFY_HOOK_STRICT;
+const savedStrict = process.env.NESTIY_HOOK_STRICT;
 let root: string;
 let cwd: string;
 let control: string;
@@ -32,7 +32,7 @@ function harness(host: "omp" | "pi" = "omp") {
     sendMessage: (message: Sent["message"], options: Sent["options"]) => sent.push({ message, options }),
     ...(host === "omp" ? { pi: {} } : {}),
   };
-  graphify(api);
+  nestiy(api);
   return {
     sent,
     trust(value: boolean) { trusted = value; },
@@ -42,13 +42,13 @@ function harness(host: "omp" | "pi" = "omp") {
 
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "graphify-omp-"));
+  root = mkdtempSync(join(tmpdir(), "nestiy-omp-"));
   cwd = join(root, "project");
   mkdirSync(cwd);
   mkdirSync(join(root, "bin"));
   control = join(root, "control.json");
   started = join(root, "started");
-  fixture = join(root, "bin", "graphify");
+  fixture = join(root, "bin", "nestiy");
   writeFileSync(control, JSON.stringify({ mode: "real" }));
   // A controlled installed executable outside the project exercises the real
   // subprocess boundary (including cancellation and output limits).
@@ -77,37 +77,37 @@ else if (config.mode === "delayed") {
 `);
   chmodSync(fixture, 0o755);
   process.env.PATH = dirname(fixture);
-  delete process.env.GRAPHIFY_HOOK_STRICT;
+  delete process.env.NESTIY_HOOK_STRICT;
   writeFileSync(join(cwd, "source.py"), "def example(): pass\n");
-  mkdirSync(join(cwd, "graphify-out"));
-  writeFileSync(join(cwd, "graphify-out", "graph.json"), JSON.stringify({ nodes: [], links: [] }));
-  writeFileSync(join(cwd, "graphify-out", "manifest.json"), JSON.stringify({ "source.py": {} }));
+  mkdirSync(join(cwd, "nestiy-out"));
+  writeFileSync(join(cwd, "nestiy-out", "graph.json"), JSON.stringify({ nodes: [], links: [] }));
+  writeFileSync(join(cwd, "nestiy-out", "manifest.json"), JSON.stringify({ "source.py": {} }));
   const fresh = new Date(Date.now() + 1000);
-  utimesSync(join(cwd, "graphify-out", "graph.json"), fresh, fresh);
+  utimesSync(join(cwd, "nestiy-out", "graph.json"), fresh, fresh);
 });
 
 afterEach(() => {
   process.env.PATH = savedPath;
-  if (savedStrict === undefined) delete process.env.GRAPHIFY_HOOK_STRICT;
-  else process.env.GRAPHIFY_HOOK_STRICT = savedStrict;
+  if (savedStrict === undefined) delete process.env.NESTIY_HOOK_STRICT;
+  else process.env.NESTIY_HOOK_STRICT = savedStrict;
   rmSync(root, { recursive: true, force: true });
 });
 
 test("real CLI strict denial blocks once; later calls return trusted passive context", async () => {
-  process.env.GRAPHIFY_HOOK_STRICT = "1";
+  process.env.NESTIY_HOOK_STRICT = "1";
   const api = harness();
   await api.emit("before_agent_start");
   const event = { toolName: "read", input: { path: "source.py:1-5" }, toolCallId: "call-1" };
   const result = await api.emit("tool_call", event);
   expect(result?.block).toBe(true);
-  expect(result?.reason).toContain("graphify");
-  expect(existsSync(join(cwd, "graphify-out", "cache", "hook_sessions", "omp-test-session.denied"))).toBe(true);
+  expect(result?.reason).toContain("nestiy");
+  expect(existsSync(join(cwd, "nestiy-out", "cache", "hook_sessions", "omp-test-session.denied"))).toBe(true);
   // After the one-time deny, every qualifying call carries its own guidance.
   const second = await api.emit("tool_call", { ...event, toolCallId: "call-2" });
-  expect(second?.additionalContext).toContain("graphify");
+  expect(second?.additionalContext).toContain("nestiy");
   await api.emit("before_agent_start");
   const third = await api.emit("tool_call", { ...event, toolCallId: "call-3" });
-  expect(third?.additionalContext).toContain("graphify");
+  expect(third?.additionalContext).toContain("nestiy");
 });
 
 test("native grep, bash search, and glob expose the installed CLI's actual guidance", async () => {
@@ -121,7 +121,7 @@ test("native grep, bash search, and glob expose the installed CLI's actual guida
       cwd, input: JSON.stringify({ tool_input: legacyInput }), encoding: "utf8",
     })).hookSpecificOutput.additionalContext;
     const result = await api.emit("tool_call", { toolName, input, toolCallId: `${toolName}-1` });
-    expect(result?.additionalContext).toBe(`<system-reminder source="graphify">\n${expected}\n</system-reminder>`);
+    expect(result?.additionalContext).toBe(`<system-reminder source="nestiy">\n${expected}\n</system-reminder>`);
   }
 });
 
@@ -145,7 +145,7 @@ test("malformed output from one glob target does not stop later targets", async 
 
 test("URLs, internal resources, literal selector-like names and false trust do not run project hooks", async () => {
   const api = harness();
-  for (const path of ["https://example.com/source.py", "www.example.com/source.py", "skill://graphify", "local:/source.py", "source.py; ssh://host/source.py"]) {
+  for (const path of ["https://example.com/source.py", "www.example.com/source.py", "skill://nestiy", "local:/source.py", "source.py; ssh://host/source.py"]) {
     expect(await api.emit("tool_call", { toolName: "read", input: { path }, toolCallId: "call-1" })).toBeUndefined();
     expect(existsSync(started)).toBe(false);
   }
@@ -163,7 +163,7 @@ test("a file:// read target resolves to the real local path and still reaches th
   // an external URL) -- an in-project file:// target must still nudge...
   const api = harness();
   const inProject = await api.emit("tool_call", { toolName: "read", input: { path: `file://${join(cwd, "source.py")}` }, toolCallId: "call-1" });
-  expect(inProject?.additionalContext).toContain("graphify");
+  expect(inProject?.additionalContext).toContain("nestiy");
   // ...while one outside the project still resolves (the CLI subprocess
   // runs), but the guard's own containment check stays silent, same as any
   // other out-of-project absolute path.
@@ -184,7 +184,7 @@ test("file:// read targets distinguish remote authorities from localhost", async
     input: { path: `file://localhost${join(cwd, "source.py")}` },
     toolCallId: "call-2",
   });
-  expect(local?.additionalContext).toContain("graphify");
+  expect(local?.additionalContext).toContain("nestiy");
 });
 
 test("navigation cancels in-flight guidance promptly, for every reset event", async () => {
@@ -237,20 +237,20 @@ test("missing or project-local executables never fall back to project Python cod
   const api = harness();
   await api.emit("tool_call", { toolName: "read", input: { path: "source.py" }, toolCallId: "call-1" });
   expect(existsSync(started)).toBe(false);
-  writeFileSync(join(cwd, "graphify"), readFileSync(fixture));
-  chmodSync(join(cwd, "graphify"), 0o755);
+  writeFileSync(join(cwd, "nestiy"), readFileSync(fixture));
+  chmodSync(join(cwd, "nestiy"), 0o755);
   await api.emit("tool_call", { toolName: "read", input: { path: "source.py" }, toolCallId: "call-2" });
   expect(existsSync(started)).toBe(false);
 });
 
-test("a project-local graphify earlier on PATH does not shadow an installed one", async () => {
+test("a project-local nestiy earlier on PATH does not shadow an installed one", async () => {
   const local = join(cwd, ".venv", "bin");
   mkdirSync(local, { recursive: true });
-  writeFileSync(join(local, "graphify"), `#!/bin/sh\ntouch ${JSON.stringify(join(root, "local-ran"))}\n`);
-  chmodSync(join(local, "graphify"), 0o755);
+  writeFileSync(join(local, "nestiy"), `#!/bin/sh\ntouch ${JSON.stringify(join(root, "local-ran"))}\n`);
+  chmodSync(join(local, "nestiy"), 0o755);
   process.env.PATH = [local, dirname(fixture)].join(delimiter);
   const result = await harness().emit("tool_call", { toolName: "read", input: { path: "source.py" }, toolCallId: "call-1" });
-  expect(result?.additionalContext).toContain("graphify");
+  expect(result?.additionalContext).toContain("nestiy");
   expect(existsSync(join(root, "local-ran"))).toBe(false);
 });
 
@@ -261,11 +261,11 @@ test("the executable is spawned through its PATH entry, not the symlink's target
   chmodSync(multicall, 0o755);
   const shim = join(root, "shim");
   mkdirSync(shim);
-  symlinkSync(multicall, join(shim, "graphify"));
+  symlinkSync(multicall, join(shim, "nestiy"));
   process.env.PATH = shim;
   const result = await harness().emit("tool_call", { toolName: "read", input: { path: "source.py" }, toolCallId: "call-1" });
-  expect(result?.additionalContext).toContain("graphify");
-  expect(readFileSync(join(root, "argv0"), "utf8").trim()).toBe(join(shim, "graphify"));
+  expect(result?.additionalContext).toContain("nestiy");
+  expect(readFileSync(join(root, "argv0"), "utf8").trim()).toBe(join(shim, "nestiy"));
 });
 
 test("a relative PATH entry is never searched", async () => {
@@ -275,7 +275,7 @@ test("a relative PATH entry is never searched", async () => {
 });
 
 test("tools the guard does not map never spawn it", async () => {
-  process.env.GRAPHIFY_HOOK_STRICT = "1";
+  process.env.NESTIY_HOOK_STRICT = "1";
   const api = harness();
   for (const [toolName, input] of [
     ["edit", { path: "source.py" }],
@@ -295,7 +295,7 @@ test("OMP glob targets outside the project stay silent; in-project ones still nu
     expect(await api.emit("tool_call", { toolName: "glob", input: { path }, toolCallId: "call-1" })).toBeUndefined();
   }
   const inside = await api.emit("tool_call", { toolName: "glob", input: { path: "src/**/*.py" }, toolCallId: "call-2" });
-  expect(inside?.additionalContext).toContain("graphify");
+  expect(inside?.additionalContext).toContain("nestiy");
 });
 
 test("`@` and `~` prefixes are normalized like Pi's tools do", async () => {
@@ -305,7 +305,7 @@ test("`@` and `~` prefixes are normalized like Pi's tools do", async () => {
   process.env.HOME = join(root, "home");
   mkdirSync(process.env.HOME);
   writeFileSync(join(process.env.HOME, "source.py"), "def other(): pass\n");
-  process.env.GRAPHIFY_HOOK_STRICT = "1";
+  process.env.NESTIY_HOOK_STRICT = "1";
   try {
     const api = harness();
     expect(await api.emit("tool_call", { toolName: "read", input: { path: "~/source.py" }, toolCallId: "call-1" })).toBeUndefined();
@@ -324,7 +324,7 @@ test("on Pi, guidance goes out as one steering message and tool_call returns not
   })).hookSpecificOutput.additionalContext;
   expect(await api.emit("tool_call", { toolName: "grep", input: { pattern: "example", path: "." }, toolCallId: "call-1" })).toBeUndefined();
   expect(api.sent).toEqual([{
-    message: { customType: "graphify", content: `<system-reminder source="graphify">\n${expected}\n</system-reminder>`, display: true },
+    message: { customType: "nestiy", content: `<system-reminder source="nestiy">\n${expected}\n</system-reminder>`, display: true },
     options: { deliverAs: "steer" },
   }]);
 });
@@ -339,7 +339,7 @@ test("Pi's find tool reaches the read guard with its pattern and a resolved path
 });
 
 test("Pi strict denial still blocks through tool_call", async () => {
-  process.env.GRAPHIFY_HOOK_STRICT = "1";
+  process.env.NESTIY_HOOK_STRICT = "1";
   const api = harness("pi");
   const result = await api.emit("tool_call", { toolName: "read", input: { path: "source.py" }, toolCallId: "call-1" });
   expect(result?.block).toBe(true);

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 
-namespace GraphifyDemo
+namespace NestiyDemo
 {
     public interface IProcessor
     {

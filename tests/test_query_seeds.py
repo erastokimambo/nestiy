@@ -1,4 +1,4 @@
-"""`graphify query --seed`: explicit start nodes chosen by the caller (an external ranker) instead of the question's
+"""`nestiy query --seed`: explicit start nodes chosen by the caller (an external ranker) instead of the question's
 keyword matches. A seed resolves exactly as `affected` resolves its seed, and fails closed when it does not."""
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import json
 import networkx as nx
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
-from graphify.serve import _query_graph_text
+import nestiy.__main__ as mainmod
+from nestiy.serve import _query_graph_text
 
 
 def _graph():
@@ -23,7 +23,7 @@ def _graph():
 
 
 def _write(tmp_path, G):
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph_path = out / "graph.json"
     graph_path.write_text(json.dumps(json_graph.node_link_data(G, edges="links")))
@@ -68,7 +68,7 @@ def test_absolute_path_seed_resolves_against_the_graph_root(tmp_path):
 def test_query_cli_seed_flag_is_repeatable(monkeypatch, tmp_path, capsys):
     graph_path = _write(tmp_path, _graph())
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "query", "extract", "--seed", "build", "--seed=pkg/cluster.py",
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "query", "extract", "--seed", "build", "--seed=pkg/cluster.py",
                                               "--graph", str(graph_path)])
     mainmod.main()
     out = capsys.readouterr().out
@@ -81,7 +81,7 @@ def test_query_cli_absolute_seed_uses_the_graph_location_not_cwd(monkeypatch, tm
     elsewhere.mkdir()
     monkeypatch.chdir(elsewhere)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "query", "q", "--seed", str(tmp_path / "pkg" / "build.py"),
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "query", "q", "--seed", str(tmp_path / "pkg" / "build.py"),
                                               "--graph", str(graph_path)])
     mainmod.main()
     assert "Start (given): ['build']" in capsys.readouterr().out
@@ -113,8 +113,8 @@ def test_query_cli_seed_without_a_value_fails_closed(monkeypatch, tmp_path, caps
     import pytest
     graph_path = _write(tmp_path, _graph())
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    for argv in (["graphify", "query", "extract", "--graph", str(graph_path), "--seed"],
-                 ["graphify", "query", "extract", "--seed=", "--graph", str(graph_path)]):
+    for argv in (["nestiy", "query", "extract", "--graph", str(graph_path), "--seed"],
+                 ["nestiy", "query", "extract", "--seed=", "--graph", str(graph_path)]):
         monkeypatch.setattr(mainmod.sys, "argv", argv)
         with pytest.raises(SystemExit) as exc:
             mainmod.main()
@@ -126,10 +126,10 @@ def test_query_cli_seed_without_a_value_fails_closed(monkeypatch, tmp_path, caps
 def test_query_cli_logs_the_seeds(monkeypatch, tmp_path, capsys):
     graph_path = _write(tmp_path, _graph())
     log = tmp_path / "queries.log"
-    monkeypatch.delenv("GRAPHIFY_QUERY_LOG_DISABLE", raising=False)
-    monkeypatch.setenv("GRAPHIFY_QUERY_LOG", str(log))
+    monkeypatch.delenv("NESTIY_QUERY_LOG_DISABLE", raising=False)
+    monkeypatch.setenv("NESTIY_QUERY_LOG", str(log))
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "query", "q", "--seed", "build", "--graph", str(graph_path)])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "query", "q", "--seed", "build", "--graph", str(graph_path)])
     mainmod.main()
     capsys.readouterr()
     record = json.loads(log.read_text().strip().splitlines()[-1])

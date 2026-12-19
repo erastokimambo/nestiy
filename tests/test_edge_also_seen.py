@@ -14,9 +14,9 @@ import json
 import pytest
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
-from graphify.build import build_from_json, edge_data
-from graphify.serve import _shortest_path_text
+import nestiy.__main__ as mainmod
+from nestiy.build import build_from_json, edge_data
+from nestiy.serve import _shortest_path_text
 
 REPORT_CS = """\
 public interface IReport { string Build(); }
@@ -145,7 +145,7 @@ def test_cli_path_surfaces_weakest_tag(monkeypatch, tmp_path, capsys):
     p, _ = _path_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv", [
-        "graphify", "path", "report_exporter_run", "report_pdfreport_build", "--graph", str(p)])
+        "nestiy", "path", "report_exporter_run", "report_pdfreport_build", "--graph", str(p)])
     mainmod.main()
     out = capsys.readouterr().out
     assert "--dispatches_to [AMBIGUOUS 0.40/INFERRED 0.75]-->" in out
@@ -162,7 +162,7 @@ def test_mcp_path_surfaces_weakest_tag(tmp_path):
 def test_report_cs_extraction_keeps_semantic_duplicate(tmp_path):
     """End to end on the issue's repro: real C# AST edges + a weaker semantic duplicate."""
     pytest.importorskip("tree_sitter_c_sharp")
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     src = tmp_path / "Report.cs"
     src.write_text(REPORT_CS)
@@ -202,7 +202,7 @@ def test_ts_barrel_reexport_edge_is_a_fixed_point_of_the_build(tmp_path):
     """End to end: the barrel's re_exports edge carries no imports_from sites, and a
     written graph re-fed through the build gives the same edge."""
     pytest.importorskip("tree_sitter_typescript")
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     (tmp_path / "lib").mkdir()
     (tmp_path / "lib" / "x.ts").write_text("export function alpha() { return 1 }\n")

@@ -1,4 +1,4 @@
-"""Regression tests for `graphify path` arrow direction (#849) and determinism +
+"""Regression tests for `nestiy path` arrow direction (#849) and determinism +
 honest edge labels (#2074)."""
 from __future__ import annotations
 import json
@@ -8,8 +8,8 @@ import sys
 import networkx as nx
 import pytest
 from networkx.readwrite import json_graph
-import graphify.__main__ as mainmod
-from graphify.cli import EXIT_AMBIGUOUS, EXIT_NOT_FOUND
+import nestiy.__main__ as mainmod
+from nestiy.cli import EXIT_AMBIGUOUS, EXIT_NOT_FOUND
 
 
 def _write_graph(tmp_path):
@@ -34,7 +34,7 @@ def _write_graph(tmp_path):
 def _run(monkeypatch, graph_path, src, tgt, capsys, *extra):
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", src, tgt, "--graph", str(graph_path), *extra])
+        ["nestiy", "path", src, tgt, "--graph", str(graph_path), *extra])
     mainmod.main()
     return capsys.readouterr().out
 
@@ -106,7 +106,7 @@ def test_endpoint_falls_back_to_score_head(monkeypatch, tmp_path, capsys):
     # and the disconnected components make that a "No path found" exit(0).
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", "Rejection judge", "Judge Helper 0", "--graph", str(p)])
+        ["nestiy", "path", "Rejection judge", "Judge Helper 0", "--graph", str(p)])
     with pytest.raises(SystemExit) as exc_info:
         mainmod.main()
     assert exc_info.value.code == 0
@@ -153,7 +153,7 @@ def test_path_deterministic_across_hash_seeds(tmp_path):
     for seed in ("0", "1", "2", "3", "4", "5", "6", "7"):
         env = {**os.environ, "PYTHONHASHSEED": seed}
         r = subprocess.run(
-            [sys.executable, "-m", "graphify", "path", "Alpha", "Beta", "--graph", str(gp)],
+            [sys.executable, "-m", "nestiy", "path", "Alpha", "Beta", "--graph", str(gp)],
             capture_output=True, text=True, env=env, cwd=str(tmp_path),
         )
         assert r.returncode == 0, r.stderr
@@ -322,7 +322,7 @@ def test_explain_direction_recovered_from_src_tgt_markers(monkeypatch, tmp_path,
     gp.write_text(json.dumps(data))
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "explain", "hub", "--graph", str(gp)])
+        ["nestiy", "explain", "hub", "--graph", str(gp)])
     mainmod.main()
     out = capsys.readouterr().out
     assert "<-- spoke.ts [calls]" in out
@@ -383,7 +383,7 @@ def test_path_refuses_ambiguous_endpoint(monkeypatch, tmp_path, capsys, ends):
     gp = _twin_method_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", *ends, "--graph", str(gp)])
+        ["nestiy", "path", *ends, "--graph", str(gp)])
     with pytest.raises(SystemExit) as exc_info:
         mainmod.main()
     assert exc_info.value.code == EXIT_AMBIGUOUS
@@ -406,7 +406,7 @@ def test_path_endpoint_selects_named_node(monkeypatch, tmp_path, capsys, target)
 
 def test_shortest_path_tool_refuses_ambiguous_endpoint(tmp_path):
     """The MCP `shortest_path` tool shares the resolution and refuses the same way."""
-    from graphify.serve import _shortest_path_text
+    from nestiy.serve import _shortest_path_text
     raw = json.loads(_twin_method_graph(tmp_path).read_text())
     G = json_graph.node_link_graph({**raw, "directed": True}, edges="links")
     out = _shortest_path_text(G, {"source": "run()", "target": ".nonce()"})
@@ -460,7 +460,7 @@ def test_path_refuses_same_file_duplicate_endpoint(monkeypatch, tmp_path, capsys
     gp = _same_file_twin_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", "run()", target, "--graph", str(gp)])
+        ["nestiy", "path", "run()", target, "--graph", str(gp)])
     with pytest.raises(SystemExit) as exc_info:
         mainmod.main()
     assert exc_info.value.code == EXIT_AMBIGUOUS
@@ -485,7 +485,7 @@ def test_path_same_file_endpoints_still_resolve(monkeypatch, tmp_path, capsys):
 def test_ambiguity_hint_names_symbol_not_query(monkeypatch, tmp_path, capsys):
     """`index.ts::foo()` whose path suffix matches two files is refused; the retry
     hint shows `<path>::foo()`, not the query repeated behind another path."""
-    from graphify.serve import _shortest_path_text
+    from nestiy.serve import _shortest_path_text
     gp = _write_nodes(tmp_path, [
         ("a_index_foo", "foo()", "a/index.ts", "L3"),
         ("b_index_foo", "foo()", "b/index.ts", "L3"),
@@ -497,7 +497,7 @@ def test_ambiguity_hint_names_symbol_not_query(monkeypatch, tmp_path, capsys):
     assert "<path>::index.ts::" not in out
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "explain", "index.ts::foo()", "--graph", str(gp)])
+        ["nestiy", "explain", "index.ts::foo()", "--graph", str(gp)])
     with pytest.raises(SystemExit):
         mainmod.main()
     out = capsys.readouterr().out
@@ -532,7 +532,7 @@ def test_path_scoped_endpoint_refuses_when_file_has_no_symbol(monkeypatch, tmp_p
     gp = _cross_file_symbol_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", "src/admin/route.ts::readRoute", "chargeCard", "--graph", str(gp)])
+        ["nestiy", "path", "src/admin/route.ts::readRoute", "chargeCard", "--graph", str(gp)])
     with pytest.raises(SystemExit) as exc_info:
         mainmod.main()
     assert exc_info.value.code == EXIT_NOT_FOUND
@@ -546,7 +546,7 @@ def test_path_scoped_endpoint_refuses_when_file_has_no_symbol(monkeypatch, tmp_p
 
 def test_shortest_path_tool_refuses_scoped_endpoint_miss(tmp_path):
     """The MCP shortest_path tool shares the resolver, so it refuses the same way."""
-    from graphify.serve import _shortest_path_text
+    from nestiy.serve import _shortest_path_text
     raw = json.loads(_cross_file_symbol_graph(tmp_path).read_text())
     G = json_graph.node_link_graph({**raw, "directed": True}, edges="links")
     out = _shortest_path_text(G, {"source": "src/admin/route.ts::readRoute", "target": "chargeCard"})
@@ -593,7 +593,7 @@ def test_path_refuses_endpoint_that_names_no_node(monkeypatch, tmp_path, capsys)
     gp = _no_such_node_graph(tmp_path)
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", _NO_SUCH_NODE, "src/b.ts::format()", "--graph", str(gp)])
+        ["nestiy", "path", _NO_SUCH_NODE, "src/b.ts::format()", "--graph", str(gp)])
     with pytest.raises(SystemExit) as exc_info:
         mainmod.main()
     assert exc_info.value.code == EXIT_NOT_FOUND
@@ -605,7 +605,7 @@ def test_path_refuses_endpoint_that_names_no_node(monkeypatch, tmp_path, capsys)
 
 def test_shortest_path_tool_refuses_endpoint_that_names_no_node(tmp_path):
     """The MCP tool shares the resolver, so a bare name it cannot place is a miss too."""
-    from graphify.serve import _shortest_path_text
+    from nestiy.serve import _shortest_path_text
     raw = json.loads(_no_such_node_graph(tmp_path).read_text())
     G = json_graph.node_link_graph(raw, edges="links")
     out = _shortest_path_text(G, {"source": _NO_SUCH_NODE, "target": "src/b.ts::format()"})
@@ -657,7 +657,7 @@ def test_path_still_refuses_genuinely_ambiguous_label(monkeypatch, tmp_path, cap
     ])
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv",
-        ["graphify", "path", "prepare()", "finish", "--graph", str(gp)])
+        ["nestiy", "path", "prepare()", "finish", "--graph", str(gp)])
     with pytest.raises(SystemExit) as exc_info:
         mainmod.main()
     assert exc_info.value.code == EXIT_AMBIGUOUS
@@ -668,7 +668,7 @@ def test_path_still_refuses_genuinely_ambiguous_label(monkeypatch, tmp_path, cap
 
 def test_shortest_path_tool_accepts_exact_node_id_over_normalizing_decoy(tmp_path):
     """The MCP `shortest_path` tool shares the resolver and the id precedence."""
-    from graphify.serve import _shortest_path_text
+    from nestiy.serve import _shortest_path_text
     raw = json.loads(_normalizing_decoy_graph(tmp_path).read_text())
     G = json_graph.node_link_graph({**raw, "directed": True, "multigraph": True}, edges="links")
     out = _shortest_path_text(G, {"source": "demo::src_alpha_prepare",

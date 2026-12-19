@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.serve import _GraphContextCache
+from nestiy.serve import _GraphContextCache
 
 # Concurrency/timing tests (threads racing a reload); flaky under xdist CPU load.
 pytestmark = pytest.mark.serial

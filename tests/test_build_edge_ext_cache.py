@@ -1,7 +1,7 @@
 """Tests for per-file extension caching in build_from_json's edge guard."""
 from unittest.mock import patch
 
-from graphify import build
+from nestiy import build
 
 _SOURCE_FILES = ("pkg/a.py", "pkg/b.py", "web/c.ts")
 
@@ -41,7 +41,7 @@ def _make_extraction(num_same_lang_edges: int) -> dict:
 
 def _run_and_count_path_calls(num_same_lang_edges: int) -> tuple[int, int]:
     extraction = _make_extraction(num_same_lang_edges)
-    with patch("graphify.build.Path", wraps=build.Path) as path_spy:
+    with patch("nestiy.build.Path", wraps=build.Path) as path_spy:
         G = build.build_from_json(extraction)
     assert G.number_of_edges() == num_same_lang_edges
     assert not G.has_edge("a_0", "ts_0")

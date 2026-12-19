@@ -33,8 +33,8 @@ from pathlib import Path
 
 import pytest
 
-import graphify.extract as extract_mod
-from graphify.watch import (
+import nestiy.extract as extract_mod
+from nestiy.watch import (
     _drain_pending,
     _drain_pending_full,
     _drain_pending_incremental,
@@ -44,7 +44,7 @@ from graphify.watch import (
     _rebuild_lock,
 )
 
-OUT = "graphify-out"
+OUT = "nestiy-out"
 
 
 def _corpus(root: Path) -> Path:

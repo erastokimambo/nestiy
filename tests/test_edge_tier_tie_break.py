@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import pytest
 
-from graphify.build import build_from_json, build_merge, edge_data
-from graphify.cluster import cluster
-from graphify.export import to_json
+from nestiy.build import build_from_json, build_merge, edge_data
+from nestiy.cluster import cluster
+from nestiy.export import to_json
 
 PAIR = ("service_place", "helpers_normalize")
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import networkx as nx
 
-from graphify.build import (
+from nestiy.build import (
     _disambiguate_file_node_labels,
     _is_file_node_label,
     _shortest_unique_suffix,
@@ -95,9 +95,9 @@ def test_three_way_collision_grows_suffix_until_unique():
 def test_end_to_end_build_and_lookup(tmp_path):
     """Full pipeline: two entry-point index.ts files get distinguishable labels
     and both resolve via serve._find_node."""
-    from graphify.extract import extract
-    from graphify.build import build_from_json
-    from graphify.serve import _find_node
+    from nestiy.extract import extract
+    from nestiy.build import build_from_json
+    from nestiy.serve import _find_node
 
     fns = tmp_path / "supabase" / "functions"
     (fns / "process-order").mkdir(parents=True)
@@ -129,7 +129,7 @@ def test_end_to_end_build_and_lookup(tmp_path):
 
 def test_large_collision_group_reassignments():
     """Verify O(M * D) batch reassignment correctly disambiguates large collision groups."""
-    from graphify.build import _file_label_reassignments, _shortest_unique_suffix
+    from nestiy.build import _file_label_reassignments, _shortest_unique_suffix
 
     paths = [f"pkg_{i}/sub_{i % 10}/module_{i % 5}/index.ts" for i in range(200)]
     items = [(f"id_{i}", "index.ts", paths[i]) for i in range(200)]
@@ -145,7 +145,7 @@ def test_large_collision_group_reassignments():
 def test_duplicate_source_files_with_distinct_keys():
     """Multiple nodes pointing to the same source_file (e.g. doc twin / AST twin)
     must both receive the disambiguated label."""
-    from graphify.build import _file_label_reassignments
+    from nestiy.build import _file_label_reassignments
 
     items = [
         ("ast_po", "index.ts", "fn/process-order/index.ts"),

@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.affected import affected_nodes, resolve_seed
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.affected import affected_nodes, resolve_seed
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 
 PKG = {

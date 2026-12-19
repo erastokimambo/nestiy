@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _COMPONENTS = (
     "defmodule MyAppWeb.CoreComponents do\n"
@@ -32,7 +32,7 @@ def _cross_file_calls(tmp_path: Path, files: dict[str, str]) -> set[tuple[str, s
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
         paths.append(path)
-    result = extract(paths, cache_root=tmp_path / "graphify-out")
+    result = extract(paths, cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"] for n in result["nodes"]}
     return {
         (label[e["source"]], label[e["target"]])
@@ -171,7 +171,7 @@ def test_same_file_sibling_module_does_not_steal_a_bare_call(tmp_path: Path):
         "  end\n"
         "end\n"
     )
-    result = extract([path], cache_root=tmp_path / "graphify-out")
+    result = extract([path], cache_root=tmp_path / "nestiy-out")
     go_nid = next(n["id"] for n in result["nodes"] if n["label"] == "go()")
     targets = [
         e["target"] for e in result["edges"]
@@ -203,9 +203,9 @@ def test_same_file_own_module_call_still_resolves(tmp_path: Path):
 
 
 def test_imported_call_survives_incremental_rebuild(tmp_path: Path):
-    """On `graphify update` the unchanged helpers file arrives only as
+    """On `nestiy update` the unchanged helpers file arrives only as
     resolution-context nodes; its module must still count as in scope."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = tmp_path / "corpus"
     corpus.mkdir()
@@ -225,7 +225,7 @@ def test_imported_call_survives_incremental_rebuild(tmp_path: Path):
         )
 
     caller.write_text(_caller(), encoding="utf-8")
-    graph_path = corpus / "graphify-out" / "graph.json"
+    graph_path = corpus / "nestiy-out" / "graph.json"
 
     def calls() -> set[tuple[str, str]]:
         data = json.loads(graph_path.read_text(encoding="utf-8"))

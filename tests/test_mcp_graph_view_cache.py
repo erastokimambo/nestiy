@@ -12,7 +12,7 @@ import json
 import networkx as nx
 from networkx.readwrite import json_graph
 
-from graphify.serve import (
+from nestiy.serve import (
     _load_graph,
     _path_search_graph,
     _query_graph_text,

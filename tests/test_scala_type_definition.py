@@ -21,7 +21,7 @@ the `val`/`var` context split is preserved rather than flattened.
 """
 from pathlib import Path
 
-from graphify.extract import extract_scala
+from nestiy.extract import extract_scala
 
 SRC = '''\
 class Marker

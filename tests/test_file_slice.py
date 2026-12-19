@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify import llm
-from graphify.file_slice import (
+from nestiy import llm
+from nestiy.file_slice import (
     FileSlice,
     bisect_slice,
     expand_oversized_files,

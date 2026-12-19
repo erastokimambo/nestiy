@@ -11,9 +11,9 @@ import json
 
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
-from graphify.build import build_from_json
-from graphify.serve import _path_confidence_line, _shortest_path_text
+import nestiy.__main__ as mainmod
+from nestiy.build import build_from_json
+from nestiy.serve import _path_confidence_line, _shortest_path_text
 
 REPORT_SUMMARY = "Path confidence: INFERRED (weakest hop 2: dispatches_to, score 0.75)"
 
@@ -23,7 +23,7 @@ def _node(nid, label):
 
 
 def _report_graph():
-    """The graph `graphify update` builds for the issue's Report.cs repro."""
+    """The graph `nestiy update` builds for the issue's Report.cs repro."""
     return build_from_json({
         "nodes": [
             _node("report_exporter_run", ".Run()"),
@@ -47,7 +47,7 @@ def test_cli_path_prints_weakest_hop(monkeypatch, tmp_path, capsys):
     p.write_text(json.dumps(json_graph.node_link_data(_report_graph(), edges="links")))
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setattr(mainmod.sys, "argv", [
-        "graphify", "path", "report_exporter_run", "report_pdfreport_build", "--graph", str(p)])
+        "nestiy", "path", "report_exporter_run", "report_pdfreport_build", "--graph", str(p)])
     mainmod.main()
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "Shortest path (2 hops):"

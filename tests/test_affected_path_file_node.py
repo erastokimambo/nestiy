@@ -25,7 +25,7 @@ from pathlib import Path
 
 import networkx as nx
 
-from graphify.affected import load_graph, resolve_seed
+from nestiy.affected import load_graph, resolve_seed
 
 PYTHON = sys.executable
 
@@ -125,10 +125,10 @@ def test_ambiguous_file_shaped_labels_still_refuse_to_guess():
     assert resolve_seed(graph, "app/alpha/hooks.py") is None
 
 
-def _run_graphify(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
+def _run_nestiy(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
     return subprocess.run(
-        [PYTHON, "-m", "graphify"] + args,
+        [PYTHON, "-m", "nestiy"] + args,
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -161,12 +161,12 @@ def _write_repro(root: Path, *, head: str) -> None:
 
 
 def _build(root: Path) -> dict:
-    result = _run_graphify(
+    result = _run_nestiy(
         ["update", str(root), "--force", "--no-cluster"], cwd=root
     )
     assert result.returncode == 0, result.stderr[-2000:]
     return json.loads(
-        (root / "graphify-out" / "graph.json").read_text(encoding="utf-8")
+        (root / "nestiy-out" / "graph.json").read_text(encoding="utf-8")
     )
 
 
@@ -190,12 +190,12 @@ def test_affected_cli_resolves_shared_basename_with_docstring(tmp_path):
 
     file_node = _file_node_id(graph, "app/alpha/hooks.py")
     assert graph["nodes"] and resolve_seed(
-        load_graph(tmp_path / "graphify-out" / "graph.json"),
+        load_graph(tmp_path / "nestiy-out" / "graph.json"),
         "app/alpha/hooks.py",
         root=tmp_path,
     ) == file_node
 
-    result = _run_graphify(["affected", "app/alpha/hooks.py"], cwd=tmp_path)
+    result = _run_nestiy(["affected", "app/alpha/hooks.py"], cwd=tmp_path)
     assert "No unique node match" not in result.stdout
     assert "main.py" in result.stdout
 
@@ -211,7 +211,7 @@ def test_affected_cli_resolves_shared_basename_without_docstring(tmp_path):
 
     file_node = _file_node_id(graph, "app/alpha/hooks.py")
     assert resolve_seed(
-        load_graph(tmp_path / "graphify-out" / "graph.json"),
+        load_graph(tmp_path / "nestiy-out" / "graph.json"),
         "app/alpha/hooks.py",
         root=tmp_path,
     ) == file_node

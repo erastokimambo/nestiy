@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-import graphify.__main__ as mainmod
-from graphify.extract import extract
-from graphify.watch import _rebuild_code
+import nestiy.__main__ as mainmod
+from nestiy.extract import extract
+from nestiy.watch import _rebuild_code
 
 
 def _calls(tmp_path, source, *, incremental=False, extra_sources=None, confidence=None):
@@ -472,19 +472,19 @@ function invoke(owner: Owner, replacement: Owner) {
     "export interface Owner { run(): void }\nexport interface Owner { stop(): void }\n",
 ], ids=["object-alias", "merged-interface"])
 def test_changed_destructured_callers_reuse_saved_type_facts(tmp_path, monkeypatch, use_watch, owner):
-    monkeypatch.setenv("GRAPHIFY_MAX_WORKERS", "1")
+    monkeypatch.setenv("NESTIY_MAX_WORKERS", "1")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     (tmp_path / "owner.ts").write_text(owner, encoding="utf-8")
     (tmp_path / "api.ts").write_text("export { Owner } from './owner';\n", encoding="utf-8")
     caller = tmp_path / "caller.ts"
-    graph_path = tmp_path / "graphify-out" / "graph.json"
+    graph_path = tmp_path / "nestiy-out" / "graph.json"
 
     def graph_call(incremental):
         if use_watch:
             assert _rebuild_code(tmp_path, incremental=incremental, no_cluster=True)
         else:
             monkeypatch.setattr(mainmod.sys, "argv", [
-                "graphify", "extract", str(tmp_path), "--code-only", "--no-cluster",
+                "nestiy", "extract", str(tmp_path), "--code-only", "--no-cluster",
             ])
             try:
                 mainmod.main()

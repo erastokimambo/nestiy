@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.build import _lost_saved_semantic_nodes, build_from_json
-from graphify.export import to_json
-from graphify.watch import _check_shrink
+from nestiy.build import _lost_saved_semantic_nodes, build_from_json
+from nestiy.export import to_json
+from nestiy.watch import _check_shrink
 
 
 def _sem(node_id: str, label: str, sf: str) -> dict:
@@ -218,7 +218,7 @@ def test_file_mention_matching_two_ast_files_is_still_lost():
 
 def _mixed_saved_graph(tmp_path: Path) -> Path:
     # A saved graph that still holds the mention beside its AST file node,
-    # as reported on #4389 for graphifyy 0.9.95.
+    # as reported on #4389 for nestiy 0.9.95.
     out = tmp_path / "graph.json"
     out.write_text(json.dumps({
         "directed": False,
@@ -259,7 +259,7 @@ def test_to_json_new_twin_does_not_offset_another_loss(tmp_path, capsys):
 
 def test_same_source_yaml_semantic_evidence_survives_new_ast_full_build(tmp_path):
     """#4896: updating a formerly semantic-only YAML must retain source-specific
-    rationale even when that exact YAML becomes AST-extractable in newer Graphify.
+    rationale even when that exact YAML becomes AST-extractable in newer Nestiy.
     """
     rich = {**_mention("legacy_yaml_id", "automation.yaml", "config/automation.yaml"),
             "file_type": "document", "rationale": "Reviewed migration contract"}

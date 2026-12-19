@@ -12,7 +12,7 @@ to its `implements` / `inherits` edge.
 """
 from __future__ import annotations
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _TEMPERATURES = "pub struct Celsius(pub f64);\npub struct Fahrenheit(pub f64);\n"
 _JOBS = "pub struct Job;\npub struct Report;\n"
@@ -20,7 +20,7 @@ _JOBS = "pub struct Job;\npub struct Report;\n"
 
 def _check_trait_edges(tmp_path, source, expected):
     (tmp_path / "lib.rs").write_text(source, encoding="utf-8")
-    r = extract([tmp_path / "lib.rs"], cache_root=tmp_path / "graphify-out")
+    r = extract([tmp_path / "lib.rs"], cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"] for n in r["nodes"]}
     got = {
         (label[e["source"]], e["relation"], label[e["target"]])

@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify import cache
+from nestiy import cache
 
 
 def _settle(path: Path) -> None:
@@ -74,7 +74,7 @@ def test_file_hash_is_order_independent_across_roots(tmp_path, monkeypatch):
     root) that enters the digest, so the same (file, root) returns the same
     digest regardless of what root was hashed first."""
     import hashlib
-    from graphify import cache
+    from nestiy import cache
     monkeypatch.setattr(cache, "_stat_index", {})
     monkeypatch.setattr(cache, "_stat_index_root", None)
 
@@ -106,7 +106,7 @@ def test_file_hash_is_order_independent_across_roots(tmp_path, monkeypatch):
 def test_file_hash_ignores_legacy_unsalted_entry(tmp_path, monkeypatch):
     """A pre-#1989 entry carrying a bare "hash" (no salt) is never trusted."""
     import hashlib
-    from graphify import cache
+    from nestiy import cache
     monkeypatch.setattr(cache, "_stat_index", {})
     monkeypatch.setattr(cache, "_stat_index_root", None)
     f = tmp_path / "m.py"; f.write_text("x = 1\n")
@@ -123,7 +123,7 @@ def test_file_hash_ignores_legacy_unsalted_entry(tmp_path, monkeypatch):
 # --- manifest MD5 ------------------------------------------------------------
 
 def _fresh_index(monkeypatch):
-    import graphify.cache as cache
+    import nestiy.cache as cache
     monkeypatch.setattr(cache, "_stat_index", {})
     monkeypatch.setattr(cache, "_stat_index_root", None)
     monkeypatch.setattr(cache, "_RUN_MD5", {})
@@ -136,7 +136,7 @@ def test_word_count_and_hash_matches_count_words(tmp_path, monkeypatch):
     """The fused read must reproduce count_words() exactly, including CRLF and
     a missing trailing newline, and store the same digest file_hash() computes."""
     import hashlib
-    from graphify.detect import count_words
+    from nestiy.detect import count_words
 
     cache = _fresh_index(monkeypatch)
     cases = {
@@ -258,7 +258,7 @@ def test_markdown_ast_hash_keeps_frontmatter_after_word_count_priming(tmp_path):
     """detect()'s word count primes the plain (frontmatter-stripped) Markdown
     digest. An AST caller asks for the digest WITH frontmatter; it must not be
     served the primed one, or a frontmatter-only edit would reuse a stale entry."""
-    from graphify import cache
+    from nestiy import cache
 
     root = tmp_path
     doc = root / "page.md"

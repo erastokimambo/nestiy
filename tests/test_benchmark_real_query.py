@@ -1,4 +1,4 @@
-"""`graphify benchmark` counts the answer query_graph really returns."""
+"""`nestiy benchmark` counts the answer query_graph really returns."""
 from __future__ import annotations
 
 import json
@@ -7,8 +7,8 @@ import networkx as nx
 import pytest
 from networkx.readwrite import json_graph
 
-from graphify.benchmark import _estimate_tokens, _query_subgraph_tokens, run_benchmark
-from graphify.serve import _load_graph, _query_graph_text, _read_graph
+from nestiy.benchmark import _estimate_tokens, _query_subgraph_tokens, run_benchmark
+from nestiy.serve import _load_graph, _query_graph_text, _read_graph
 
 
 def _write(G: nx.Graph, path) -> str:

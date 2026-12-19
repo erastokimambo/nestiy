@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _BASE = "class Base:\n    def m(self):\n        return 1\n"
 
@@ -37,7 +37,7 @@ def _write(root: Path, files: dict[str, str]) -> list[Path]:
 
 
 def _calls(tmp_path, files: dict[str, str]):
-    r = extract(_write(tmp_path, files), cache_root=tmp_path / "graphify-out", parallel=False)
+    r = extract(_write(tmp_path, files), cache_root=tmp_path / "nestiy-out", parallel=False)
     nodes = {n["id"]: n for n in r["nodes"]}
     edges = [e for e in r["edges"] if e["relation"] == "calls"]
     return nodes, edges
@@ -130,7 +130,7 @@ def test_a_base_from_outside_or_not_imported_emits_no_edge(tmp_path):
 
 
 def _rebuild_calls(root: Path) -> set[tuple[str, str]]:
-    g = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    g = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     return {(e["source"], e["target"]) for e in g.get("links", g.get("edges", [])) if e["relation"] == "calls"}
 
 
@@ -149,7 +149,7 @@ _CHANGED = ("child.py", "grand.py", "deep.py")
 def test_changed_files_rebuild_matches_a_full_build(tmp_path):
     """The changed file's base sits in an unchanged file (a name stub in that batch),
     and an unchanged class's opaque base must still stop the walk."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     inc, full = tmp_path / "inc", tmp_path / "full"
     for root in (inc, full):
@@ -177,7 +177,7 @@ def test_incremental_extract_matches_a_full_extract(tmp_path):
         _write(root, _CHAIN)
 
     def run(root: Path) -> None:
-        r = subprocess.run([sys.executable, "-m", "graphify", "extract", str(root), "--code-only", "--no-cluster"],
+        r = subprocess.run([sys.executable, "-m", "nestiy", "extract", str(root), "--code-only", "--no-cluster"],
                            cwd=root, env=env, capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-2000:]
 
@@ -197,9 +197,9 @@ def test_incremental_extract_matches_a_full_extract(tmp_path):
 def test_schema_bump_retires_entries_cached_without_the_opaque_base_marker(tmp_path, monkeypatch):
     """An entry from schema 6 has no `python_opaque_bases` marker; replaying it would
     walk through `Mid(lib.Thing, Base)` and bind `Grand.run -> Base.m`."""
-    import graphify.cache as cache_mod
-    from graphify.cache import save_cached
-    from graphify.extract import extract_python
+    import nestiy.cache as cache_mod
+    from nestiy.cache import save_cached
+    from nestiy.extract import extract_python
 
     paths = _write(tmp_path, _CHAIN)
     current_schema = cache_mod._AST_CACHE_SCHEMA

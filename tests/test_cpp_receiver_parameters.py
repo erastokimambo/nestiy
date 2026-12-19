@@ -15,7 +15,7 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 THING_H = (
     "#pragma once\n"

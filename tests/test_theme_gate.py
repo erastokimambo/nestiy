@@ -24,7 +24,7 @@ def _theme(tmp_path: Path, files: dict[str, str]) -> Path:
 
 
 def _graph(root: Path, nodes: list[dict], links: list[dict]) -> None:
-    out = root / "graphify-out"
+    out = root / "nestiy-out"
     out.mkdir(exist_ok=True)
     (out / "graph.json").write_text(json.dumps({"nodes": nodes, "links": links}), encoding="utf-8")
 
@@ -38,7 +38,7 @@ def _edge(src: str, tgt: str, file: str, loc: str, **kw) -> dict:
 
 
 def _measure(root: Path, cats: str) -> dict:
-    return gate.measure(root, gate.Graph(root / "graphify-out" / "graph.json", root), cats)
+    return gate.measure(root, gate.Graph(root / "nestiy-out" / "graph.json", root), cats)
 
 
 # ------------------------------------------------------------------ masking
@@ -277,7 +277,7 @@ def test_default_categories_measure_all_six(tmp_path):
 
 
 def test_real_extractor_covers_custom_elements_and_css_classes(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     root = _theme(tmp_path / "theme", {
         "layout/theme.liquid": "{{ content_for_layout }}\n",

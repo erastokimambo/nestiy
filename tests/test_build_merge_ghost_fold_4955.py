@@ -3,8 +3,8 @@ the intentional ghost folds of build_from_json (#1145, #3344, #3705) as drops.
 """
 import json
 
-from graphify.build import build_merge
-from graphify.export import to_json
+from nestiy.build import build_merge
+from nestiy.export import to_json
 
 EMPTY = {"nodes": [], "edges": [], "hyperedges": []}
 

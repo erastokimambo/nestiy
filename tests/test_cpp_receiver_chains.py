@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 HEADER = """
@@ -138,7 +138,7 @@ def test_unsupported_pointer_wrappers_do_not_unwrap(tmp_path, wrapper):
 
 
 def test_prior_ast_cache_is_not_reused(tmp_path, monkeypatch):
-    import graphify.cache as cache
+    import nestiy.cache as cache
     current = cache._AST_CACHE_SCHEMA
     assert current > 40
     with monkeypatch.context() as old:

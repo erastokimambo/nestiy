@@ -1,8 +1,8 @@
-"""Regression tests for malformed non-dict entries and null labels in graphify.dedup."""
+"""Regression tests for malformed non-dict entries and null labels in nestiy.dedup."""
 
 from __future__ import annotations
 
-from graphify.dedup import deduplicate_entities
+from nestiy.dedup import deduplicate_entities
 
 
 def test_dedup_skips_non_dict_nodes_edges_and_hyperedges() -> None:

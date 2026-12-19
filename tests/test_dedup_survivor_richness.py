@@ -9,7 +9,7 @@ were discarded every time the pattern occurred. Richness now decides first
 a loser carried.
 """
 
-from graphify.dedup import _pick_winner, deduplicate_entities
+from nestiy.dedup import _pick_winner, deduplicate_entities
 
 
 def _rich(**over):
@@ -80,7 +80,7 @@ def test_chunk_suffix_still_dominates_richness():
 
 
 def test_richness_counts_content_not_placement():
-    from graphify.dedup import _content_richness
+    from nestiy.dedup import _content_richness
 
     assert _content_richness(_shallow()) == 0
     assert _content_richness(_rich()) > _content_richness(
@@ -102,7 +102,7 @@ def test_provenance_beats_a_richer_sourceless_stub():
         "source_file": "", "type": "external", "external": True,
         "_origin": "semantic",
     }
-    from graphify.dedup import _content_richness
+    from nestiy.dedup import _content_richness
     assert _content_richness(stub) > _content_richness(real), (
         "test fixture: the stub must out-score the real node on pure "
         "field count for this to exercise the bug"
@@ -141,7 +141,7 @@ def test_located_record_beats_a_richer_source_file_only_stub():
         "source_file": "docs/guide.md", "source_location": None,
         "attributes": {"kind": "section"}, "description": "extra content",
     }
-    from graphify.dedup import _content_richness
+    from nestiy.dedup import _content_richness
     assert _content_richness(unlocated_but_richer) > _content_richness(located), (
         "test fixture: the unlocated stub must out-score the located node "
         "on pure field count for this to exercise the bug"
@@ -181,7 +181,7 @@ def test_a_stray_source_location_without_a_source_file_grants_no_edge():
         "source_file": "", "attributes": {"kind": "section"},
         "description": "more content",
     }
-    from graphify.dedup import _content_richness
+    from nestiy.dedup import _content_richness
     assert _content_richness(richer_bare) > _content_richness(stray_location), (
         "test fixture: the bare candidate must out-score the stray-location "
         "one on richness for this to exercise the gate"

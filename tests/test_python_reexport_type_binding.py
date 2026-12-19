@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 
 def _edge_set(G):
@@ -52,7 +52,7 @@ def test_reexported_type_reference_binds_to_single_located_def(tmp_path: Path) -
         tmp_path / "config" / "settings" / "_models.py",
         tmp_path / "app" / "service.py",
     ]
-    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache")
+    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache")
 
     assert _settings_stub_count(res) == 0, "no sourceless per-file Settings stub should survive"
     G = build_from_json(res, root=str(tmp_path), directed=True)
@@ -72,7 +72,7 @@ def test_unresolved_type_references_coalesce_to_unique_def(tmp_path: Path) -> No
     (tmp_path / "b.py").write_text("class B(Settings):\n    pass\n", encoding="utf-8")
 
     paths = [tmp_path / "pkg" / "_models.py", tmp_path / "a.py", tmp_path / "b.py"]
-    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "graphify-cache")
+    res = extract(paths, root=tmp_path, parallel=False, cache_root=tmp_path / "nestiy-cache")
 
     assert _settings_stub_count(res) == 0
     G = build_from_json(res, root=str(tmp_path), directed=True)

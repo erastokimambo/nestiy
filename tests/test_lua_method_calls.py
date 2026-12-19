@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _write(path: Path, text: str) -> Path:

@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
-from graphify.extract import _make_id, extract, extract_liquid
+from nestiy.extract import _make_id, extract, extract_liquid
 
 FIXTURE = Path(__file__).parent / "fixtures" / "liquid_theme"
 BROKEN = Path(__file__).parent / "fixtures" / "liquid_theme_broken"
@@ -55,9 +55,9 @@ def _targets(root: Path, rel: str) -> list[tuple[str, str, str]]:
 
 
 def test_liquid_registered():
-    from graphify.detect import CODE_EXTENSIONS
-    from graphify.extract import _DISPATCH
-    from graphify.extractors import LANGUAGE_EXTRACTORS
+    from nestiy.detect import CODE_EXTENSIONS
+    from nestiy.extract import _DISPATCH
+    from nestiy.extractors import LANGUAGE_EXTRACTORS
 
     assert ".liquid" in CODE_EXTENSIONS
     assert _DISPATCH.get(".liquid") is extract_liquid
@@ -67,8 +67,8 @@ def test_liquid_registered():
 def test_tracer_render_reaches_affected(tmp_path):
     import networkx as nx
 
-    from graphify.affected import affected_nodes
-    from graphify.build import build_from_json
+    from nestiy.affected import affected_nodes
+    from nestiy.build import build_from_json
 
     theme = tmp_path / "theme"
     shutil.copytree(FIXTURE, theme)
@@ -215,7 +215,7 @@ def test_translation_keys_with_line_comments_in_the_locale(tmp_path):
 
 
 def test_asset_edges_survive_the_build_when_siblings_share_a_stem(tmp_path):
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     root = _theme(tmp_path, {
         "assets/app.css": "a{}\n",
@@ -364,7 +364,7 @@ def test_broken_fixture_lists_exactly_three_unresolved(tmp_path):
 
 
 def test_unresolved_survives_build_and_export(tmp_path):
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     theme = tmp_path / "theme"
     shutil.copytree(BROKEN, theme)
@@ -405,11 +405,11 @@ def test_no_locale_no_t_edges_and_no_unresolved_t(tmp_path):
 
 def _graph_json(theme: Path) -> dict:
     proc = subprocess.run(
-        [sys.executable, "-m", "graphify", "update", str(theme)],
+        [sys.executable, "-m", "nestiy", "update", str(theme)],
         capture_output=True, text=True, timeout=300, check=False,
     )
     assert proc.returncode == 0, proc.stderr[-500:]
-    return json.loads((theme / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((theme / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _links(graph: dict) -> list[dict]:
@@ -643,7 +643,7 @@ def test_settings_in_nested_comment_and_t_prefix_ignored(tmp_path):
 
 
 def test_settings_hostile_schema_is_treated_as_missing(tmp_path, monkeypatch):
-    from graphify.extractors import liquid
+    from nestiy.extractors import liquid
 
     root = _theme(tmp_path, {"layout/password.liquid": "{{ settings.logo }}\n", "config/settings_schema.json": "[{"})
     edges = _used(root, "layout/password.liquid")
@@ -854,7 +854,7 @@ def test_metafield_without_definition_warns_instead_of_raising(tmp_path):
 
 
 def test_metafield_without_definitions_file_or_with_a_hostile_one_warns(tmp_path, monkeypatch):
-    from graphify.extractors import liquid
+    from nestiy.extractors import liquid
 
     for i, content in enumerate((None, "{[", "x" * 64)):
         sub = tmp_path / f"t{i}"
@@ -881,7 +881,7 @@ def test_metafield_warning_shows_in_explain(tmp_path):
         "links": [],
     }), encoding="utf-8")
     out = subprocess.run(
-        [sys.executable, "-m", "graphify", "explain", "metafields.ns.k", "--graph", str(graph)],
+        [sys.executable, "-m", "nestiy", "explain", "metafields.ns.k", "--graph", str(graph)],
         capture_output=True, text=True, timeout=60,
     )
     assert out.returncode == 0, out.stderr
@@ -931,7 +931,7 @@ def test_css_liquid_keeps_raw_content_and_blanks_tags(tmp_path):
 
 
 def test_css_liquid_strip_preserves_line_structure():
-    from graphify.extractors.liquid import _strip_liquid
+    from nestiy.extractors.liquid import _strip_liquid
 
     src = "a{% comment %}\nb{% comment %}\nc{% endcomment %}\nd{% endcomment %}\ne {{ x\n}} f\n{% if %}"
     out = _strip_liquid(src)
@@ -945,7 +945,7 @@ def test_js_liquid_import_has_no_cycle_in_a_clean_process(tmp_path):
     root = _theme(tmp_path, {"assets/a.js.liquid": "function f() {}\n"})
     code = (
         "import sys; from pathlib import Path; "
-        "from graphify.extractors.liquid import extract_liquid; "
+        "from nestiy.extractors.liquid import extract_liquid; "
         "r = extract_liquid(Path(sys.argv[1])); "
         "assert 'error' not in r, r; "
         "assert any(n['label'] == 'f()' for n in r['nodes']), r['nodes']"
@@ -1061,7 +1061,7 @@ _EL_JS = "// el\n\ncustomElements.define('x-popover', class extends HTMLElement 
 
 
 def _ce_graph(root: Path):
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     files = sorted([*root.rglob("*.liquid"), *root.rglob("*.js")])
     return build_from_json(extract(files, cache_root=root, root=root, parallel=False), directed=True)
@@ -1117,7 +1117,7 @@ def test_custom_element_in_comment_schema_and_closing_tag_makes_nothing(tmp_path
 
 
 def test_custom_element_affected_from_the_js_lists_the_liquid(tmp_path):
-    from graphify.affected import affected_nodes
+    from nestiy.affected import affected_nodes
 
     root = _theme(tmp_path, {
         "assets/el.js": _EL_JS,

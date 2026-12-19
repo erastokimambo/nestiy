@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from graphify import llm
+from nestiy import llm
 
 _ENVELOPE = {
     "type": "result",
@@ -189,9 +189,9 @@ def test_call_llm_model_precedence(
     monkeypatch, env_model, explicit_model, expected_model,
 ):
     """Plain Claude CLI calls honor the env model without changing explicit defaults."""
-    monkeypatch.delenv("GRAPHIFY_CLAUDE_CLI_MODEL", raising=False)
+    monkeypatch.delenv("NESTIY_CLAUDE_CLI_MODEL", raising=False)
     if env_model is not None:
-        monkeypatch.setenv("GRAPHIFY_CLAUDE_CLI_MODEL", env_model)
+        monkeypatch.setenv("NESTIY_CLAUDE_CLI_MODEL", env_model)
     envelope = dict(_ENVELOPE, result="a fine label")
     completed = MagicMock(returncode=0, stdout=json.dumps(envelope), stderr="")
     with patch("shutil.which", return_value="/fake/bin/claude"), \
@@ -213,7 +213,7 @@ def test_call_llm_model_precedence(
 
 def test_label_batch_uses_claude_cli_model_env(monkeypatch):
     """The label call chain forwards env-only model selection and still parses labels."""
-    monkeypatch.setenv("GRAPHIFY_CLAUDE_CLI_MODEL", "haiku")
+    monkeypatch.setenv("NESTIY_CLAUDE_CLI_MODEL", "haiku")
     envelope = dict(_ENVELOPE, result=json.dumps({"7": "Model Routing"}))
     completed = MagicMock(returncode=0, stdout=json.dumps(envelope), stderr="")
     with patch("shutil.which", return_value="/fake/bin/claude"), \
@@ -229,7 +229,7 @@ def test_label_batch_uses_claude_cli_model_env(monkeypatch):
 
 @pytest.mark.parametrize("extracting", [True, False])
 def test_extra_args_reach_claude_cli_as_separate_arguments(fake_claude, monkeypatch, extracting):
-    monkeypatch.setenv("GRAPHIFY_CLAUDE_CLI_ARGS", """--strict-mcp-config --mcp-config '{"mcpServers":{}}'""")
+    monkeypatch.setenv("NESTIY_CLAUDE_CLI_ARGS", """--strict-mcp-config --mcp-config '{"mcpServers":{}}'""")
     if extracting:
         llm._call_claude_cli("source")
     else:
@@ -240,8 +240,8 @@ def test_extra_args_reach_claude_cli_as_separate_arguments(fake_claude, monkeypa
 
 
 def test_malformed_extra_args_report_the_setting(fake_claude, monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_CLAUDE_CLI_ARGS", "--add-dir 'unfinished")
-    with pytest.raises(ValueError, match="GRAPHIFY_CLAUDE_CLI_ARGS"):
+    monkeypatch.setenv("NESTIY_CLAUDE_CLI_ARGS", "--add-dir 'unfinished")
+    with pytest.raises(ValueError, match="NESTIY_CLAUDE_CLI_ARGS"):
         llm._call_llm("label", backend="claude-cli")
     fake_claude.assert_not_called()
 
@@ -335,7 +335,7 @@ def test_extraction_instructions_ride_in_user_turn(fake_claude):
     llm._call_claude_cli("UNIQUE_SOURCE_MARKER", max_tokens=8192)
     sent = fake_claude.call_args.kwargs["input"]
     # schema text from _extraction_system
-    assert "graphify semantic extraction agent" in sent
+    assert "nestiy semantic extraction agent" in sent
     # explicit imperative appended before the source
     assert "output ONLY the JSON object" in sent
     # the caller's source payload is preserved
@@ -354,14 +354,14 @@ def test_user_turn_preserves_untrusted_source_guardrails(fake_claude):
 # Newer Claude Code CLIs treat a bare file-dump prompt as an agentic task and
 # REPORT the extraction in prose instead of returning JSON, so the graph comes
 # out empty and adaptive-retry bisects forever. When the CLI supports
-# `--json-schema`, graphify constrains the output shape structurally so the
+# `--json-schema`, nestiy constrains the output shape structurally so the
 # model must emit the object regardless of framing. Older CLIs that predate the
 # flag fall back to the user-turn prompt, unchanged.
 
 
 def test_json_schema_flag_added_when_cli_supports_it(monkeypatch, fake_claude):
     """When the CLI advertises --json-schema, it is passed with a schema that
-    pins the top-level {nodes, edges} shape graphify parses."""
+    pins the top-level {nodes, edges} shape nestiy parses."""
     monkeypatch.setattr(llm, "_claude_cli_supports_json_schema", lambda cmd: True)
     llm._call_claude_cli("dummy source", max_tokens=8192)
     argv = fake_claude.call_args.args[0]
@@ -485,37 +485,37 @@ def test_non_windows_uses_bare_claude(monkeypatch):
     assert argv[0] == "claude"
 
 
-# ---------- GRAPHIFY_API_TIMEOUT honoured by all backends ----------
+# ---------- NESTIY_API_TIMEOUT honoured by all backends ----------
 
 
 def test_resolve_api_timeout_default(monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_API_TIMEOUT", raising=False)
+    monkeypatch.delenv("NESTIY_API_TIMEOUT", raising=False)
     assert llm._resolve_api_timeout() == 600.0
 
 
 def test_resolve_api_timeout_env_override(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_API_TIMEOUT", "45")
+    monkeypatch.setenv("NESTIY_API_TIMEOUT", "45")
     assert llm._resolve_api_timeout() == 45.0
 
 
 def test_resolve_api_timeout_ignores_invalid(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_API_TIMEOUT", "not-a-number")
+    monkeypatch.setenv("NESTIY_API_TIMEOUT", "not-a-number")
     assert llm._resolve_api_timeout() == 600.0
 
 
 def test_resolve_api_timeout_ignores_nonpositive(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_API_TIMEOUT", "0")
+    monkeypatch.setenv("NESTIY_API_TIMEOUT", "0")
     assert llm._resolve_api_timeout() == 600.0
 
 
 def test_claude_cli_extraction_honours_timeout(monkeypatch, fake_claude):
-    monkeypatch.setenv("GRAPHIFY_API_TIMEOUT", "30")
+    monkeypatch.setenv("NESTIY_API_TIMEOUT", "30")
     llm._call_claude_cli("dummy", max_tokens=8192)
     assert fake_claude.call_args.kwargs["timeout"] == 30.0
 
 
 def test_call_llm_claude_cli_branch_honours_timeout(monkeypatch, fake_claude):
-    monkeypatch.setenv("GRAPHIFY_API_TIMEOUT", "30")
+    monkeypatch.setenv("NESTIY_API_TIMEOUT", "30")
     llm._call_llm(prompt="x", backend="claude-cli", max_tokens=10)
     assert fake_claude.call_args.kwargs["timeout"] == 30.0
 

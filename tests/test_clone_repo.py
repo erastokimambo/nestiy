@@ -6,7 +6,7 @@ from unittest import mock
 
 import pytest
 
-from graphify.cli import _clone_repo
+from nestiy.cli import _clone_repo
 
 
 @pytest.mark.parametrize(
@@ -35,11 +35,11 @@ def test_clone_repo_rejects_traversal_and_non_github_urls(
 @pytest.mark.parametrize(
     ("url", "expected_git_url", "expected_rel"),
     [
-        ("https://github.com/Graphify-Labs/graphify", "https://github.com/Graphify-Labs/graphify.git", ("Graphify-Labs", "graphify")),
-        ("https://www.github.com/Graphify-Labs/graphify", "https://www.github.com/Graphify-Labs/graphify.git", ("Graphify-Labs", "graphify")),
-        ("http://github.com/Graphify-Labs/graphify", "http://github.com/Graphify-Labs/graphify.git", ("Graphify-Labs", "graphify")),
+        ("https://github.com/erastokimambo/nestiy", "https://github.com/erastokimambo/nestiy.git", ("erastokimambo", "nestiy")),
+        ("https://github.com/erastokimambo/nestiy", "https://github.com/erastokimambo/nestiy.git", ("erastokimambo", "nestiy")),
+        ("http://github.com/erastokimambo/nestiy", "http://github.com/erastokimambo/nestiy.git", ("erastokimambo", "nestiy")),
         ("https://github.com/vercel/next.js.git", "https://github.com/vercel/next.js.git", ("vercel", "next.js")),
-        ("git@github.com:Graphify-Labs/graphify.git", "git@github.com:Graphify-Labs/graphify.git", ("Graphify-Labs", "graphify")),
+        ("git@github.com:erastokimambo/nestiy.git", "git@github.com:erastokimambo/nestiy.git", ("erastokimambo", "nestiy")),
         ("ssh://git@github.com/a/b", "ssh://git@github.com/a/b.git", ("a", "b")),
         ("ssh://github.com/a/b", "ssh://github.com/a/b.git", ("a", "b")),
         ("github.com:a/b", "github.com:a/b.git", ("a", "b")),
@@ -57,7 +57,7 @@ def test_clone_repo_accepts_valid_github_urls(
     ok = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
     with mock.patch.object(subprocess, "run", return_value=ok) as run_mock:
         dest = _clone_repo(url)
-    expected_dest = (tmp_path / ".graphify" / "repos" / expected_rel[0] / expected_rel[1]).resolve()
+    expected_dest = (tmp_path / ".nestiy" / "repos" / expected_rel[0] / expected_rel[1]).resolve()
     assert dest == expected_dest
     run_mock.assert_called_once_with(
         ["git", "clone", "--depth", "1", "--", expected_git_url, str(expected_dest)],
@@ -72,7 +72,7 @@ def test_clone_repo_keeps_symlinked_cache_dirs(
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    owner_dir = tmp_path / ".graphify" / "repos" / "a"
+    owner_dir = tmp_path / ".nestiy" / "repos" / "a"
     owner_dir.parent.mkdir(parents=True)
     owner_dir.symlink_to(elsewhere, target_is_directory=True)
     ok = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")

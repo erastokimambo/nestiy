@@ -1,4 +1,4 @@
-"""#4740: `graphify update` must not extract when nothing relevant changed.
+"""#4740: `nestiy update` must not extract when nothing relevant changed.
 
 _rebuild_code() used to run detect -> extract -> build -> cluster and only then
 compare topology, so a zero-change run still cost minutes and gigabytes. These
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-import graphify.extract as extract_mod
-import graphify.watch as watch_mod
-from graphify.watch import _rebuild_code
+import nestiy.extract as extract_mod
+import nestiy.watch as watch_mod
+from nestiy.watch import _rebuild_code
 
 SKIP_MESSAGE = "No relevant changes"
 
@@ -43,7 +43,7 @@ def built(tmp_path: Path) -> Path:
     """A corpus with one completed rebuild behind it (manifest stamped)."""
     root = _corpus(tmp_path / "corpus")
     assert _rebuild_code(root, acquire_lock=False) is True
-    assert (root / "graphify-out" / "manifest.json").is_file()
+    assert (root / "nestiy-out" / "manifest.json").is_file()
     return root
 
 
@@ -63,7 +63,7 @@ def _spy_extract(monkeypatch: pytest.MonkeyPatch) -> list:
 def _snapshot(root: Path) -> dict[str, bytes]:
     return {
         p.name: p.read_bytes()
-        for p in sorted((root / "graphify-out").iterdir())
+        for p in sorted((root / "nestiy-out").iterdir())
         if p.is_file()
     }
 
@@ -83,7 +83,7 @@ def test_unchanged_tree_skips_extraction_and_leaves_outputs_untouched(
 
 @pytest.mark.parametrize("incremental", [False, True], ids=["full", "incremental"])
 def test_unchanged_tree_recreates_missing_report(built: Path, capsys, incremental: bool) -> None:
-    out = built / "graphify-out"
+    out = built / "nestiy-out"
     report = out / "GRAPH_REPORT.md"
     graph = out / "graph.json"
     report_before = report.read_bytes()
@@ -121,7 +121,7 @@ def test_oversized_data_json_does_not_block_the_no_change_skip(
     extract_json() reports an over-1-MiB JSON as an error, so the extractor
     counted it as a failed source. A failed source is never stamped into the
     manifest, so the next run re-extracted it and the no-change gate never
-    passed, forcing the full pipeline on every `graphify update`. Declined
+    passed, forcing the full pipeline on every `nestiy update`. Declined
     files are stamped (#2879), so an unchanged tree with one must still skip.
     """
     root = _corpus(tmp_path / "corpus")
@@ -246,7 +246,7 @@ def test_force_does_not_use_the_gate(
 def test_gate_fails_closed_without_a_manifest(
     built: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    (built / "graphify-out" / "manifest.json").unlink()
+    (built / "nestiy-out" / "manifest.json").unlink()
     calls = _spy_extract(monkeypatch)
 
     assert _rebuild_code(built, acquire_lock=False) is True
@@ -256,13 +256,13 @@ def test_gate_fails_closed_without_a_manifest(
 
 
 def test_inputs_unchanged_rejects_an_empty_manifest(tmp_path: Path) -> None:
-    from graphify.detect import detect
-    from graphify.watch import _inputs_unchanged
+    from nestiy.detect import detect
+    from nestiy.watch import _inputs_unchanged
 
     root = _corpus(tmp_path / "corpus")
     detected = detect(root)
 
-    assert _inputs_unchanged(detected, root / "graphify-out" / "manifest.json", root) is False
+    assert _inputs_unchanged(detected, root / "nestiy-out" / "manifest.json", root) is False
 
 
 def test_inputs_unchanged_treats_a_scanned_file_with_no_manifest_row_as_changed(
@@ -274,10 +274,10 @@ def test_inputs_unchanged_treats_a_scanned_file_with_no_manifest_row_as_changed(
     # the graph gains its nodes. Tolerating the missing row would skip forever and
     # leave the graph stale. The cost is that a corpus with a permanently-failing
     # file never fast-paths, which is the safe direction.
-    from graphify.detect import detect, load_manifest
-    from graphify.watch import _inputs_unchanged
+    from nestiy.detect import detect, load_manifest
+    from nestiy.watch import _inputs_unchanged
 
-    manifest_path = built / "graphify-out" / "manifest.json"
+    manifest_path = built / "nestiy-out" / "manifest.json"
     manifest = load_manifest(str(manifest_path), root=built)
     assert str((built / "src" / "m.py").resolve()) in manifest
 
@@ -291,8 +291,8 @@ def test_inputs_unchanged_treats_a_scanned_file_with_no_manifest_row_as_changed(
 def test_scan_digest_tracks_the_file_set_not_the_contents(built: Path) -> None:
     # The digest is the only thing that can tell "same file, still failing" from
     # "a file appeared", so it has to move for the latter and not for the former.
-    from graphify.detect import detect
-    from graphify.watch import _scan_digest
+    from nestiy.detect import detect
+    from nestiy.watch import _scan_digest
 
     before = _scan_digest(detect(built))
     (built / "src" / "new.py").write_text("def added(): return 1\n")
@@ -309,14 +309,14 @@ def test_scan_digest_tracks_the_file_set_not_the_contents(built: Path) -> None:
 # graph nothing repairs. Failing to skip only costs time, so every test here
 # expects the conservative direction.
 
-STAMP_NAME = ".graphify_build_state.json"
+STAMP_NAME = ".nestiy_build_state.json"
 
 FAILURE_TARGETS = [
     # Each one aborts the run after extraction, at a different write point, so
     # the next run has to notice that the rebuild never finished.
-    "graphify.cluster.cluster",
-    "graphify.watch.os_replace_with_fallback",
-    "graphify.watch._reconcile_graph_html",
+    "nestiy.cluster.cluster",
+    "nestiy.watch.os_replace_with_fallback",
+    "nestiy.watch._reconcile_graph_html",
 ]
 
 
@@ -354,8 +354,8 @@ def test_partially_published_graph_is_never_stamped(
     # truncated graph.json (#2689). Its non-atomic fallback can still land part of
     # the bytes and report success. Stamping that file records the truncated size,
     # and the next run matches the stamp and skips over the damage forever.
-    graph = built / "graphify-out" / "graph.json"
-    stamp = built / "graphify-out" / STAMP_NAME
+    graph = built / "nestiy-out" / "graph.json"
+    stamp = built / "nestiy-out" / STAMP_NAME
     stamp_before = stamp.read_bytes()
 
     real_replace = watch_mod.os_replace_with_fallback
@@ -391,14 +391,14 @@ def test_partially_published_graph_is_never_stamped(
 def test_write_build_state_refuses_a_graph_that_is_not_a_whole_json_object(
     built: Path,
 ) -> None:
-    from graphify.watch import _write_build_state
+    from nestiy.watch import _write_build_state
 
-    graph = built / "graphify-out" / "graph.json"
-    stamp = built / "graphify-out" / STAMP_NAME
+    graph = built / "nestiy-out" / "graph.json"
+    stamp = built / "nestiy-out" / STAMP_NAME
     graph.write_bytes(graph.read_bytes()[:40])
     stamp.unlink()
 
-    _write_build_state(built / "graphify-out", {}, full_clean=True)
+    _write_build_state(built / "nestiy-out", {}, full_clean=True)
 
     assert not stamp.exists()
 
@@ -406,15 +406,15 @@ def test_write_build_state_refuses_a_graph_that_is_not_a_whole_json_object(
 def test_write_build_state_refuses_while_a_html_rerender_is_pending(
     built: Path,
 ) -> None:
-    from graphify.exporters.html import _HTML_STALE_MARKER
-    from graphify.watch import _write_build_state
+    from nestiy.exporters.html import _HTML_STALE_MARKER
+    from nestiy.watch import _write_build_state
 
-    stamp = built / "graphify-out" / STAMP_NAME
+    stamp = built / "nestiy-out" / STAMP_NAME
     stamp.unlink()
     # The marker means graph.html does not describe the graph yet, so there is no
     # consistent state to promise the next run.
-    (built / "graphify-out" / _HTML_STALE_MARKER).touch()
+    (built / "nestiy-out" / _HTML_STALE_MARKER).touch()
 
-    _write_build_state(built / "graphify-out", {}, full_clean=True)
+    _write_build_state(built / "nestiy-out", {}, full_clean=True)
 
     assert not stamp.exists()

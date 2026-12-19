@@ -1,4 +1,4 @@
-from graphify import build as builder
+from nestiy import build as builder
 
 
 def test_file_mentions_do_not_rescan_all_file_nodes(monkeypatch):

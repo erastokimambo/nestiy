@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import graphify.extract as ex
+import nestiy.extract as ex
 
 pytest.importorskip("tree_sitter_rust")
 

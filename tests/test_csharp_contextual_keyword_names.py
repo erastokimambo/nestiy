@@ -23,7 +23,7 @@ import pytest
 import tree_sitter_c_sharp as ts_c_sharp
 from tree_sitter import Language, Parser
 
-from graphify.extract import _escape_csharp_contextual_names, extract
+from nestiy.extract import _escape_csharp_contextual_names, extract
 
 _PARSER = Parser(Language(ts_c_sharp.language()))
 
@@ -290,8 +290,8 @@ def test_file_with_another_error_is_left_alone():
 
 def test_prior_ast_cache_is_not_reused(tmp_path, monkeypatch):
     """A cached pre-fix extraction (file node only) must not be served after the bump."""
-    import graphify.cache as cache
-    import graphify.extract as extract_module
+    import nestiy.cache as cache
+    import nestiy.extract as extract_module
 
     assert cache._AST_CACHE_SCHEMA > 47
     with monkeypatch.context() as old:

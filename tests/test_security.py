@@ -1,4 +1,4 @@
-"""Tests for graphify/security.py - URL validation, safe fetch, path guards, label sanitisation."""
+"""Tests for nestiy/security.py - URL validation, safe fetch, path guards, label sanitisation."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from graphify.security import (
+from nestiy.security import (
     check_graph_file_size_cap,
     sanitize_label,
     sanitize_metadata,
@@ -150,7 +150,7 @@ def test_validate_url_normalizes_trailing_dot_hostname():
 
 def test_validate_url_fails_closed_on_unparseable_resolved_ip():
     """_resolve_and_validate must fail closed (raise) on unparseable IP from DNS."""
-    from graphify.security import _resolve_and_validate
+    from nestiy.security import _resolve_and_validate
     with patch("socket.getaddrinfo") as mock_getaddrinfo:
         # Return an unparseable address (e.g., garbage string that ipaddress can't parse)
         mock_getaddrinfo.return_value = [
@@ -162,7 +162,7 @@ def test_validate_url_fails_closed_on_unparseable_resolved_ip():
 
 def test_tunnel_host_validated_in_ssrf_guarded_http(monkeypatch):
     """_SSRFGuardedHTTPConnection must validate _tunnel_host before CONNECT tunnel."""
-    from graphify.security import _SSRFGuardedHTTPConnection, _resolve_and_validate
+    from nestiy.security import _SSRFGuardedHTTPConnection, _resolve_and_validate
     from unittest.mock import MagicMock
 
     # Mock socket.getaddrinfo to return a blocked IP for the tunnel host
@@ -192,7 +192,7 @@ def test_tunnel_host_validated_in_ssrf_guarded_http(monkeypatch):
         calls.append((host, port))
         return original_resolve(host, port)
 
-    monkeypatch.setattr("graphify.security._resolve_and_validate", tracking_resolve)
+    monkeypatch.setattr("nestiy.security._resolve_and_validate", tracking_resolve)
 
     conn = _SSRFGuardedHTTPConnection("example.com", 80)
     conn._tunnel_host = "metadata.google.internal"  # blocked host
@@ -208,7 +208,7 @@ def test_tunnel_host_validated_in_ssrf_guarded_http(monkeypatch):
 
 def test_tunnel_host_validated_in_ssrf_guarded_https(monkeypatch):
     """_SSRFGuardedHTTPSConnection must validate _tunnel_host before CONNECT tunnel."""
-    from graphify.security import _SSRFGuardedHTTPSConnection, _resolve_and_validate
+    from nestiy.security import _SSRFGuardedHTTPSConnection, _resolve_and_validate
     def mock_create_connection(*args, **kwargs):
         mock_sock = MagicMock()
         mock_sock.setsockopt = MagicMock()
@@ -241,7 +241,7 @@ def test_tunnel_host_validated_in_ssrf_guarded_https(monkeypatch):
         calls.append((host, port))
         return original_resolve(host, port)
 
-    monkeypatch.setattr("graphify.security._resolve_and_validate", tracking_resolve)
+    monkeypatch.setattr("nestiy.security._resolve_and_validate", tracking_resolve)
 
     conn = _SSRFGuardedHTTPSConnection("example.com", 443)
     conn._tunnel_host = "169.254.169.254"  # AWS metadata IP (blocked)
@@ -280,7 +280,7 @@ def test_safe_fetch_rejects_ftp_url():
 
 def test_safe_fetch_returns_bytes(tmp_path):
     mock_resp = _make_mock_response(b"hello world")
-    with patch("graphify.security._build_opener") as mock_opener_fn:
+    with patch("nestiy.security._build_opener") as mock_opener_fn:
         mock_opener = MagicMock()
         mock_opener.open.return_value = mock_resp
         mock_opener_fn.return_value = mock_opener
@@ -289,7 +289,7 @@ def test_safe_fetch_returns_bytes(tmp_path):
 
 def test_safe_fetch_raises_on_non_2xx():
     mock_resp = _make_mock_response(b"Not Found", status=404)
-    with patch("graphify.security._build_opener") as mock_opener_fn:
+    with patch("nestiy.security._build_opener") as mock_opener_fn:
         mock_opener = MagicMock()
         mock_opener.open.return_value = mock_resp
         mock_opener_fn.return_value = mock_opener
@@ -307,7 +307,7 @@ def test_safe_fetch_raises_on_size_exceeded():
     # Return the chunk twice so total > max_bytes=65536
     mock_resp.read.side_effect = [big_chunk, big_chunk, b""]
 
-    with patch("graphify.security._build_opener") as mock_opener_fn:
+    with patch("nestiy.security._build_opener") as mock_opener_fn:
         mock_opener = MagicMock()
         mock_opener.open.return_value = mock_resp
         mock_opener_fn.return_value = mock_opener
@@ -322,7 +322,7 @@ def test_safe_fetch_raises_on_size_exceeded():
 def test_safe_fetch_text_decodes_utf8():
     content = "héllo wörld".encode("utf-8")
     mock_resp = _make_mock_response(content)
-    with patch("graphify.security._build_opener") as mock_opener_fn:
+    with patch("nestiy.security._build_opener") as mock_opener_fn:
         mock_opener = MagicMock()
         mock_opener.open.return_value = mock_resp
         mock_opener_fn.return_value = mock_opener
@@ -332,7 +332,7 @@ def test_safe_fetch_text_decodes_utf8():
 def test_safe_fetch_text_replaces_bad_bytes():
     bad = b"hello \xff world"
     mock_resp = _make_mock_response(bad)
-    with patch("graphify.security._build_opener") as mock_opener_fn:
+    with patch("nestiy.security._build_opener") as mock_opener_fn:
         mock_opener = MagicMock()
         mock_opener.open.return_value = mock_resp
         mock_opener_fn.return_value = mock_opener
@@ -347,7 +347,7 @@ def test_safe_fetch_text_replaces_bad_bytes():
 # ---------------------------------------------------------------------------
 
 def test_validate_graph_path_allows_inside_base(tmp_path):
-    base = tmp_path / "graphify-out"
+    base = tmp_path / "nestiy-out"
     base.mkdir()
     graph = base / "graph.json"
     graph.write_text("{}")
@@ -355,43 +355,43 @@ def test_validate_graph_path_allows_inside_base(tmp_path):
     assert result == graph.resolve()
 
 def test_validate_graph_path_blocks_traversal(tmp_path):
-    base = tmp_path / "graphify-out"
+    base = tmp_path / "nestiy-out"
     base.mkdir()
-    evil = tmp_path / "graphify-out" / ".." / "etc_passwd"
+    evil = tmp_path / "nestiy-out" / ".." / "etc_passwd"
     with pytest.raises(ValueError, match="escapes"):
         validate_graph_path(str(evil), base=base)
 
 def test_validate_graph_path_requires_base_exists(tmp_path):
-    base = tmp_path / "graphify-out"  # not created
+    base = tmp_path / "nestiy-out"  # not created
     with pytest.raises(ValueError, match="does not exist"):
         validate_graph_path(str(base / "graph.json"), base=base)
 
 def test_validate_graph_path_raises_if_file_missing(tmp_path):
-    base = tmp_path / "graphify-out"
+    base = tmp_path / "nestiy-out"
     base.mkdir()
     with pytest.raises(FileNotFoundError):
         validate_graph_path(str(base / "missing.json"), base=base)
 
 def test_validate_graph_path_default_base_discovers_output_dir(tmp_path):
     """With base omitted, the output dir is discovered by walking the path's
-    parents for the configured output-dir name (default 'graphify-out')."""
-    base = tmp_path / "graphify-out"
+    parents for the configured output-dir name (default 'nestiy-out')."""
+    base = tmp_path / "nestiy-out"
     base.mkdir()
     graph = base / "graph.json"
     graph.write_text("{}")
     assert validate_graph_path(str(graph)) == graph.resolve()
 
-def test_validate_graph_path_default_base_honours_graphify_out_override(tmp_path, monkeypatch):
-    """The base=None discovery must honour GRAPHIFY_OUT, not the hardcoded
-    'graphify-out' literal — otherwise a renamed output dir validates against the
+def test_validate_graph_path_default_base_honours_nestiy_out_override(tmp_path, monkeypatch):
+    """The base=None discovery must honour NESTIY_OUT, not the hardcoded
+    'nestiy-out' literal — otherwise a renamed output dir validates against the
     wrong base or raises spuriously (#1423)."""
-    monkeypatch.setattr("graphify.security.GRAPHIFY_OUT_NAME", "custom-out")
-    monkeypatch.setattr("graphify.security.GRAPHIFY_OUT", "custom-out")
+    monkeypatch.setattr("nestiy.security.NESTIY_OUT_NAME", "custom-out")
+    monkeypatch.setattr("nestiy.security.NESTIY_OUT", "custom-out")
     out = tmp_path / "custom-out"
     out.mkdir()
     graph = out / "graph.json"
     graph.write_text("{}")
-    # No base passed → must discover custom-out by name rather than graphify-out.
+    # No base passed → must discover custom-out by name rather than nestiy-out.
     assert validate_graph_path(str(graph)) == graph.resolve()
 
 
@@ -435,53 +435,53 @@ def test_graph_size_cap_default_is_512_mib():
 
 
 # ---------------------------------------------------------------------------
-# _max_graph_file_bytes — GRAPHIFY_MAX_GRAPH_BYTES env-var parsing
+# _max_graph_file_bytes — NESTIY_MAX_GRAPH_BYTES env-var parsing
 # ---------------------------------------------------------------------------
 
 def test_max_graph_bytes_default_when_unset(monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_MAX_GRAPH_BYTES", raising=False)
+    monkeypatch.delenv("NESTIY_MAX_GRAPH_BYTES", raising=False)
     assert _max_graph_file_bytes() == _MAX_GRAPH_FILE_BYTES
 
 
 def test_max_graph_bytes_default_when_blank(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", "   ")
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", "   ")
     assert _max_graph_file_bytes() == _MAX_GRAPH_FILE_BYTES
 
 
 def test_max_graph_bytes_plain_integer(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", "671088640")
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", "671088640")
     assert _max_graph_file_bytes() == 671088640
 
 
 def test_max_graph_bytes_mb_suffix_is_binary(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", "640MB")
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", "640MB")
     assert _max_graph_file_bytes() == 640 * 1024 * 1024
 
 
 def test_max_graph_bytes_gb_suffix_is_binary(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", "2GB")
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", "2GB")
     assert _max_graph_file_bytes() == 2 * 1024 * 1024 * 1024
 
 
 def test_max_graph_bytes_suffix_is_case_insensitive(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", "3gb")
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", "3gb")
     assert _max_graph_file_bytes() == 3 * 1024 * 1024 * 1024
 
 
 def test_max_graph_bytes_tolerates_space_before_suffix(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", "5 GB")
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", "5 GB")
     assert _max_graph_file_bytes() == 5 * 1024 * 1024 * 1024
 
 
 @pytest.mark.parametrize("bad", ["not-a-number", "1.5GB", "0x10", "640KB"])
 def test_max_graph_bytes_unparseable_falls_back(monkeypatch, bad):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", bad)
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", bad)
     assert _max_graph_file_bytes() == _MAX_GRAPH_FILE_BYTES
 
 
 @pytest.mark.parametrize("nonpositive", ["0", "-1", "-4GB"])
 def test_max_graph_bytes_nonpositive_falls_back(monkeypatch, nonpositive):
-    monkeypatch.setenv("GRAPHIFY_MAX_GRAPH_BYTES", nonpositive)
+    monkeypatch.setenv("NESTIY_MAX_GRAPH_BYTES", nonpositive)
     assert _max_graph_file_bytes() == _MAX_GRAPH_FILE_BYTES
 
 
@@ -492,7 +492,7 @@ def test_graph_size_cap_under_limit_returns_none(tmp_path):
 
 
 def test_graph_size_cap_over_limit_raises(monkeypatch, tmp_path):
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 16)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 16)
     p = tmp_path / "graph.json"
     p.write_text('{"nodes": [], "links": [], "padding": "x" * 50}', encoding="utf-8")
     with pytest.raises(ValueError, match="exceeds"):
@@ -500,7 +500,7 @@ def test_graph_size_cap_over_limit_raises(monkeypatch, tmp_path):
 
 
 def test_graph_size_cap_error_message_includes_size_and_cap(monkeypatch, tmp_path):
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 8)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 8)
     p = tmp_path / "graph.json"
     p.write_text("AAAAAAAAAAAAAAAA", encoding="utf-8")  # 16 bytes
     with pytest.raises(ValueError) as excinfo:
@@ -516,9 +516,9 @@ def test_graph_size_cap_at_boundary_passes(monkeypatch, tmp_path):
     p = tmp_path / "graph.json"
     payload = "A" * 32
     p.write_text(payload, encoding="utf-8")
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 32)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 32)
     assert check_graph_file_size_cap(p) is None
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 31)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 31)
     with pytest.raises(ValueError):
         check_graph_file_size_cap(p)
 
@@ -666,7 +666,7 @@ def test_sanitize_metadata_bool_not_coerced_to_int():
 # ── redact_secrets ────────────────────────────────────────────────────────────
 
 def test_redact_secrets_shapes():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     cases = [
         "ghp_" + "a" * 36,
         "AKIA" + "IOSFODNN7EXAMPLE",
@@ -681,12 +681,12 @@ def test_redact_secrets_shapes():
 
 
 def test_redact_secrets_url_password_keeps_host():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     assert redact_secrets("postgres://svc:hunter2@db.internal/app") == "postgres://[redacted]@db.internal/app"
 
 
 def test_redact_secrets_leaves_plain_text_and_none():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     assert redact_secrets("use chunked processing; see https://example.com/a/b") == "use chunked processing; see https://example.com/a/b"
     assert redact_secrets(None) == ""
     assert redact_secrets("") == ""
@@ -694,7 +694,7 @@ def test_redact_secrets_leaves_plain_text_and_none():
 
 def test_redact_secrets_opaque_bearer_token():
     # An opaque (non-JWT) Bearer token is redacted; the word "Bearer" is kept.
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     out = redact_secrets("Authorization: Bearer abcDEF123456ghiJKL789mnop")
     assert "abcDEF123456ghiJKL789mnop" not in out
     assert out == "Authorization: Bearer [redacted]"
@@ -704,7 +704,7 @@ def test_redact_secrets_does_not_mangle_hashes_and_ids():
     # Over-redaction guard: a credential-redactor that mangled ordinary
     # high-entropy identifiers would corrupt real rationale labels. A git SHA,
     # a sha256 digest and a UUID must pass through untouched.
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     for benign in (
         "see commit 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b for context",
         "digest sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -717,14 +717,14 @@ def test_redact_secrets_does_not_mangle_hashes_and_ids():
 def test_redact_secrets_url_userinfo_edge_cases():
     # Empty user (redis), `@` and `/` inside the password: all redacted up to
     # the last `@`, host kept.
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     assert redact_secrets("redis://:s3cretpass@cache.internal") == "redis://[redacted]@cache.internal"
     assert redact_secrets("https://svc:p@ss@host/x") == "https://[redacted]@host/x"
     assert redact_secrets("https://svc:ab/cd@host") == "https://[redacted]@host"
 
 
 def test_redact_secrets_url_without_userinfo_untouched():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     for benign in (
         "https://host:8080/path?email=a@b.com",
         "see https://example.com:443/a and mail ops@example.com",
@@ -733,7 +733,7 @@ def test_redact_secrets_url_without_userinfo_untouched():
 
 
 def test_redact_secrets_pem_body_redacted():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     body = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC"
     full = f"key:\n-----BEGIN RSA PRIVATE KEY-----\n{body}\n-----END RSA PRIVATE KEY-----\nafter"
     assert redact_secrets(full) == "key:\n[redacted]\nafter"
@@ -742,7 +742,7 @@ def test_redact_secrets_pem_body_redacted():
 
 
 def test_redact_secrets_tokens_glued_to_identifiers():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     for secret, text in (
         ("AKIAIOSFODNN7EXAMPLE", "AKIAIOSFODNN7EXAMPLE_prod"),
         ("ghp_" + "a" * 36, "token_ghp_" + "a" * 36),
@@ -753,7 +753,7 @@ def test_redact_secrets_tokens_glued_to_identifiers():
 
 
 def test_redact_secrets_slack_refresh_and_short_jwt():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     for secret in (
         "xoxe-1-" + "c" * 40,
         "eyJhbGciOiJIUzI1NiJ9.e30." + "d" * 43,
@@ -763,7 +763,7 @@ def test_redact_secrets_slack_refresh_and_short_jwt():
 
 
 def test_redact_secrets_sk_prefix_prose_untouched():
-    from graphify.security import redact_secrets
+    from nestiy.security import redact_secrets
     benign = "# NOTE: use the sk-learn-compatible-estimator-wrapper here"
     assert redact_secrets(benign) == benign
     assert "[redacted]" in redact_secrets("key sk-proj-" + "a1" * 12)

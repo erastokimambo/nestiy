@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from graphify import watch as watch_mod
-from graphify.detect import detect_incremental, save_manifest
-from graphify.rcfile import set_language_overrides
+from nestiy import watch as watch_mod
+from nestiy.detect import detect_incremental, save_manifest
+from nestiy.rcfile import set_language_overrides
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +23,7 @@ def reset_overrides():
 
 
 def manifest(root):
-    return root / "graphify-out" / "manifest.json"
+    return root / "nestiy-out" / "manifest.json"
 
 
 def save(root, files, kind="both"):
@@ -42,7 +42,7 @@ def test_language_transitions_requeue_unchanged_bytes_but_not_unrelated_files(tm
     save(tmp_path, [inc, py])
     assert pending(tmp_path) == set()
     original_stat = inc.stat()
-    rc = tmp_path / ".graphifyrc"
+    rc = tmp_path / ".nestiyrc"
     for language in ("php", "pascal", None):
         if language is None:
             rc.unlink()
@@ -58,7 +58,7 @@ def test_noop_config_edit_and_partial_save_preserve_only_valid_state(tmp_path):
     inc, py = tmp_path / "legacy.inc", tmp_path / "other.py"
     inc.write_text("<?php function hello() {}\n")
     py.write_text("def other(): pass\n")
-    rc = tmp_path / ".graphifyrc"
+    rc = tmp_path / ".nestiyrc"
     rc.write_text("language.inc=php\n")
     save(tmp_path, [inc, py])
     assert pending(tmp_path) == set()
@@ -76,7 +76,7 @@ def test_saving_one_tier_does_not_validate_the_other_old_language(tmp_path, kind
     inc.write_text("<?php function hello() {}\n")
     save(tmp_path, [inc])
     assert pending(tmp_path, "ast") == pending(tmp_path, "semantic") == set()
-    (tmp_path / ".graphifyrc").write_text("language.inc=php\n")
+    (tmp_path / ".nestiyrc").write_text("language.inc=php\n")
     save(tmp_path, [inc], kind)
     assert pending(tmp_path, "ast") == ({inc.name} if kind == "semantic" else set())
     assert pending(tmp_path, "semantic") == ({inc.name} if kind == "ast" else set())
@@ -96,7 +96,7 @@ def test_legacy_manifest_stays_warm_until_a_language_override_applies(tmp_path, 
     manifest(tmp_path).parent.mkdir()
     manifest(tmp_path).write_text(json.dumps({inc.name: entry}))
     assert pending(tmp_path) == set()
-    (tmp_path / ".graphifyrc").write_text("language.inc=php\n")
+    (tmp_path / ".nestiyrc").write_text("language.inc=php\n")
     assert pending(tmp_path) == {inc.name}
 
 
@@ -106,7 +106,7 @@ def test_save_uses_explicit_root_not_another_roots_active_override(tmp_path):
     right.mkdir()
     inc = left / "legacy.inc"
     inc.write_text("<?php function hello() {}\n")
-    (left / ".graphifyrc").write_text("language.inc=php\n")
+    (left / ".nestiyrc").write_text("language.inc=php\n")
     pending(right)
     save(left, [inc])
     assert pending(left) == set()
@@ -173,13 +173,13 @@ def drive_watch(root, monkeypatch, actions, *, observed_roots=None):
 
 
 def graph_labels(root):
-    graph = json.loads((root / "graphify-out" / "graph.json").read_text())
+    graph = json.loads((root / "nestiy-out" / "graph.json").read_text())
     return {node["label"] for node in graph["nodes"]}
 
 
 def test_watch_declared_code_updates_graph_on_observer_thread(tmp_path, monkeypatch):
     events = pytest.importorskip("watchdog.events")
-    (tmp_path / ".graphifyrc").write_text("language.tpl=php\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=php\n")
     source = tmp_path / "page.tpl"
 
     def change():
@@ -188,7 +188,7 @@ def test_watch_declared_code_updates_graph_on_observer_thread(tmp_path, monkeypa
 
     drive_watch(tmp_path, monkeypatch, [change])
     assert "watched()" in graph_labels(tmp_path)
-    assert not (tmp_path / "graphify-out" / "needs_update").exists()
+    assert not (tmp_path / "nestiy-out" / "needs_update").exists()
 
 
 def test_drive_watch_clock_does_not_reach_subprocess_waits(tmp_path, monkeypatch):
@@ -216,7 +216,7 @@ def test_drive_watch_clock_does_not_reach_subprocess_waits(tmp_path, monkeypatch
 
 def test_watch_document_override_marks_semantic_work_instead_of_rebuilding(tmp_path, monkeypatch):
     events = pytest.importorskip("watchdog.events")
-    (tmp_path / ".graphifyrc").write_text("language.tpl=markdown\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=markdown\n")
     source = tmp_path / "notes.tpl"
 
     def change():
@@ -224,14 +224,14 @@ def test_watch_document_override_marks_semantic_work_instead_of_rebuilding(tmp_p
         return events.FileModifiedEvent(str(source))
 
     drive_watch(tmp_path, monkeypatch, [change])
-    assert (tmp_path / "graphify-out" / "needs_update").read_text() == "1"
-    assert not (tmp_path / "graphify-out" / "graph.json").exists()
+    assert (tmp_path / "nestiy-out" / "needs_update").read_text() == "1"
+    assert not (tmp_path / "nestiy-out" / "graph.json").exists()
 
 
 @pytest.mark.parametrize("operation", ["create", "modify", "replace", "delete"])
 def test_watch_root_config_lifecycle_rebuilds_and_refreshes_event_mapping(tmp_path, monkeypatch, operation):
     events = pytest.importorskip("watchdog.events")
-    rc = tmp_path / ".graphifyrc"
+    rc = tmp_path / ".nestiyrc"
     source = tmp_path / "page.tpl"
     source.write_text("<?php function initial() {}\n")
     (tmp_path / "stable.py").write_text("def stable(): pass\n")
@@ -265,28 +265,28 @@ def test_watch_root_config_lifecycle_rebuilds_and_refreshes_event_mapping(tmp_pa
 @pytest.mark.parametrize("ignored", ["nested-config", "ignored-directory", "output", "read-only"])
 def test_watch_keeps_ignored_and_read_only_events_inert(tmp_path, monkeypatch, ignored):
     events = pytest.importorskip("watchdog.events")
-    (tmp_path / ".graphifyrc").write_text("language.tpl=php\n")
-    (tmp_path / ".graphifyignore").write_text("ignored/\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=php\n")
+    (tmp_path / ".nestiyignore").write_text("ignored/\n")
     stable = tmp_path / "stable.py"
     stable.write_text("def stable(): pass\n")
 
     def ignored_change():
         if ignored == "read-only":
             return events.FileOpenedEvent(str(stable))
-        path = tmp_path / {"nested-config": "nested/.graphifyrc", "ignored-directory": "ignored/file.tpl", "output": "graphify-out/cache/file.py"}[ignored]
+        path = tmp_path / {"nested-config": "nested/.nestiyrc", "ignored-directory": "ignored/file.tpl", "output": "nestiy-out/cache/file.py"}[ignored]
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("language.tpl=php\n" if ignored == "nested-config" else "def ignored(): pass\n")
         return events.FileModifiedEvent(str(path))
 
     drive_watch(tmp_path, monkeypatch, [ignored_change])
-    assert not (tmp_path / "graphify-out" / "graph.json").exists()
-    assert not (tmp_path / "graphify-out" / "needs_update").exists()
+    assert not (tmp_path / "nestiy-out" / "graph.json").exists()
+    assert not (tmp_path / "nestiy-out" / "needs_update").exists()
 
 
 @pytest.mark.parametrize("with_document_event", [False, True])
 def test_watch_config_changes_keep_semantic_work_visible(tmp_path, monkeypatch, with_document_event):
     events = pytest.importorskip("watchdog.events")
-    rc = tmp_path / ".graphifyrc"
+    rc = tmp_path / ".nestiyrc"
     document = tmp_path / "notes.md"
     (tmp_path / "stable.py").write_text("def stable(): pass\n")
     (tmp_path / "data.tpl").write_text("service: database\n")
@@ -301,7 +301,7 @@ def test_watch_config_changes_keep_semantic_work_visible(tmp_path, monkeypatch, 
 
     drive_watch(tmp_path, monkeypatch, [change])
     assert "stable()" in graph_labels(tmp_path)
-    assert (tmp_path / "graphify-out" / "needs_update").read_text() == "1"
+    assert (tmp_path / "nestiy-out" / "needs_update").read_text() == "1"
 
 
 @pytest.mark.parametrize("argument", [".", "src"])
@@ -314,11 +314,11 @@ def test_watch_relative_roots_receive_config_events_without_rebasing_source_path
     registered_roots = []
 
     def change():
-        (root / ".graphifyrc").write_text("language.tpl=php\n")
-        return events.FileModifiedEvent(str(Path(registered_roots[0]) / ".graphifyrc"))
+        (root / ".nestiyrc").write_text("language.tpl=php\n")
+        return events.FileModifiedEvent(str(Path(registered_roots[0]) / ".nestiyrc"))
 
     drive_watch(Path(argument), monkeypatch, [change], observed_roots=registered_roots)
-    graph = json.loads((root / "graphify-out" / "graph.json").read_text())
+    graph = json.loads((root / "nestiy-out" / "graph.json").read_text())
     paths = {node["source_file"] for node in graph["nodes"] if node["label"] == "watched()"}
     assert paths == {str(Path(argument) / "page.tpl")}
 
@@ -334,7 +334,7 @@ def test_watch_symlinked_root_processes_events_under_manual_observer(tmp_path, m
     except OSError:
         pytest.skip("Symlinks not supported on this platform/filesystem")
 
-    (symlink_dir / ".graphifyrc").write_text("language.tpl=php\n")
+    (symlink_dir / ".nestiyrc").write_text("language.tpl=php\n")
     source = symlink_dir / "page.tpl"
 
     def change():

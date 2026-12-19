@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 
 def _write(path: Path, source: str) -> Path:

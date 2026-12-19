@@ -2,8 +2,8 @@
 
 import pytest
 
-from graphify.extractors.resolution import _resolve_js_module_path
-from graphify.rcfile import activate_language_overrides, set_language_overrides
+from nestiy.extractors.resolution import _resolve_js_module_path
+from nestiy.rcfile import activate_language_overrides, set_language_overrides
 
 
 @pytest.fixture(autouse=True)
@@ -15,7 +15,7 @@ def reset_overrides():
 
 @pytest.mark.parametrize("relative", ["dep.tpl", "dep/index.tpl"])
 def test_extensionless_import_finds_declared_source_or_directory_index(tmp_path, relative):
-    (tmp_path / ".graphifyrc").write_text("language.tpl=typescript\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=typescript\n")
     source = tmp_path / relative
     source.parent.mkdir(parents=True, exist_ok=True)
     source.write_text("export function chosen() {}\n")
@@ -25,7 +25,7 @@ def test_extensionless_import_finds_declared_source_or_directory_index(tmp_path,
 
 @pytest.mark.parametrize("directory", [False, True])
 def test_native_source_precedence_and_literal_declared_paths_are_preserved(tmp_path, directory):
-    (tmp_path / ".graphifyrc").write_text("language.tpl=typescript\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=typescript\n")
     stem = tmp_path / ("dep/index" if directory else "dep")
     stem.parent.mkdir(parents=True, exist_ok=True)
     native, declared = stem.with_suffix(".ts"), stem.with_suffix(".tpl")
@@ -37,14 +37,14 @@ def test_native_source_precedence_and_literal_declared_paths_are_preserved(tmp_p
 
 
 def test_extensionless_js_lookup_does_not_claim_other_declared_languages(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.tpl=php\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=php\n")
     (tmp_path / "dep.tpl").write_text("<?php function chosen() {}\n")
     activate_language_overrides(tmp_path)
     assert _resolve_js_module_path("./dep", tmp_path) == tmp_path / "dep"
 
 
 def test_import_candidates_ignore_mapping_keys_that_are_not_literal_suffixes(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.tpl/../secret.ts=typescript\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl/../secret.ts=typescript\n")
     (tmp_path / "dep.tpl").mkdir()
     (tmp_path / "secret.ts").write_text("export function unrelated() {}\n")
     activate_language_overrides(tmp_path)
@@ -53,9 +53,9 @@ def test_import_candidates_ignore_mapping_keys_that_are_not_literal_suffixes(tmp
 
 @pytest.mark.parametrize("layout", ["module", "package", "reexport", "submodule", "namespace"])
 def test_python_imports_bind_declared_providers_instead_of_same_named_alternatives(tmp_path, layout):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
-    (tmp_path / ".graphifyrc").write_text("language.pyx=python\n")
+    (tmp_path / ".nestiyrc").write_text("language.pyx=python\n")
     sources = {"other.pyx": "def chosen(): return 2\n"}
     statement = "from one import chosen as local\ndef caller(): return local()\n"
     if layout == "module":
@@ -87,9 +87,9 @@ def test_python_imports_bind_declared_providers_instead_of_same_named_alternativ
 
 
 def test_python_native_module_and_package_precedence_is_preserved(tmp_path):
-    from graphify.extractors.resolution import _resolve_python_module_path
+    from nestiy.extractors.resolution import _resolve_python_module_path
 
-    (tmp_path / ".graphifyrc").write_text("language.pyx=python\n")
+    (tmp_path / ".nestiyrc").write_text("language.pyx=python\n")
     (tmp_path / "one").mkdir()
     (tmp_path / "one/__init__.pyx").write_text("def declared(): pass\n")
     native = tmp_path / "one.py"
@@ -103,16 +103,16 @@ def test_python_native_module_and_package_precedence_is_preserved(tmp_path):
 
 
 def test_python_lookup_does_not_claim_another_declared_language(tmp_path):
-    from graphify.extractors.resolution import _resolve_python_module_path
+    from nestiy.extractors.resolution import _resolve_python_module_path
 
-    (tmp_path / ".graphifyrc").write_text("language.tpl=php\n")
+    (tmp_path / ".nestiyrc").write_text("language.tpl=php\n")
     (tmp_path / "one.tpl").write_text("<?php function chosen() {}\n")
     activate_language_overrides(tmp_path)
     assert _resolve_python_module_path("one", tmp_path / "caller.py", tmp_path, 0) is None
 
 
 def test_declared_native_suffix_can_supply_an_additional_directory_index(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.cjs=typescript\n")
+    (tmp_path / ".nestiyrc").write_text("language.cjs=typescript\n")
     source = tmp_path / "dep/index.cjs"
     source.parent.mkdir()
     source.write_text("export function chosen() {}\n")
@@ -123,9 +123,9 @@ def test_declared_native_suffix_can_supply_an_additional_directory_index(tmp_pat
 @pytest.mark.parametrize("suffix", [".py", ".pyx"])
 @pytest.mark.parametrize("namespace", [False, True])
 def test_declared_packages_preserve_absolute_and_explicit_relative_import_scope(tmp_path, suffix, namespace):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
-    (tmp_path / ".graphifyrc").write_text("language.pyx=python\n")
+    (tmp_path / ".nestiyrc").write_text("language.pyx=python\n")
     package = tmp_path / "src/pkg"
     package.mkdir(parents=True)
     init = package / f"__init__{suffix}"
@@ -150,9 +150,9 @@ def test_declared_packages_preserve_absolute_and_explicit_relative_import_scope(
 
 
 def test_declared_package_initializer_is_not_a_namespace_package(tmp_path):
-    from graphify.extractors.resolution import _resolve_python_namespace_dir
+    from nestiy.extractors.resolution import _resolve_python_namespace_dir
 
-    (tmp_path / ".graphifyrc").write_text("language.pyx=python\n")
+    (tmp_path / ".nestiyrc").write_text("language.pyx=python\n")
     package = tmp_path / "pkg"
     package.mkdir()
     (package / "__init__.pyx").write_text("def chosen(): return 1\n")
@@ -161,9 +161,9 @@ def test_declared_package_initializer_is_not_a_namespace_package(tmp_path):
 
 
 def test_import_of_declared_src_layout_package_targets_its_real_initializer(tmp_path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
-    (tmp_path / ".graphifyrc").write_text("language.pyx=python\n")
+    (tmp_path / ".nestiyrc").write_text("language.pyx=python\n")
     package = tmp_path / "src/pkg"
     package.mkdir(parents=True)
     init = package / "__init__.pyx"

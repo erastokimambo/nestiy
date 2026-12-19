@@ -1,4 +1,4 @@
-"""Tests for graphify.detect.docx_to_markdown."""
+"""Tests for nestiy.detect.docx_to_markdown."""
 from __future__ import annotations
 
 import pytest
@@ -7,7 +7,7 @@ docx = pytest.importorskip("docx")
 from docx.oxml import parse_xml  # noqa: E402
 from docx.shared import Inches  # noqa: E402
 
-from graphify.detect import docx_to_markdown  # noqa: E402
+from nestiy.detect import docx_to_markdown  # noqa: E402
 
 _NAMESPACES = (
     'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '

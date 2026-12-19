@@ -13,10 +13,10 @@ pytest.importorskip("watchdog")
 def test_watch_schedules_only_kept_directories(tmp_path, monkeypatch):
     """#5033: ignored directories must not get an inotify watch.
 
-    Smallest case: root + one kept dir + one .graphifyignore'd dir. The
+    Smallest case: root + one kept dir + one .nestiyignore'd dir. The
     watcher should schedule root and keep/ only, non-recursively.
     """
-    from graphify import watch as watch_mod
+    from nestiy import watch as watch_mod
     from watchdog import observers
     from watchdog.observers import polling
 
@@ -24,7 +24,7 @@ def test_watch_schedules_only_kept_directories(tmp_path, monkeypatch):
     (tmp_path / "ignored").mkdir()
     (tmp_path / "keep" / "a.py").write_text("x = 1\n", encoding="utf-8")
     (tmp_path / "ignored" / "b.py").write_text("x = 2\n", encoding="utf-8")
-    (tmp_path / ".graphifyignore").write_text("ignored/\n", encoding="utf-8")
+    (tmp_path / ".nestiyignore").write_text("ignored/\n", encoding="utf-8")
 
     calls = []
 
@@ -80,13 +80,13 @@ def test_watch_does_not_watch_ignored_directories(tmp_path, monkeypatch):
     import threading
     import time
 
-    from graphify import watch as watch_mod
+    from nestiy import watch as watch_mod
 
     (tmp_path / "keep").mkdir()
     (tmp_path / "ignored").mkdir()
     (tmp_path / "keep" / "a.py").write_text("x = 1\n", encoding="utf-8")
     (tmp_path / "ignored" / "b.py").write_text("x = 2\n", encoding="utf-8")
-    (tmp_path / ".graphifyignore").write_text("ignored/\n", encoding="utf-8")
+    (tmp_path / ".nestiyignore").write_text("ignored/\n", encoding="utf-8")
 
     monkeypatch.setattr(watch_mod, "_rebuild_code", lambda p, **kw: True)
     monkeypatch.setattr(watch_mod, "_notify_only", lambda p: None)

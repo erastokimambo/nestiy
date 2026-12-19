@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_cpp") is None,
@@ -221,7 +221,7 @@ struct Actions { void Work(); }; struct Base { Actions actions; }; struct Derive
 
 
 def test_old_ast_cache_does_not_hide_inherited_alias_fields(tmp_path, monkeypatch):
-    import graphify.cache as cache
+    import nestiy.cache as cache
 
     assert cache._AST_CACHE_SCHEMA >= 43
     with monkeypatch.context() as old:
@@ -239,7 +239,7 @@ struct Base { using Alias = Actions; Alias actions; }; struct Derived : Base {};
 
 
 def test_new_member_edges_preserve_raw_call_metadata(tmp_path):
-    from graphify.extract import _resolve_cpp_member_calls, extract_cpp
+    from nestiy.extract import _resolve_cpp_member_calls, extract_cpp
 
     path = tmp_path / "use.cpp"
     path.write_text("struct Base { void Work(); }; struct Derived : Base {}; "
@@ -253,7 +253,7 @@ def test_new_member_edges_preserve_raw_call_metadata(tmp_path):
 
 
 def test_include_traversal_is_cached_between_include_directives(tmp_path):
-    from graphify.cpp_resolution import CppTypeLookup
+    from nestiy.cpp_resolution import CppTypeLookup
 
     _, result = _extract(tmp_path, "void Run(Derived& x) { x.Work(); }", '#include "base.hpp"\nstruct Derived : Base {};',
                          {"base.hpp": "struct Base { void Work(); };"})
@@ -274,7 +274,7 @@ def test_include_traversal_is_cached_between_include_directives(tmp_path):
 
 
 def test_absent_members_do_not_rewalk_shared_inheritance_subtrees(tmp_path, monkeypatch):
-    from graphify.cpp_resolution import CppTypeLookup
+    from nestiy.cpp_resolution import CppTypeLookup
 
     source = "struct A0 {}; struct B0 {};\n" + "\n".join(
         f"struct A{i} : A{i - 1}, B{i - 1} {{}}; struct B{i} : A{i - 1}, B{i - 1} {{}};"

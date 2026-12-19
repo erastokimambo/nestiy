@@ -1,6 +1,6 @@
 # Architecture
 
-graphify is a Claude Code skill backed by a Python library. The skill orchestrates the library; the library can be used standalone.
+nestiy is a Claude Code skill backed by a Python library. The skill orchestrates the library; the library can be used standalone.
 
 ## Pipeline
 
@@ -15,7 +15,7 @@ Each stage lives in its own module and they communicate through plain Python dic
 Bash script invocation edges can follow a single preceding top-level directory
 assignment in a path such as `bash "$ROOT/lib/job.sh"`. Extensionless targets
 need a Bash or sh shebang and a path operand. Bare commands are looked up on
-`PATH` by the shell, so Graphify does not bind them to same-named local scripts.
+`PATH` by the shell, so Nestiy does not bind them to same-named local scripts.
 
 A Bash `source "$VAR/x.sh"` whose script never sets `VAR` takes its folder from
 a file that script sourced earlier at top level (on an earlier line, or before
@@ -38,7 +38,7 @@ Signatures below are the real ones - `tests/test_architecture_doc.py` imports ev
 | `report.py` | `generate(G, communities, cohesion_scores, community_labels, ...)` | graph + analysis → GRAPH_REPORT.md string |
 | `export.py` | `to_json`, `to_html`, `to_obsidian`, `to_svg`, `to_graphml`, `to_canvas`, `to_cypher` | graph → graph.json, graph.html, Obsidian vault, graph.svg, … one function per format |
 | `wiki.py` | `to_wiki(G, communities, output_dir, ...)` | graph → one markdown article per community + `index.md` |
-| `callflow_html.py` | `write_callflow_html(...)` | graphify-out files → Mermaid architecture/call-flow HTML |
+| `callflow_html.py` | `write_callflow_html(...)` | nestiy-out files → Mermaid architecture/call-flow HTML |
 | `ingest.py` | `ingest(url, target_dir, ...)` | URL → file saved to corpus dir |
 | `cache.py` | `check_semantic_cache(files, root)`, `save_semantic_cache(nodes, edges, ...)` | files → cached nodes / edges / hyperedges + the list of files still needing extraction |
 | `security.py` | `validate_url`, `safe_fetch`, `validate_graph_path`, `sanitize_label` | URL / path / label → validated value, or raises |
@@ -67,7 +67,7 @@ checks to matching methods in edge order.
 
 ```python
 from pathlib import Path
-from graphify.extract import extract
+from nestiy.extract import extract
 
 paths = [Path("src/lib/content.ts"), Path("src/pages/index.astro")]
 result = extract(paths, root=Path(".").resolve())   # pass root explicitly
@@ -104,7 +104,7 @@ when no changed file is eligible for extraction. Changes to in-scope ignore
 files also refresh the eligible AST corpus so newly included files can enter
 the graph.
 
-`graphify extract` re-extracts all in-scope code when a tracked JS/TS resolver
+`nestiy extract` re-extracts all in-scope code when a tracked JS/TS resolver
 input is added, edited, deleted or leaves the scan. The resolvers read the
 fresh AST batch without context from the saved graph, and the usual merge
 preserves existing semantic records. Recognized lockfiles are tracked in the
@@ -179,7 +179,7 @@ accepted. Nested candidates and repeated identical graph payloads do not create
 ambiguity. A complete top-level object remains authoritative, and recovery
 retains its bounded candidate scan. Older semantic cache entries cannot reveal
 whether their response contained discarded fragments. Regenerate affected cached
-output with `graphify extract <root> --force`; this bypasses the semantic cache
+output with `nestiy extract <root> --force`; this bypasses the semantic cache
 read and replaces its entries with the new extraction.
 
 The shared extractor includes the enclosing type ID in nested declaration IDs,
@@ -227,7 +227,7 @@ type-only import or an alias in an unrelated function cannot supply the target.
 Shadowed, reassigned, and dynamic bindings stay unresolved, and the local alias
 is never registered as a module-wide alias. JS/TS symbol resolution
 bypasses the per-file AST cache for these caller formats. When only the target
-changes, use `graphify extract <root> --force` to refresh an unchanged caller's
+changes, use `nestiy extract <root> --force` to refresh an unchanged caller's
 persisted call edges.
 
 A TS/JS static call that names its class in source, such as `Repo.save()`,
@@ -269,7 +269,7 @@ Overloads and accessors stay outside this resolution. Calls inside closures
 retain the actual caller and call line. Default, computed, rest and nested
 bindings, reassignments, and unresolved or ambiguous owners stay unlinked.
 Changed callers reuse these member facts from unchanged declarations in the
-persisted graph. Rebuild existing graphs with `graphify extract . --code-only --force`
+persisted graph. Rebuild existing graphs with `nestiy extract . --code-only --force`
 to populate the new facts for unchanged declarations and callers, or to
 refresh unchanged callers after their owner type changes. AST cache schema 60
 invalidates cached embedded TypeScript scripts without these facts.
@@ -304,7 +304,7 @@ explicit targets stay unlinked rather than falling back to an unrelated name.
 AST cache schema 47 retires flat nested IDs and incomplete scope facts.
 Unchanged type metadata is preserved by CLI/watch incremental resolution.
 Existing persisted graphs and source-evidence artifacts with old IDs require
-a full code rebuild: `graphify extract . --code-only --force`.
+a full code rebuild: `nestiy extract . --code-only --force`.
 
 Unresolved Python direct calls through unconditional top-level `from ... import ...`
 statements constrain name-based fallback to the imported name and module. An
@@ -326,7 +326,7 @@ lookup and corpus fallback. The binding check applies Python's Unicode
 identifier normalization and class-private name mangling. A lambda's own
 parameters do not shadow names in its default expressions.
 AST cache schema 54 invalidates fragments built before this rule. For an
-existing graph, run `graphify update . --force` to refresh unchanged callers.
+existing graph, run `nestiy update . --force` to refresh unchanged callers.
 
 A nested Python function also sees the parameters and locals of every enclosing
 function (class bodies are skipped, as in Python). A captured variable passed
@@ -349,7 +349,7 @@ from another checkout. Module-source topology is still resolved against the
 current permitted corpus. The scope marker is internal and is not exported in
 the graph. AST cache schema 33 retires entries without this marker; the semantic
 cache is unchanged. Existing graphs with stale absolute Terraform IDs need a full
-code rebuild: `graphify extract . --code-only --force`.
+code rebuild: `nestiy extract . --code-only --force`.
 
 Every extractor returns:
 
@@ -366,8 +366,8 @@ Every extractor returns:
 
 `validate.py` enforces this schema before `build()` consumes it.
 
-`graphify section` and the `get_section` MCP tool return the text of a Markdown
-heading's section (`graphify/sections.py`). The section's end is found at read
+`nestiy section` and the `get_section` MCP tool return the text of a Markdown
+heading's section (`nestiy/sections.py`). The section's end is found at read
 time from the current file, not stored: it is the line before the next heading
 of the same or a shallower level, by the extractor's own heading, fence and
 frontmatter rules, so a section includes its subsections and an edit inside it
@@ -489,7 +489,7 @@ the lexical type and inheritance facts or with pre-normalization byte offsets.
 This pass covers explicit receiver calls and field chains; unqualified bare calls
 retain the existing lexical resolver. Smart-pointer recognition requires an
 unshadowed `std` prefix (or explicit `::std`); custom wrappers remain unresolved.
-Rebuild existing graphs with `graphify extract . --code-only --force` to populate
+Rebuild existing graphs with `nestiy extract . --code-only --force` to populate
 unchanged headers before relying on changed-file-only updates.
 
 C++ plain class/struct forwards fold into a unique exactly qualified definition
@@ -516,7 +516,7 @@ members, pure/defaulted/deleted methods and uncertain signatures do not fold.
 Parameter-bearing methods, equivalent type aliases/spellings, templates and
 general overload resolution remain outside this repair.
 AST cache schema 43 retires records without class/member facts and exact include proofs;
-rebuild existing graphs with `graphify extract . --code-only --force`.
+rebuild existing graphs with `nestiy extract . --code-only --force`.
 
 C++ template wrappers preserve member ownership, including reference-returning
 declarations and matching same-file qualified definitions. Explicit calls such
@@ -547,7 +547,7 @@ AST cache schema 43 invalidates older template and conditional recovery records.
 
 ## Adding a new language extractor
 
-1. Add an `extract_<lang>(path: Path) -> dict` function following the existing pattern (tree-sitter parse → walk nodes → collect `nodes` and `edges` → call-graph second pass for INFERRED `calls` edges). New languages go in their own module under `graphify/extractors/` - see `graphify/extractors/MIGRATION.md`; `extract.py` re-exports them while the existing ones are ported out of it.
+1. Add an `extract_<lang>(path: Path) -> dict` function following the existing pattern (tree-sitter parse → walk nodes → collect `nodes` and `edges` → call-graph second pass for INFERRED `calls` edges). New languages go in their own module under `nestiy/extractors/` - see `nestiy/extractors/MIGRATION.md`; `extract.py` re-exports them while the existing ones are ported out of it.
 2. Register the file suffix in `extract()`'s dispatch table and in `collect_files()` (both in `extract.py`).
 3. Add the suffix to `CODE_EXTENSIONS` in `detect.py` and `_WATCHED_EXTENSIONS` in `watch.py`.
 4. Add the tree-sitter package to `pyproject.toml` dependencies.
@@ -563,11 +563,11 @@ shell input or change search permissions.
 
 ## Security
 
-All external input passes through `graphify/security.py` before use:
+All external input passes through `nestiy/security.py` before use:
 
 - URLs → `validate_url()` (http/https only) + `_NoFileRedirectHandler` (blocks file:// redirects)
 - Fetched content → `safe_fetch()` / `safe_fetch_text()` (size cap, timeout)
-- Graph file paths → `validate_graph_path()` (must resolve inside `graphify-out/`)
+- Graph file paths → `validate_graph_path()` (must resolve inside `nestiy-out/`)
 - Node labels → `sanitize_label()` (strips control chars, caps 256 chars)
 
 See `SECURITY.md` for the full threat model.

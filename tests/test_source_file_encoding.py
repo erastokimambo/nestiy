@@ -28,9 +28,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
-from graphify.extractors import base
-from graphify.extractors.base import _read_source_bytes, _read_source_text
+from nestiy.extract import extract
+from nestiy.extractors import base
+from nestiy.extractors.base import _read_source_bytes, _read_source_text
 
 
 @pytest.fixture(autouse=True)
@@ -256,8 +256,8 @@ def test_whole_file_and_slice_readers_give_the_same_text(tmp_path, encoding):
     # bigger one is cut by offsets into file_slice.unit_source_text. If the two
     # read a file differently, a UTF-16 note reaches the model as NUL-riddled
     # garbage when small and as clean text when big.
-    from graphify.file_slice import unit_source_text
-    from graphify.llm import _file_to_text
+    from nestiy.file_slice import unit_source_text
+    from nestiy.llm import _file_to_text
 
     text = "# Café notes\r\n\r\nSome text about the café.\r\n"
     p = tmp_path / "notes.md"

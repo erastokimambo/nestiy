@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_go") is None,
@@ -43,7 +43,7 @@ def _targets(tmp_path: Path, files: dict[str, str]) -> list[str]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     result = extract([tmp_path / n for n in files],
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     label = {n["id"]: str(n.get("label", "")) for n in result["nodes"]}
     owner = {e["target"]: label.get(e["source"], "?")
              for e in result["edges"] if e["relation"] == "method"}
@@ -167,7 +167,7 @@ def test_an_incremental_rebuild_of_the_caller_keeps_the_promoted_call(
     `embeds` edges and field names must come back from graph.json: the promoted
     call still resolves and the hiding field still hides, as in a full build.
     A `_test.go` caller keeps its own copy of the struct's node, without them."""
-    monkeypatch.delenv("GRAPHIFY_OUT", raising=False)
+    monkeypatch.delenv("NESTIY_OUT", raising=False)
     project = tmp_path / "proj"
     files = {
         "svc/types.go": (BASE + "\ntype S struct{ Base }\n"
@@ -180,10 +180,10 @@ def test_an_incremental_rebuild_of_the_caller_keeps_the_promoted_call(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
-    command = [sys.executable, "-m", "graphify", "extract", str(project), "--code-only", "--no-cluster"]
+    command = [sys.executable, "-m", "nestiy", "extract", str(project), "--code-only", "--no-cluster"]
 
     def calls() -> list[tuple[str, str]]:
-        graph = json.loads((project / "graphify-out/graph.json").read_text(encoding="utf-8"))
+        graph = json.loads((project / "nestiy-out/graph.json").read_text(encoding="utf-8"))
         links = graph.get("links", graph.get("edges", []))
         return sorted((e["source"], e["target"]) for e in links if e["relation"] == "calls")
 
@@ -194,9 +194,9 @@ def test_an_incremental_rebuild_of_the_caller_keeps_the_promoted_call(
     changed = project / caller
     changed.write_text(files[caller] + "// edited\n", encoding="utf-8")
     if update == "watch":
-        # In its own process: graphify.paths reads GRAPHIFY_OUT once, on import.
+        # In its own process: nestiy.paths reads NESTIY_OUT once, on import.
         command = [sys.executable, "-c", (
-            "import sys; from pathlib import Path; from graphify.watch import _rebuild_code; "
+            "import sys; from pathlib import Path; from nestiy.watch import _rebuild_code; "
             "sys.exit(not _rebuild_code(Path(sys.argv[1]), changed_paths=[Path(sys.argv[2])], "
             "no_cluster=True, acquire_lock=False))"
         ), str(project), str(changed)]

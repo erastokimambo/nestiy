@@ -8,7 +8,7 @@ now owns them, the same way a Swift `extension Point` reuses `Point`'s node.
 """
 from __future__ import annotations
 
-from graphify.extract import extract, extract_scala
+from nestiy.extract import extract, extract_scala
 
 SRC = (
     "class Point(val x: Int):\n"

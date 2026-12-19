@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify import cache
+from nestiy import cache
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +35,7 @@ def _fresh_index():
 def _make_project(tmp_path: Path, name: str) -> tuple[Path, Path]:
     """Return (source root, absolute cache dir) for a fake project ``name`` —
     the exact shape of the issue's own reproduction (an absolute
-    ``_GRAPHIFY_OUT`` set fresh before each root's calls)."""
+    ``_NESTIY_OUT`` set fresh before each root's calls)."""
     src = tmp_path / name / "src"
     src.mkdir(parents=True)
     (src / "doc.md").write_text(f"content of {name}", encoding="utf-8")
@@ -56,9 +56,9 @@ def test_each_root_gets_its_own_stat_index_file_not_the_first_roots(monkeypatch,
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_a))
+        monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_a))
         cache.file_hash(src_a / "doc.md", root=src_a)
-        monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_b))
+        monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_b))
         cache.file_hash(src_b / "doc.md", root=src_b)
         cache._flush_stat_index()
 
@@ -80,9 +80,9 @@ def test_switching_cache_root_mid_process_warns(monkeypatch, tmp_path):
     src_a, out_a = _make_project(tmp_path, "a")
     src_b, out_b = _make_project(tmp_path, "b")
 
-    monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_a))
+    monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_a))
     cache.file_hash(src_a / "doc.md", root=src_a)
-    monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_b))
+    monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_b))
     with pytest.warns(RuntimeWarning, match="stat index switched"):
         cache.file_hash(src_b / "doc.md", root=src_b)
 
@@ -96,11 +96,11 @@ def test_revisiting_the_first_root_reloads_its_own_entries(monkeypatch, tmp_path
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_a))
+        monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_a))
         digest_a_first = cache.file_hash(src_a / "doc.md", root=src_a)
-        monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_b))
+        monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_b))
         cache.file_hash(src_b / "doc.md", root=src_b)
-        monkeypatch.setattr(cache, "_GRAPHIFY_OUT", str(out_a))
+        monkeypatch.setattr(cache, "_NESTIY_OUT", str(out_a))
         digest_a_second = cache.file_hash(src_a / "doc.md", root=src_a)
         cache._flush_stat_index()
 

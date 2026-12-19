@@ -93,9 +93,9 @@ def fake_neo4j(monkeypatch):
 
 def test_falkordb_push_indexes_each_label_before_upserting(fake_falkordb):
     """Every MERGE label is indexed first, and before the first MERGE runs."""
-    from graphify.exporters.graphdb import push_to_falkordb
+    from nestiy.exporters.graphdb import push_to_falkordb
 
-    result = push_to_falkordb(_graph(), uri="localhost:6379", graph_name="graphify")
+    result = push_to_falkordb(_graph(), uri="localhost:6379", graph_name="nestiy")
 
     assert result == {"nodes": 4, "edges": 2}
 
@@ -115,9 +115,9 @@ def test_falkordb_push_indexes_each_label_before_upserting(fake_falkordb):
 
 def test_falkordb_push_indexes_before_the_upsert_loop_runs(fake_falkordb):
     """Ordering, stated as the property it protects: no MERGE precedes its index."""
-    from graphify.exporters.graphdb import push_to_falkordb
+    from nestiy.exporters.graphdb import push_to_falkordb
 
-    push_to_falkordb(_graph(), uri="localhost:6379", graph_name="graphify")
+    push_to_falkordb(_graph(), uri="localhost:6379", graph_name="nestiy")
 
     seen_index: set[str] = set()
     for cypher in fake_falkordb.calls:
@@ -131,13 +131,13 @@ def test_falkordb_push_indexes_before_the_upsert_loop_runs(fake_falkordb):
 
 def test_falkordb_push_survives_an_existing_index(monkeypatch):
     """FalkorDB has no IF NOT EXISTS, so a re-push must not abort on the error."""
-    from graphify.exporters.graphdb import push_to_falkordb
+    from nestiy.exporters.graphdb import push_to_falkordb
 
     graph = _RecordingGraph(fail_on_index=True)
     client = types.SimpleNamespace(select_graph=lambda name: graph)
     monkeypatch.setitem(sys.modules, "falkordb", types.SimpleNamespace(FalkorDB=lambda **kw: client))
 
-    result = push_to_falkordb(_graph(), uri="localhost:6379", graph_name="graphify")
+    result = push_to_falkordb(_graph(), uri="localhost:6379", graph_name="nestiy")
 
     # The push still upserts every node and edge despite the index errors.
     assert result == {"nodes": 4, "edges": 2}
@@ -147,7 +147,7 @@ def test_falkordb_push_survives_an_existing_index(monkeypatch):
 
 def test_neo4j_push_indexes_each_label_before_upserting(fake_neo4j):
     """The Neo4j path had the same gap; it uses IF NOT EXISTS to stay idempotent."""
-    from graphify.exporters.graphdb import push_to_neo4j
+    from nestiy.exporters.graphdb import push_to_neo4j
 
     result = push_to_neo4j(_graph(), uri="bolt://localhost:7687", user="neo4j", password="x")
 
@@ -167,7 +167,7 @@ def test_neo4j_push_indexes_each_label_before_upserting(fake_neo4j):
 
 def test_distinct_node_labels_sanitizes_like_the_push_loop():
     """The index set must not contain a label the MERGE loop would never write."""
-    from graphify.exporters.graphdb import _distinct_node_labels
+    from nestiy.exporters.graphdb import _distinct_node_labels
 
     G = nx.Graph()
     # "code" -> "Code"; an all-punctuation value collapses to the "Entity"

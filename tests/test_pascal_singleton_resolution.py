@@ -6,7 +6,7 @@ Delphi applications are built on global singletons: a unit declares
 bare member name up in the CALLER's scope, so these calls either vanish or --
 worse -- bind to a same-named method of the calling class.
 
-``graphify.pascal_singleton_resolution`` resolves them through the variable's
+``nestiy.pascal_singleton_resolution`` resolves them through the variable's
 declared type. The fixtures encode the cases that must NOT resolve as much as
 the ones that must: a published form field, a local, an array and an unused
 unit each shadow or invalidate a global of the same name.
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract, extract_pascal
+from nestiy.extract import extract, extract_pascal
 
 pytest.importorskip("tree_sitter_pascal")
 
@@ -198,7 +198,7 @@ def test_uses_resolves_when_the_unit_stub_has_no_node_yet():
     is what a Delphi tree with units outside the project directory produces for
     nearly every import. Matching the edge's target id against the corpus is
     the only way to see the unit from here."""
-    from graphify.pascal_singleton_resolution import resolve_pascal_singleton_calls
+    from nestiy.pascal_singleton_resolution import resolve_pascal_singleton_calls
 
     nodes, edges = _corpus()
     resolve_pascal_singleton_calls(_per_file(), nodes, edges)
@@ -212,7 +212,7 @@ def test_absolute_extractor_paths_are_matched_to_relativised_graph_paths():
     """The globals live in a per-file result keyed by an absolute path while
     the graph is keyed by a relative one. extract.py's own call index warns
     about exactly this: key on ids, not on source_file strings."""
-    from graphify.pascal_singleton_resolution import resolve_pascal_singleton_calls
+    from nestiy.pascal_singleton_resolution import resolve_pascal_singleton_calls
 
     nodes, edges = _corpus()
     per_file = _per_file()
@@ -226,7 +226,7 @@ def test_absolute_extractor_paths_are_matched_to_relativised_graph_paths():
 def test_no_uses_clause_means_no_edge_in_the_split_layout():
     """The control: without the import edge the global is simply not in scope,
     however unambiguous its name is across the corpus."""
-    from graphify.pascal_singleton_resolution import resolve_pascal_singleton_calls
+    from nestiy.pascal_singleton_resolution import resolve_pascal_singleton_calls
 
     nodes, edges = _corpus()
     edges = [e for e in edges if e.get("relation") != "imports"]

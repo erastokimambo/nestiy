@@ -31,16 +31,16 @@ _COMMANDS = {
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {node["id"] for node in graph["nodes"]}
     edges = {
         (edge["source"], edge["target"], edge["relation"])
@@ -127,7 +127,7 @@ def test_unchanged_importer_links_to_added_file(tmp_path: Path, case: str, comma
 
 def _partners(tmp_path: Path, added: str) -> list[str]:
     """Run the added-file matcher against a stored graph of three importers."""
-    from graphify.watch import _added_import_partners
+    from nestiy.watch import _added_import_partners
 
     files = {
         "src/uses_lib.py": "",   # waits on `lib_helpers` (a directory token in the middle)

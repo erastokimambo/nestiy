@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _graph(tmp_path: Path, files: dict[str, str]):
@@ -20,7 +20,7 @@ def _graph(tmp_path: Path, files: dict[str, str]):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    r = extract(paths, cache_root=tmp_path / "graphify-out")
+    r = extract(paths, cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"] for n in r["nodes"]}
     calls = {
         (label.get(e["source"]), label.get(e["target"]))

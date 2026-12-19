@@ -3,8 +3,8 @@ from copy import deepcopy
 
 import pytest
 
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 
 @pytest.mark.parametrize("dedup", [True, False])

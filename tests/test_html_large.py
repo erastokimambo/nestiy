@@ -14,8 +14,8 @@ import re
 import networkx as nx
 import pytest
 
-from graphify.exporters.html import to_html
-from graphify.exporters.html_large import _large_layout, to_large_html
+from nestiy.exporters.html import to_html
+from nestiy.exporters.html_large import _large_layout, to_large_html
 
 
 def _large_graph(n: int = 6001):
@@ -44,12 +44,12 @@ def _large_graph(n: int = 6001):
 
 def _meta_and_payload(html: str):
     meta_match = re.search(
-        r'<script id="graphify-meta" type="application/json">(.*?)</script>',
+        r'<script id="nestiy-meta" type="application/json">(.*?)</script>',
         html,
         flags=re.S,
     )
     payload_match = re.search(
-        r'<script id="graphify-payload" type="application/octet-stream">(.*?)</script>',
+        r'<script id="nestiy-payload" type="application/octet-stream">(.*?)</script>',
         html,
         flags=re.S,
     )
@@ -90,10 +90,10 @@ def test_large_graph_uses_canvas_binary_renderer(tmp_path):
         node_limit=len(G),
     ) is True
     html = out.read_text(encoding="utf-8")
-    assert 'data-graphify-renderer="canvas-large"' in html
+    assert 'data-nestiy-renderer="canvas-large"' in html
     assert "enableLegendReordering(legendEl)" in html
     assert "new vis.Network" not in html
-    assert 'id="graphify-payload"' in html
+    assert 'id="nestiy-payload"' in html
 
     meta, payload = _meta_and_payload(html)
     assert meta["node_count"] == len(G)
@@ -106,15 +106,15 @@ def test_large_graph_uses_canvas_binary_renderer(tmp_path):
 
 
 def test_large_graph_loads_learning_sidecar(tmp_path):
-    """The Canvas path must read .graphify_learning.json beside graph.html.
+    """The Canvas path must read .nestiy_learning.json beside graph.html.
 
     Without the sidecar load, every learning byte stays 0 and the rings
     disappear on large graphs.
     """
     G, communities, labels = _large_graph()
-    out_dir = tmp_path / "graphify-out"
+    out_dir = tmp_path / "nestiy-out"
     out_dir.mkdir()
-    (out_dir / ".graphify_learning.json").write_text(
+    (out_dir / ".nestiy_learning.json").write_text(
         json.dumps(
             {
                 "version": 1,
@@ -159,7 +159,7 @@ def test_to_html_without_node_limit_raises_above_default(tmp_path, monkeypatch):
     """A bare to_html() call keeps the strict pre-existing contract: no
     explicit node_limit means an oversized graph raises instead of silently
     aggregating (the CLI always passes its 5000 default explicitly)."""
-    monkeypatch.delenv("GRAPHIFY_VIZ_NODE_LIMIT", raising=False)
+    monkeypatch.delenv("NESTIY_VIZ_NODE_LIMIT", raising=False)
     G, communities, _labels = _large_graph(5001)
     with pytest.raises(ValueError, match="too large for HTML viz"):
         to_html(G, communities, str(tmp_path / "graph.html"))
@@ -199,7 +199,7 @@ def test_small_graph_keeps_vis_network(tmp_path):
     html = out.read_text(encoding="utf-8")
     assert "vis-network" in html
     assert "new vis.Network" in html
-    assert 'data-graphify-renderer="canvas-large"' not in html
+    assert 'data-nestiy-renderer="canvas-large"' not in html
 
 
 def test_graph_above_limit_still_aggregates(tmp_path, capsys):
@@ -216,7 +216,7 @@ def test_graph_above_limit_still_aggregates(tmp_path, capsys):
     assert "Building aggregated community view" in captured.out
     html = out.read_text(encoding="utf-8")
     assert "vis-network" in html
-    assert 'data-graphify-renderer="canvas-large"' not in html
+    assert 'data-nestiy-renderer="canvas-large"' not in html
 
 
 def test_large_layout_is_deterministic_and_finite():

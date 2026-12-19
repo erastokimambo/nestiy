@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import graphify.__main__ as mainmod
-import graphify.llm as llmmod
-from graphify.build import build_merge
-from graphify.export import to_json
+import nestiy.__main__ as mainmod
+import nestiy.llm as llmmod
+from nestiy.build import build_merge
+from nestiy.export import to_json
 
 
 def _sem(sf: str, name: str) -> dict:
@@ -29,7 +29,7 @@ def _write_graph(gp: Path, nodes) -> None:
 
 
 def _saved(tmp_path: Path) -> Path:
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem("a.md", f"old{i}") for i in range(2)]
                  + [_sem("b.md", f"b{i}") for i in range(3)])
     return gp
@@ -113,7 +113,7 @@ def test_extract_edit_with_new_ids_and_omitted_file_writes(tmp_path, monkeypatch
     (corpus / "GUIDE.md").write_text("# Guide\nv1\n", encoding="utf-8")
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-fake")
-    argv = ["graphify", "extract", str(corpus), "--backend", "claude"]
+    argv = ["nestiy", "extract", str(corpus), "--backend", "claude"]
     monkeypatch.setattr(mainmod.sys, "argv", argv)
 
     monkeypatch.setattr(llmmod, "extract_corpus_parallel", _llm(
@@ -126,6 +126,6 @@ def test_extract_edit_with_new_ids_and_omitted_file_writes(tmp_path, monkeypatch
         [_sem("README.md", "c"), _sem("README.md", "d")], uncovered=["GUIDE.md"]))
     assert _run_cli() == 0
 
-    ids = _ids(corpus / "graphify-out" / "graph.json")
+    ids = _ids(corpus / "nestiy-out" / "graph.json")
     assert {"README_md_c", "README_md_d", "GUIDE_md_g"} <= ids
     assert not ids & {"README_md_a", "README_md_b"}

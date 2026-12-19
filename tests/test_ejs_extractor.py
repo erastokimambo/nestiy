@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import _make_id, extract, extract_ejs
+from nestiy.extract import _make_id, extract, extract_ejs
 
 
 def _write(path: Path, body: str) -> Path:
@@ -39,20 +39,20 @@ def _edges(result: dict, relation: str) -> list[dict]:
 
 
 def test_ejs_registered_as_code():
-    from graphify.detect import CODE_EXTENSIONS
+    from nestiy.detect import CODE_EXTENSIONS
     assert ".ejs" in CODE_EXTENSIONS
 
 
 def test_ejs_in_extractor_dispatch():
-    from graphify.extract import _DISPATCH
+    from nestiy.extract import _DISPATCH
     assert _DISPATCH.get(".ejs") is extract_ejs
 
 
 def test_ejs_in_js_language_families():
     # Extraction-time family (cross-file call resolution) and the analyze-time
     # family must both treat a `.ejs` scriptlet as JS.
-    from graphify.analyze import _LANG_FAMILY
-    from graphify.extract import _LANG_FAMILY_BY_EXT
+    from nestiy.analyze import _LANG_FAMILY
+    from nestiy.extract import _LANG_FAMILY_BY_EXT
     assert _LANG_FAMILY_BY_EXT.get(".ejs") == "jsts"
     assert _LANG_FAMILY.get(".ejs") == "js"
 
@@ -62,8 +62,8 @@ def test_ejs_in_resolution_and_hook_sets():
     # the real template), a cache-bypass suffix (import resolution is
     # corpus-dependent, like the other JS-family SFCs), and a hook source ext
     # (editing a view must re-index the graph).
-    from graphify.cli import _HOOK_SOURCE_EXTS
-    from graphify.extract import _JS_CACHE_BYPASS_SUFFIXES, _JS_RESOLVE_EXTS
+    from nestiy.cli import _HOOK_SOURCE_EXTS
+    from nestiy.extract import _JS_CACHE_BYPASS_SUFFIXES, _JS_RESOLVE_EXTS
     assert ".ejs" in _JS_RESOLVE_EXTS
     assert ".ejs" in _JS_CACHE_BYPASS_SUFFIXES
     assert ".ejs" in _HOOK_SOURCE_EXTS

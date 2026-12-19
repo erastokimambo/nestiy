@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from graphify.extract import extract, extract_js
+from nestiy.extract import extract, extract_js
 
 
 def _calls(result: dict) -> set[tuple[str, str, str, str]]:

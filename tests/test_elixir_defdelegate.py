@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _graph(tmp_path: Path):
@@ -25,7 +25,7 @@ def _graph(tmp_path: Path):
         "end\n",
         encoding="utf-8",
     )
-    result = extract([src], cache_root=tmp_path / "graphify-out")
+    result = extract([src], cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"] for n in result["nodes"]}
     return result, label
 

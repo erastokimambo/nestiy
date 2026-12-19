@@ -1,10 +1,10 @@
 {
-  "name": "graphify",
+  "name": "nestiy",
   "version": "1.0.0",
-  "description": "Query your codebase as a local knowledge graph in Gemini CLI. Graphify maps callers, dependencies, change impact and tests with deterministic AST parsing: every edge explained, no vector store, nothing leaves your machine. Free and open source.",
+  "description": "Query your codebase as a local knowledge graph in Gemini CLI. Nestiy maps callers, dependencies, change impact and tests with deterministic AST parsing: every edge explained, no vector store, nothing leaves your machine. Free and open source.",
   "mcpServers": {
-    "graphify": {
-      "command": "graphify-mcp"
+    "nestiy": {
+      "command": "nestiy-mcp"
     }
   },
   "contextFileName": "GEMINI.md"

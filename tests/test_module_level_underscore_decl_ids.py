@@ -6,8 +6,8 @@ fabricated `x -> x` self-call.
 """
 import pytest
 
-from graphify.extract import extract
-from graphify.ids import DeclIdRegistry
+from nestiy.extract import extract
+from nestiy.ids import DeclIdRegistry
 
 CASES = {
     "a.js": (

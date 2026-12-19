@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_constructor_call_resolves_through_destructured_barrel_require(tmp_path):

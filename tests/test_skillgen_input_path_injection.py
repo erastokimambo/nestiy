@@ -24,23 +24,23 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SKILL_MD = REPO_ROOT / "graphify" / "skill.md"
+SKILL_MD = REPO_ROOT / "nestiy" / "skill.md"
 
 MONOLITH_SKILL_FILES = ("skill-aider.md", "skill-devin.md")
 ALL_TESTED_SKILL_FILES = ("skill.md", "skill-aider.md", "skill-devin.md")
 
 
 def _extract_step1_bash_block(filename: str = "skill.md") -> str:
-    text = (REPO_ROOT / "graphify" / filename).read_text(encoding="utf-8")
+    text = (REPO_ROOT / "nestiy" / filename).read_text(encoding="utf-8")
     for match in re.finditer(r"```bash\n(.*?)\n```", text, re.DOTALL):
         block = match.group(1)
-        if "graphify_root" in block:
+        if "nestiy_root" in block:
             return block
     raise AssertionError(f"could not find the Step 1 bash block in {filename}")
 
 
 def _extract_watch_bash_block(filename: str) -> str:
-    text = (REPO_ROOT / "graphify" / filename).read_text(encoding="utf-8")
+    text = (REPO_ROOT / "nestiy" / filename).read_text(encoding="utf-8")
     m = re.search(r"## For --watch.*?(```bash\n.*?\n```)", text, re.DOTALL)
     if not m:
         raise AssertionError(f"could not find the --watch section in {filename}")
@@ -84,21 +84,21 @@ def _run_step1(script: str, input_path_value: str, cwd: Path) -> subprocess.Comp
     )
 
 
-def _skip_unless_bash_python_has_graphify() -> None:
+def _skip_unless_bash_python_has_nestiy() -> None:
     """On Windows, Step 1 only works when `bash` has a POSIX `python3` that can import
-    graphify (e.g. WSL). Git Bash + a Windows Python gets the Store `python3` stub
+    nestiy (e.g. WSL). Git Bash + a Windows Python gets the Store `python3` stub
     and `/mnt/c/...` paths it cannot open, so there is nothing meaningful to assert."""
     if sys.platform != "win32":
         return
     try:
         probe = subprocess.run(
-            ["bash", "-c", "python3 -c 'import graphify'"],
+            ["bash", "-c", "python3 -c 'import nestiy'"],
             capture_output=True, text=True, timeout=60,
         )
     except (OSError, subprocess.TimeoutExpired):
         pytest.skip("bash is not available")
     if probe.returncode != 0:
-        pytest.skip("bash has no python3 that can import graphify (WSL needed on Windows)")
+        pytest.skip("bash has no python3 that can import nestiy (WSL needed on Windows)")
 
 
 # --- #3844: Monolith --watch contract tests ----------------------------------
@@ -114,18 +114,18 @@ def test_monolith_watch_does_not_contain_raw_input_path_placeholder(skill_file: 
 
 
 @pytest.mark.parametrize("skill_file", MONOLITH_SKILL_FILES)
-def test_monolith_watch_uses_trusted_graphify_root(skill_file: str):
-    """The monolith --watch block must read from trusted .graphify_root and .graphify_python."""
+def test_monolith_watch_uses_trusted_nestiy_root(skill_file: str):
+    """The monolith --watch block must read from trusted .nestiy_root and .nestiy_python."""
     block = _extract_watch_bash_block(skill_file)
-    assert "graphify-out/.graphify_root" in block, (
-        f"{skill_file} --watch command does not reference graphify-out/.graphify_root"
+    assert "nestiy-out/.nestiy_root" in block, (
+        f"{skill_file} --watch command does not reference nestiy-out/.nestiy_root"
     )
-    assert "graphify-out/.graphify_python" in block, (
-        f"{skill_file} --watch command does not reference graphify-out/.graphify_python"
+    assert "nestiy-out/.nestiy_python" in block, (
+        f"{skill_file} --watch command does not reference nestiy-out/.nestiy_python"
     )
     assert block == (
-        '$(cat graphify-out/.graphify_python) -m graphify.watch '
-        '"$(cat graphify-out/.graphify_root)" --debounce 3'
+        '$(cat nestiy-out/.nestiy_python) -m nestiy.watch '
+        '"$(cat nestiy-out/.nestiy_root)" --debounce 3'
     )
 
 
@@ -197,14 +197,14 @@ def test_step1_does_not_execute_a_semicolon_separated_command_in_input_path(tmp_
 @pytest.mark.parametrize("skill_file", ALL_TESTED_SKILL_FILES)
 def test_step1_still_resolves_a_legitimate_path(tmp_path: Path, skill_file: str):
     """The fix must not break ordinary paths, including paths with spaces."""
-    _skip_unless_bash_python_has_graphify()
+    _skip_unless_bash_python_has_nestiy()
     script = _extract_step1_bash_block(skill_file)
     project = tmp_path / "my project with spaces"
     project.mkdir()
 
     result = _run_step1(script, str(project), cwd=tmp_path)
 
-    marker = tmp_path / "graphify-out" / ".graphify_root"
+    marker = tmp_path / "nestiy-out" / ".nestiy_root"
     assert marker.exists(), (
         f"a legitimate path must still be resolved and written for {skill_file}; "
         f"stdout={result.stdout!r} stderr={result.stderr!r}"
@@ -229,12 +229,12 @@ def test_no_generated_skill_substitutes_input_path_into_python_code():
     INPUT_PATH string literal (``detect(Path('INPUT_PATH'))``, ``root='INPUT_PATH'``,
     ``generate(.., 'INPUT_PATH', ..)``). Such a literal let a scan root whose NAME
     held a quote or ``$()`` break out and run as code. Every block now reads the
-    resolved root from the trusted ``graphify-out/.graphify_root`` sidecar, so the
+    resolved root from the trusted ``nestiy-out/.nestiy_root`` sidecar, so the
     quoted placeholder must not appear in ANY generated skill body or reference.
     The only INPUT_PATH that survives is the bare Step 1 heredoc body line and the
-    ``INPUT_PATH = Path('graphify-out/.graphify_root')`` read assignment.
+    ``INPUT_PATH = Path('nestiy-out/.nestiy_root')`` read assignment.
     """
-    skill_root = REPO_ROOT / "graphify"
+    skill_root = REPO_ROOT / "nestiy"
     bodies = sorted(skill_root.glob("skill*.md")) + sorted(skill_root.glob("skills/*/references/*.md"))
     assert len(bodies) >= 15, f"expected the generated skill bodies, found {len(bodies)}"
     offenders = []
@@ -244,7 +244,7 @@ def test_no_generated_skill_substitutes_input_path_into_python_code():
             offenders.append(str(body.relative_to(REPO_ROOT)))
     assert not offenders, (
         "a quoted 'INPUT_PATH' code literal survived in: " + ", ".join(offenders) +
-        " — the scan root must be read from graphify-out/.graphify_root, never substituted"
+        " — the scan root must be read from nestiy-out/.nestiy_root, never substituted"
     )
 
 
@@ -256,6 +256,6 @@ def test_step1_still_fails_loudly_on_a_nonexistent_path(tmp_path: Path, skill_fi
 
     result = _run_step1(script, "does/not/exist", cwd=tmp_path)
 
-    marker = tmp_path / "graphify-out" / ".graphify_root"
+    marker = tmp_path / "nestiy-out" / ".nestiy_root"
     assert result.returncode != 0
     assert not marker.exists() or marker.read_text(encoding="utf-8") == ""

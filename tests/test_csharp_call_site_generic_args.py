@@ -18,7 +18,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _refs(tmp_path, files: dict[str, str]) -> set[tuple[str, str]]:

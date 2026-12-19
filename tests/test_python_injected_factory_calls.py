@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 FILES = {
@@ -131,14 +131,14 @@ def test_cache_and_changed_file_rebuild_preserve_calls(tmp_path):
 def test_changed_file_watch_rebuild_keeps_unchanged_return_annotations(tmp_path):
     import json
 
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     _project(tmp_path)
     assert _rebuild_code(tmp_path, no_cluster=True, acquire_lock=False, force=True)
     service = tmp_path / "services.py"
     service.write_text(service.read_text() + "\n# changed\n")
     assert _rebuild_code(tmp_path, changed_paths=[service], no_cluster=True, acquire_lock=False)
-    graph = json.loads((tmp_path / "graphify-out/graph.json").read_text())
+    graph = json.loads((tmp_path / "nestiy-out/graph.json").read_text())
     assert _edge({"edges": graph.get("links", graph.get("edges", []))}, "services_taskservice_complete_task", "models_task_complete") is not None
 
 
@@ -149,22 +149,22 @@ def test_changed_file_cli_extract_keeps_unchanged_return_annotations(tmp_path):
     import sys
 
     _project(tmp_path)
-    command = [sys.executable, "-m", "graphify", "extract", str(tmp_path), "--code-only", "--no-cluster"]
-    env = dict(os.environ, GRAPHIFY_BACKEND="none")
+    command = [sys.executable, "-m", "nestiy", "extract", str(tmp_path), "--code-only", "--no-cluster"]
+    env = dict(os.environ, NESTIY_BACKEND="none")
     for changed in (False, True):
         if changed:
             service = tmp_path / "services.py"
             service.write_text(service.read_text() + "\n# changed\n")
         run = subprocess.run(command, cwd=tmp_path, env=env, capture_output=True, text=True)
         assert run.returncode == 0, run.stderr[-2000:]
-        graph = json.loads((tmp_path / "graphify-out/graph.json").read_text())
+        graph = json.loads((tmp_path / "nestiy-out/graph.json").read_text())
         assert _edge({"edges": graph.get("links", graph.get("edges", []))}, "services_taskservice_complete_task", "models_task_complete") is not None
 
 
 def test_schema_change_retires_cached_calls_without_type_provenance(tmp_path, monkeypatch):
-    import graphify.cache as cache
-    from graphify.cache import save_cached
-    from graphify.extract import extract_python
+    import nestiy.cache as cache
+    from nestiy.cache import save_cached
+    from nestiy.extract import extract_python
 
     _project(tmp_path)
     schema = cache._AST_CACHE_SCHEMA

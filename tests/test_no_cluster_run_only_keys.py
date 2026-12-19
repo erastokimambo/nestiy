@@ -3,7 +3,7 @@
 extract() returns ``extracted_sources`` (#3411) and ``failed_sources`` (#2543)
 next to nodes/edges. They steer the current run and hold the absolute paths of
 its inputs. The raw --no-cluster writers dumped the extraction as graph.json, so
-the first ``graphify update --no-cluster`` and every ``graphify extract
+the first ``nestiy update --no-cluster`` and every ``nestiy extract
 --no-cluster`` wrote the checkout path and OS username into the graph, and a
 first build differed from a rebuild of the same tree.
 """
@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from graphify.extract import RUN_ONLY_EXTRACTION_KEYS
+from nestiy.extract import RUN_ONLY_EXTRACTION_KEYS
 
 PYTHON = sys.executable
 
@@ -29,15 +29,15 @@ def _corpus(root: Path) -> Path:
 
 def _run(root: Path, *args: str) -> dict:
     env = dict(os.environ, PYTHONHASHSEED="0", PYTHONIOENCODING="utf-8")
-    r = subprocess.run([PYTHON, "-m", "graphify", *args], cwd=root, env=env, capture_output=True, text=True)
+    r = subprocess.run([PYTHON, "-m", "nestiy", *args], cwd=root, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
-    text = (root / "graphify-out" / "graph.json").read_text(encoding="utf-8")
+    text = (root / "nestiy-out" / "graph.json").read_text(encoding="utf-8")
     assert "alice_home" not in text, "graph.json embeds the checkout path"
     return json.loads(text)
 
 
 def test_run_only_keys_are_the_ones_extract_returns(tmp_path: Path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     root = _corpus(tmp_path / "proj")
     result = extract([root / "app.py", root / "util.py"], root=root, cache_root=tmp_path / "cache")

@@ -9,7 +9,7 @@ type (including the `Int`/`String` builtin hubs) is unaffected.
 """
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def test_self_return_type_mints_no_stub(tmp_path):

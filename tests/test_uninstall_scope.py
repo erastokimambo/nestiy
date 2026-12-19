@@ -8,7 +8,7 @@ These tests pin the fixed contract:
 - fn(pd)               -> project-scoped, global untouched (trap closed)
 - fn(pd, project=True) -> project only
 - fn(pd, remove_user_skill=True) -> global removed, project tree untouched
-- `graphify uninstall --project` for codebuddy no longer nukes the global skill
+- `nestiy uninstall --project` for codebuddy no longer nukes the global skill
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.install import (
+from nestiy.install import (
     _project_uninstall,
     claude_uninstall,
     codebuddy_uninstall,
@@ -31,12 +31,12 @@ PLATFORMS = [
 
 
 def _plant_skill_tree(root: Path, dot_dir: str) -> Path:
-    """Create <root>/<dot_dir>/skills/graphify/{SKILL.md, references/x.md, .graphify_version}."""
-    skill_dir = root / dot_dir / "skills" / "graphify"
+    """Create <root>/<dot_dir>/skills/nestiy/{SKILL.md, references/x.md, .nestiy_version}."""
+    skill_dir = root / dot_dir / "skills" / "nestiy"
     (skill_dir / "references").mkdir(parents=True)
-    (skill_dir / "SKILL.md").write_text("# graphify skill\n", encoding="utf-8")
+    (skill_dir / "SKILL.md").write_text("# nestiy skill\n", encoding="utf-8")
     (skill_dir / "references" / "x.md").write_text("ref\n", encoding="utf-8")
-    (skill_dir / ".graphify_version").write_text("0.0.0-test", encoding="utf-8")
+    (skill_dir / ".nestiy_version").write_text("0.0.0-test", encoding="utf-8")
     return skill_dir
 
 
@@ -51,7 +51,7 @@ def test_project_dir_call_never_touches_global(uninstall_fn, platform, dot_dir, 
 
     assert (global_tree / "SKILL.md").exists(), "global skill deleted by project-scoped uninstall"
     assert (global_tree / "references" / "x.md").exists()
-    assert (global_tree / ".graphify_version").exists()
+    assert (global_tree / ".nestiy_version").exists()
     assert not (project_tree / "SKILL.md").exists()
     assert not project_tree.exists()
 
@@ -100,7 +100,7 @@ def test_project_true_removes_only_project_tree(uninstall_fn, platform, dot_dir,
 
 
 def test_project_uninstall_codebuddy_spares_global(tmp_path):
-    """`graphify uninstall --project` (codebuddy branch) must not delete ~/.codebuddy (#2215)."""
+    """`nestiy uninstall --project` (codebuddy branch) must not delete ~/.codebuddy (#2215)."""
     global_tree = _plant_skill_tree(Path.home(), ".codebuddy")
     proj_dir = tmp_path / "proj"
     project_tree = _plant_skill_tree(proj_dir, ".codebuddy")
@@ -108,7 +108,7 @@ def test_project_uninstall_codebuddy_spares_global(tmp_path):
     _project_uninstall("codebuddy", proj_dir)
 
     assert (global_tree / "SKILL.md").exists(), "CLI --project uninstall deleted the global codebuddy skill"
-    assert (global_tree / ".graphify_version").exists()
+    assert (global_tree / ".nestiy_version").exists()
     assert not (project_tree / "SKILL.md").exists()
     assert not project_tree.exists()
 
@@ -126,7 +126,7 @@ def _posix_skill_layout(monkeypatch):
 def test_windows_gemini_install_and_uninstall_leave_the_agents_skill(tmp_path, monkeypatch, capsys):
     """On Windows gemini used to install into ~/.agents/skills, the `agents`
     platform's dir, so a gemini uninstall deleted the agents skill (#2800)."""
-    from graphify.install import gemini_install
+    from nestiy.install import gemini_install
 
     monkeypatch.setattr("platform.system", lambda: "Windows")
     agents_tree = _plant_skill_tree(Path.home(), ".agents")
@@ -135,12 +135,12 @@ def test_windows_gemini_install_and_uninstall_leave_the_agents_skill(tmp_path, m
     monkeypatch.chdir(proj_dir)
 
     gemini_install(proj_dir)
-    assert (Path.home() / ".gemini" / "skills" / "graphify" / "SKILL.md").exists()
-    assert (agents_tree / "SKILL.md").read_text(encoding="utf-8") == "# graphify skill\n"
+    assert (Path.home() / ".gemini" / "skills" / "nestiy" / "SKILL.md").exists()
+    assert (agents_tree / "SKILL.md").read_text(encoding="utf-8") == "# nestiy skill\n"
     assert "loads" in capsys.readouterr().out  # the ~/.agents copy shadows this install
 
     gemini_uninstall()
-    assert not (Path.home() / ".gemini" / "skills" / "graphify").exists()
+    assert not (Path.home() / ".gemini" / "skills" / "nestiy").exists()
     assert (agents_tree / "SKILL.md").exists()
     assert (agents_tree / "references" / "x.md").exists()
-    assert (agents_tree / ".graphify_version").exists()
+    assert (agents_tree / ".nestiy_version").exists()

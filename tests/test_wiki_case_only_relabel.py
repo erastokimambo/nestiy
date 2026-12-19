@@ -18,7 +18,7 @@ import re
 
 import networkx as nx
 
-from graphify.wiki import to_wiki
+from nestiy.wiki import to_wiki
 
 
 def _graph() -> nx.Graph:

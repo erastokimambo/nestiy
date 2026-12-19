@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from graphify.cache import cache_dir
-from graphify.extract import extract
+from nestiy.cache import cache_dir
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files):

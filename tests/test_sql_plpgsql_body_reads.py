@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("tree_sitter_sql")
 
-from graphify.extract import extract_sql
+from nestiy.extract import extract_sql
 
 TABLES = "CREATE TABLE users(id int);\nCREATE TABLE orders(id int, uid int);\nCREATE TABLE logs(id int);\n"
 

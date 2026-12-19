@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _NAME = """class Name {
   Name(String s) { }
@@ -29,7 +29,7 @@ def _targets(tmp_path: Path, members: str, caller: str) -> set[str]:
         path = tmp_path / name
         path.write_text(body, encoding="utf-8")
         paths.append(path)
-    result = extract(paths, cache_root=tmp_path / "graphify-out")
+    result = extract(paths, cache_root=tmp_path / "nestiy-out")
     label = {n["id"]: n["label"] for n in result["nodes"]}
     assert caller in label.values()
     return {

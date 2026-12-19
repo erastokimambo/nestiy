@@ -10,10 +10,10 @@ __pycache__
 dist
 build
 *.egg-info
-graphify-out
-graphify-benchmark
-graphify_eval
-graphify_test
+nestiy-out
+nestiy-benchmark
+nestiy_eval
+nestiy_test
 worked
 llm-stack-corpus
 llm-stack-demo

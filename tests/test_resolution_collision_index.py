@@ -14,8 +14,8 @@ import random
 import re
 from pathlib import Path
 
-from graphify.extractors.models import _SymbolResolutionFacts, _SymbolUseFact
-from graphify.extractors.resolution import _apply_symbol_resolution_facts, _js_source_path
+from nestiy.extractors.models import _SymbolResolutionFacts, _SymbolUseFact
+from nestiy.extractors.resolution import _apply_symbol_resolution_facts, _js_source_path
 
 
 def _old_collision_aware(nodes, root, source_id, file_path, line):

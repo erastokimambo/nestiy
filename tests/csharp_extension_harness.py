@@ -30,9 +30,9 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from graphify import resolver_registry
-from graphify.extract import extract, extract_csharp
-from graphify.extractors.csharp import CsharpNameResolver
+from nestiy import resolver_registry
+from nestiy.extract import extract, extract_csharp
+from nestiy.extractors.csharp import CsharpNameResolver
 
 # --------------------------------------------------------------------------- #
 # ground-truth fixtures
@@ -467,7 +467,7 @@ FIXTURES: dict[str, Fixture] = {
 
 # The production deny-list, so the A/B record cannot drift from the rule the
 # fix actually applies.
-from graphify.extract import _CSHARP_BCL_MEMBER_NAMES as BCL_MEMBER_NAMES  # noqa: E402
+from nestiy.extract import _CSHARP_BCL_MEMBER_NAMES as BCL_MEMBER_NAMES  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #

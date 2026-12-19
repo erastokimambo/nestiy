@@ -2,7 +2,7 @@
 `detect()` (bucketed under the "video" file-type key). A media-only corpus
 produced an empty graph and exited 0 with no indication anything had been
 found and skipped, unlike every other skip path in this command (--code-only,
-GRAPHIFY_BACKEND=none, unclassified files, sensitive files), which all report
+NESTIY_BACKEND=none, unclassified files, sensitive files), which all report
 what they drop.
 """
 from __future__ import annotations
@@ -28,10 +28,10 @@ def _write_silence_wav(path: Path) -> None:
 
 def _run(repo: Path, *extra: str):
     env = {k: v for k, v in os.environ.items() if k not in _KEY_VARS}
-    env["GRAPHIFY_OUT"] = str(repo / "graphify-out")
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_OUT"] = str(repo / "nestiy-out")
+    env["NESTIY_BACKEND"] = "none"
     return subprocess.run(
-        [PYTHON, "-m", "graphify", "extract", ".", *extra],
+        [PYTHON, "-m", "nestiy", "extract", ".", *extra],
         cwd=repo, capture_output=True, text=True, env=env,
     )
 
@@ -62,7 +62,7 @@ def test_mixed_repo_reports_media_alongside_code(tmp_path):
     assert r.returncode == 0, r.stderr
     out = r.stdout + r.stderr
     assert "2 audio/video file(s) detected but not extracted" in out
-    graph = repo / "graphify-out" / "graph.json"
+    graph = repo / "nestiy-out" / "graph.json"
     assert graph.exists()
 
 

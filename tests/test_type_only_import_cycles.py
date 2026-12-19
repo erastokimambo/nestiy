@@ -24,9 +24,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify.analyze import find_import_cycles
-from graphify.build import build_from_json, dedupe_edges
-from graphify.extract import extract
+from nestiy.analyze import find_import_cycles
+from nestiy.build import build_from_json, dedupe_edges
+from nestiy.extract import extract
 
 
 def _extract(tmp_path, files: dict[str, str]):

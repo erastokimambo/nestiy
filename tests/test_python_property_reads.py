@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _RESPONSE = (
     "class Response:\n"
@@ -38,7 +38,7 @@ def _edges(tmp_path: Path, files: dict[str, str]):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(body, encoding="utf-8")
         paths.append(p)
-    r = extract(paths, root=tmp_path, cache_root=tmp_path / "graphify-out", parallel=False)
+    r = extract(paths, root=tmp_path, cache_root=tmp_path / "nestiy-out", parallel=False)
     nodes = {n["id"]: n for n in r["nodes"]}
     owner = {e["target"]: nodes[e["source"]]["label"] for e in r["edges"] if e["relation"] == "method"}
     return {(nodes[e["source"]]["label"], owner.get(e["target"], ""), nodes[e["target"]]["label"], e.get("context"))
@@ -107,7 +107,7 @@ def test_property_inherited_from_a_base_in_another_file(tmp_path: Path):
 
 
 def test_changed_files_rebuild_keeps_the_read_of_an_unchanged_property(tmp_path: Path):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     files = {
         "resp.py": _RESPONSE,
@@ -129,7 +129,7 @@ def test_changed_files_rebuild_keeps_the_read_of_an_unchanged_property(tmp_path:
     assert _rebuild_code(full, no_cluster=True, acquire_lock=False, force=True)
 
     def calls_of(root):
-        g = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        g = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         return {(e["source"], e["target"]) for e in g.get("links", g.get("edges", []))
                 if e["relation"] in ("calls", "references")}
 
@@ -138,9 +138,9 @@ def test_changed_files_rebuild_keeps_the_read_of_an_unchanged_property(tmp_path:
 
 
 def test_schema_bump_retires_entries_cached_without_property_reads(tmp_path: Path, monkeypatch):
-    import graphify.cache as cache_mod
-    from graphify.cache import save_cached
-    from graphify.extract import extract_python
+    import nestiy.cache as cache_mod
+    from nestiy.cache import save_cached
+    from nestiy.extract import extract_python
 
     files = {"resp.py": _RESPONSE}
     paths = []

@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import pytest
-from graphify.extract import extract, extract_sln, extract_slnx, extract_csproj, extract_xaml, extract_razor
+from nestiy.extract import extract, extract_sln, extract_slnx, extract_csproj, extract_xaml, extract_razor
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -387,10 +387,10 @@ def test_extract_xaml_viewmodel_resolution_stays_inside_cache_root(tmp_path):
     assert _view_model_edges(r) == []
 
 
-def test_xaml_viewmodel_resolution_respects_graphifyignore(tmp_path):
+def test_xaml_viewmodel_resolution_respects_nestiyignore(tmp_path):
     project = tmp_path / "xaml_viewmodel"
     shutil.copytree(FIXTURES / "xaml_viewmodel", project)
-    (project / ".graphifyignore").write_text("ViewModels/MainViewModel.cs\n", encoding="utf-8")
+    (project / ".nestiyignore").write_text("ViewModels/MainViewModel.cs\n", encoding="utf-8")
 
     r = extract_xaml(project / "Views" / "ExplicitMainWindow.xaml")
 
@@ -732,13 +732,13 @@ def test_razor_missing_file():
 # ── dispatch & detect integration ────────────────────────────────────────────
 
 def test_dispatch_table():
-    from graphify.extract import _get_extractor
+    from nestiy.extract import _get_extractor
     for ext in (".sln", ".slnx", ".csproj", ".fsproj", ".vbproj", ".xaml", ".razor", ".cshtml"):
         assert _get_extractor(Path(f"foo{ext}")) is not None, f"{ext} not in dispatch"
 
 
 def test_code_extensions():
-    from graphify.detect import CODE_EXTENSIONS
+    from nestiy.detect import CODE_EXTENSIONS
     for ext in (".sln", ".slnx", ".csproj", ".fsproj", ".vbproj", ".xaml", ".razor", ".cshtml"):
         assert ext in CODE_EXTENSIONS, f"{ext} missing"
 
@@ -750,7 +750,7 @@ def test_xaml_codebehind_resolution_does_not_depend_on_directory_order():
     and edge taken from it -- depend on directory layout instead of on the
     inputs. Before the fix each order below returned a different file."""
     from unittest.mock import patch
-    from graphify.extract import _xaml_codebehind_path
+    from nestiy.extract import _xaml_codebehind_path
 
     xaml = Path("/proj/App.xaml")
     variants = [Path("/proj/app.xaml.cs"), Path("/proj/App.xaml.CS")]

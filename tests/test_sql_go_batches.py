@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("tree_sitter_sql")
 
-from graphify.extract import extract_sql  # noqa: E402
+from nestiy.extract import extract_sql  # noqa: E402
 
 TWO_TABLES = "CREATE TABLE dbo.A (id INT){sep}CREATE TABLE dbo.B (id INT){end}"
 

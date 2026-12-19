@@ -18,7 +18,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.build import (
+from nestiy.build import (
     build_from_json,
     mint_external_stubs_in_data,
     prefix_graph_for_global,
@@ -98,10 +98,10 @@ def test_external_stub_unifies_across_repos_in_merge():
 
 
 def test_no_cluster_update_leaves_no_undeclared_endpoint(tmp_path: Path):
-    """End-to-end: `graphify update --no-cluster` writes the raw merged
+    """End-to-end: `nestiy update --no-cluster` writes the raw merged
     extraction, not a build_from_json graph, so it must stub external endpoints
     on that path too. Routes through the real watch rebuild."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = tmp_path / "corpus"
     (corpus / "pkg").mkdir(parents=True)
@@ -116,7 +116,7 @@ def test_no_cluster_update_leaves_no_undeclared_endpoint(tmp_path: Path):
     (corpus / "pkg" / "__init__.py").write_text("from .a import go\n", encoding="utf-8")
 
     assert _rebuild_code(corpus, no_cluster=True, acquire_lock=False) is True
-    data = json.loads((corpus / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    data = json.loads((corpus / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     declared = {n["id"] for n in data["nodes"]}
     dangling = [
         (e.get("source"), e.get("target"))
@@ -133,7 +133,7 @@ def test_no_cluster_update_leaves_no_undeclared_endpoint(tmp_path: Path):
 
 
 def _graph(corpus: Path) -> dict:
-    return json.loads((corpus / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((corpus / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _two_file_corpus(tmp_path: Path) -> Path:
@@ -156,7 +156,7 @@ def test_external_stub_is_dropped_with_its_last_import(tmp_path: Path, no_cluste
     """A stub outlived its last import edge: the reload backfill stamped it
     `_origin=semantic`, reconcile keeps semantic nodes, and the node stayed in
     graph.json forever with no edge — a node a fresh build does not have."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = _two_file_corpus(tmp_path)
     assert _rebuild_code(corpus, no_cluster=no_cluster, acquire_lock=False) is True
@@ -181,7 +181,7 @@ def test_external_stub_is_dropped_with_its_last_import(tmp_path: Path, no_cluste
 def test_rebuild_writes_external_stubs_like_a_fresh_build(tmp_path: Path):
     """Rebuilding an unchanged tree gave external stubs `_origin: semantic`
     that the first build never wrote, so the same tree had two graph.json files."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = _two_file_corpus(tmp_path)
     assert _rebuild_code(corpus, no_cluster=True, acquire_lock=False) is True
@@ -196,11 +196,11 @@ def test_rebuild_writes_external_stubs_like_a_fresh_build(tmp_path: Path):
 def test_rebuild_heals_stub_left_by_an_earlier_version(tmp_path: Path):
     """A graph written before the fix carries `_origin: semantic` stubs, some
     with no edge left. One rebuild drops the orphan and clears the stamp."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     corpus = _two_file_corpus(tmp_path)
     assert _rebuild_code(corpus, no_cluster=True, acquire_lock=False) is True
-    graph_path = corpus / "graphify-out" / "graph.json"
+    graph_path = corpus / "nestiy-out" / "graph.json"
     data = _graph(corpus)
     for node in data["nodes"]:
         if node.get("external"):
@@ -218,7 +218,7 @@ def test_rebuild_heals_stub_left_by_an_earlier_version(tmp_path: Path):
 
 
 def test_backfill_origin_leaves_external_stubs_unstamped():
-    from graphify.build import _backfill_origin
+    from nestiy.build import _backfill_origin
 
     stub = {"id": "os", "label": "os", "file_type": "concept", "type": "external",
             "external": True, "source_file": "", "_origin": "semantic"}

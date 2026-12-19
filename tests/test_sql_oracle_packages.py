@@ -31,7 +31,7 @@ _skip_on_0313 = pytest.mark.skipif(
     "ACCESSIBLE BY headings and nested subprograms (#5168 follow-up)",
 )
 
-from graphify.extractors.sql import extract_sql  # noqa: E402
+from nestiy.extractors.sql import extract_sql  # noqa: E402
 
 BODY = (
     "CREATE OR REPLACE PACKAGE BODY pkg_demo IS\n"

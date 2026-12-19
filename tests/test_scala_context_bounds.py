@@ -23,7 +23,7 @@ the function's real parameters as if they were bounds.
 """
 from pathlib import Path
 
-from graphify.extract import extract_scala
+from nestiy.extract import extract_scala
 
 SRC = '''\
 trait Ordering

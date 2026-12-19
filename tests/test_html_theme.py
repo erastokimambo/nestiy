@@ -3,7 +3,7 @@ import re
 
 import networkx as nx
 
-from graphify.export import to_html
+from nestiy.export import to_html
 
 # Page-chrome colors graph.html hardcoded before #3894. The dark defaults must
 # keep these exact values so the out-of-the-box look does not change.
@@ -67,8 +67,8 @@ def test_toggle_control_and_persistence(tmp_path):
     html = _render(tmp_path)
     for choice in ("light", "dark", "system"):
         assert f'data-theme-choice="{choice}"' in html
-    assert "graphify-theme" in html
-    assert "try { pref = localStorage.getItem('graphify-theme'); } catch (e) {}" in html
+    assert "nestiy-theme" in html
+    assert "try { pref = localStorage.getItem('nestiy-theme'); } catch (e) {}" in html
     assert "try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}" in html
     assert "prefers-color-scheme: light" in html
     assert "addEventListener('change'" in html

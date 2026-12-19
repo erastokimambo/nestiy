@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import ipaddress
 
-from graphify.export import _obsidian_tag
-from graphify.google_workspace import _safe_yaml_str
-from graphify.security import _ip_is_blocked
+from nestiy.export import _obsidian_tag
+from nestiy.google_workspace import _safe_yaml_str
+from nestiy.security import _ip_is_blocked
 
 
 def test_ip_is_blocked_rejects_multicast_and_unspecified():

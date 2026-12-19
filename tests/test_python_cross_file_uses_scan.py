@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
-from graphify.extractors import resolution
+from nestiy.extract import extract
+from nestiy.extractors import resolution
 
 _MODELS = "class Response:\n    pass\n\n\nclass Request:\n    pass\n\n\nclass Session:\n    pass\n"
 
@@ -53,7 +53,7 @@ def _extract(root: Path, files: dict[str, str]) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
         paths.append(path)
-    return extract(paths, root=root, cache_root=root / "graphify-out", parallel=False)
+    return extract(paths, root=root, cache_root=root / "nestiy-out", parallel=False)
 
 
 def _uses(result: dict) -> list[tuple[str, str, str]]:

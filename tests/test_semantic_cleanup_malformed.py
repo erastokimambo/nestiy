@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from graphify.semantic_cleanup import sanitize_semantic_fragment
+from nestiy.semantic_cleanup import sanitize_semantic_fragment
 
 
 def test_sanitize_skips_non_dict_entries_and_non_string_fields() -> None:
     prose = (
-        "Decision: cache extracted AST fragments in graphify-out/cache so "
+        "Decision: cache extracted AST fragments in nestiy-out/cache so "
         "unchanged files never re-run expensive tree-sitter passes across runs."
     )
     fragment = {

@@ -4,13 +4,13 @@
 to bare alphanumerics, so before the gate a Swift `Inner.go()` bound a Python
 `Inner`, a Python `Inner.go()` bound a Swift `Inner`, and `SwiftArray.make()`
 bound a Swift node labelled `Swift.Array`. Python-to-Python edges, including a
-file mapped to Python through `.graphifyrc`, must stay as they were.
+file mapped to Python through `.nestiyrc`, must stay as they were.
 """
 
 import pytest
 
-from graphify.extract import _resolve_python_member_calls, extract
-from graphify.rcfile import set_language_overrides
+from nestiy.extract import _resolve_python_member_calls, extract
+from nestiy.rcfile import set_language_overrides
 
 
 @pytest.fixture(autouse=True)
@@ -118,8 +118,8 @@ def test_python_to_python_member_call_binds_in_mixed_corpus(tmp_path):
     assert not any(src == "use.py" and dst == "widget.swift" for _, src, _, dst in calls)
 
 
-def test_file_mapped_to_python_by_graphifyrc_still_binds(tmp_path):
-    (tmp_path / ".graphifyrc").write_text("language.pyx=python\n")
+def test_file_mapped_to_python_by_nestiyrc_still_binds(tmp_path):
+    (tmp_path / ".nestiyrc").write_text("language.pyx=python\n")
     (tmp_path / "lib.pyx").write_text(LIB)
     (tmp_path / "main.pyx").write_text(MAIN)
     paths = [tmp_path / "lib.pyx", tmp_path / "main.pyx"]

@@ -1,8 +1,8 @@
 """Declarations of different kinds whose names differ only in case keep their own nodes (#4904)."""
 import pytest
 
-from graphify.extract import extract
-from graphify.ids import DeclIdRegistry
+from nestiy.extract import extract
+from nestiy.ids import DeclIdRegistry
 
 CASES = {
     "a.js": "class Foo {\n  run() { return 1 }\n}\n\nfunction foo() {\n  return new Foo().run()\n}\n",

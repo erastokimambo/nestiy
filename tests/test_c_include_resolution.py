@@ -23,8 +23,8 @@ from pathlib import Path
 import pytest
 import networkx as nx
 
-from graphify.extract import extract
-from graphify.build import build
+from nestiy.extract import extract
+from nestiy.build import build
 
 
 def _real(tmp_path: Path) -> Path:

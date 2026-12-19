@@ -23,7 +23,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from graphify.cross_repo_calls import (
+from nestiy.cross_repo_calls import (
     CROSS_REPO_CALL_MARKER,
     link_cross_repo_member_calls,
 )
@@ -471,7 +471,7 @@ def _write_graph(path: Path, nodes: list[dict], links: list[dict]) -> None:
 
 def _merge(tmp_path: Path, a: Path, b: Path) -> dict:
     out = tmp_path / "merged.json"
-    result = subprocess.run([PYTHON, "-m", "graphify", "merge-graphs", str(a), str(b),
+    result = subprocess.run([PYTHON, "-m", "nestiy", "merge-graphs", str(a), str(b),
                              "--out", str(out)],
                             cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, f"merge failed: {result.stderr}"
@@ -480,13 +480,13 @@ def _merge(tmp_path: Path, a: Path, b: Path) -> dict:
 
 def _build(tmp_path: Path, repo: str, name: str, body: str) -> Path:
     """Extract one repo the way a real build does and write its `graph.json`."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     path = tmp_path / repo / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8")
-    result = extract([path], cache_root=tmp_path / repo / "graphify-out")
-    graph = tmp_path / repo / "graphify-out" / "graph.json"
+    result = extract([path], cache_root=tmp_path / repo / "nestiy-out")
+    graph = tmp_path / repo / "nestiy-out" / "graph.json"
     _write_graph(graph, result["nodes"], result["edges"])
     return graph
 
@@ -507,8 +507,8 @@ def _cross_repo_calls(merged: dict) -> list[dict]:
 def test_merge_graphs_cli_finishes_the_parked_call(tmp_path: Path):
     # The pass has to be reached through the real command, not just called
     # directly, and it has to survive the repo prefixing the merge applies.
-    a = tmp_path / "app" / "graphify-out" / "graph.json"
-    b = tmp_path / "lib" / "graphify-out" / "graph.json"
+    a = tmp_path / "app" / "nestiy-out" / "graph.json"
+    b = tmp_path / "lib" / "nestiy-out" / "graph.json"
     _write_graph(a, [{"id": "app_run", "label": ".run()", "source_file": "src/App.java",
                       "metadata": {"unresolved_calls": PARKED_GREET}}], [])
     _write_graph(
@@ -767,11 +767,11 @@ def test_two_same_named_methods_that_are_not_overloads_stay_ambiguous():
 
 @needs_java
 def test_extraction_parks_the_argument_count(tmp_path: Path):
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     src = tmp_path / "App.java"
     src.write_text("class App { void go(Svc s) { s.run(1); s.run(1, 2); } }\n", encoding="utf-8")
-    result = extract([src], cache_root=tmp_path / "graphify-out")
+    result = extract([src], cache_root=tmp_path / "nestiy-out")
     parked = [
         entry
         for node in result["nodes"]

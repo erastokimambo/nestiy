@@ -1,6 +1,6 @@
 """`_StoredSourcePaths.identity` is asked for every node, edge and hyperedge's
 file, several times per item, during an update's reconcile pass. A graph has
-far fewer distinct source files than items (graphify's own repo: ~1k files,
+far fewer distinct source files than items (nestiy's own repo: ~1k files,
 ~18.7k nodes, ~38k edges, ~150k identity calls), and the answer depends only on
 the stored path and roots fixed in __init__. It is computed once per file.
 """
@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.build import _norm_source_file
-from graphify.watch import _StoredSourcePaths
+from nestiy.build import _norm_source_file
+from nestiy.watch import _StoredSourcePaths
 
 
 def _paths(tmp_path: Path, normalize=_norm_source_file) -> _StoredSourcePaths:
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     return _StoredSourcePaths(
         {"nodes": [], "links": []},
@@ -62,7 +62,7 @@ def test_cached_answers_match_a_fresh_computation(tmp_path):
 def test_rebase_and_absolute_identity_are_computed_once_per_source_file(tmp_path, monkeypatch):
     # rebase_preserved runs for every preserved node, edge and hyperedge, and
     # absolute_identity for every stored node and edge of an incremental update.
-    import graphify.watch as watch
+    import nestiy.watch as watch
 
     calls: list[str | None] = []
 
@@ -98,7 +98,7 @@ def test_rebase_and_absolute_identity_are_computed_once_per_source_file(tmp_path
 def test_rebase_preserved_rewrites_each_case_as_before(tmp_path):
     project = tmp_path / "proj"
     other = tmp_path / "other"
-    out = project / "graphify-out"
+    out = project / "nestiy-out"
     out.mkdir(parents=True)
     other.mkdir()
     outside = (tmp_path / "elsewhere" / "x.py").as_posix()

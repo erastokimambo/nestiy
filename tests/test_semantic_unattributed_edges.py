@@ -1,4 +1,4 @@
-from graphify.cache import check_semantic_cache, save_semantic_cache
+from nestiy.cache import check_semantic_cache, save_semantic_cache
 
 
 def test_unattributed_edge_round_trips_with_a_single_owner(tmp_path):

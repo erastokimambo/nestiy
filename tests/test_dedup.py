@@ -1,7 +1,7 @@
-"""Tests for graphify/dedup.py entity deduplication pipeline."""
+"""Tests for nestiy/dedup.py entity deduplication pipeline."""
 from __future__ import annotations
 import pytest
-from graphify.dedup import (
+from nestiy.dedup import (
     deduplicate_entities,
     _collision_rank,
     _defines_id,
@@ -173,7 +173,7 @@ def test_dedup_llm_flag_accepted():
 
 def test_build_calls_dedup():
     """build() should deduplicate near-identical nodes across extractions."""
-    from graphify.build import build
+    from nestiy.build import build
     chunk1 = {
         "nodes": [{"id": "graphextractor", "label": "GraphExtractor", "source_file": "a.py"}],
         "edges": [],
@@ -188,7 +188,7 @@ def test_build_calls_dedup():
 
 def test_build_dedup_preserves_semantic_attributes():
     """The default build path must not discard semantic enrichment (#2091)."""
-    from graphify.build import build
+    from nestiy.build import build
     ast = {
         "nodes": [{"id": "src_auth_login", "label": "login", "file_type": "code",
                    "source_file": "src/auth.py", "_origin": "ast",
@@ -235,7 +235,7 @@ def test_dedup_does_not_merge_model_with_suffix(tmp_path):
 
 def test_dedup_still_merges_real_typos():
     """Genuine same-length single-char typos should still merge (#878 non-regression)."""
-    from graphify.dedup import _is_variant_pair, _short_label_blocked
+    from nestiy.dedup import _is_variant_pair, _short_label_blocked
     from rapidfuzz.distance import JaroWinkler
     a, b = "graphextractor", "graphextractar"
     score = JaroWinkler.normalized_similarity(a, b) * 100
@@ -245,7 +245,7 @@ def test_dedup_still_merges_real_typos():
 
 def test_variant_pair_helper():
     """_is_variant_pair correctly identifies chip-model variant pairs (#878)."""
-    from graphify.dedup import _is_variant_pair
+    from nestiy.dedup import _is_variant_pair
     assert _is_variant_pair("asr1603", "asr1605")
     assert _is_variant_pair("cortex a55", "cortex a55x")
     assert not _is_variant_pair("graphextractor", "graphextracter")
@@ -257,7 +257,7 @@ def test_prefix_extension_symbols_not_merged():
     be merged (#1201). getActiveSession / getActiveSessions score ~98.82 JW but are
     different functions; parseConfig / parseConfigFile likewise."""
     import networkx as nx
-    from graphify.dedup import deduplicate_entities
+    from nestiy.dedup import deduplicate_entities
 
     pairs = [
         ("getActiveSession", "getActiveSessions"),
@@ -316,7 +316,7 @@ def test_prefix_guard_does_not_block_same_length_typos():
     prefix-extensions (one is a substring of the other) should be blocked (#1201).
     graphextractor / graphextractar have the same length, so neither starts-with the
     other, and the guard must not fire."""
-    from graphify.dedup import _norm
+    from nestiy.dedup import _norm
     a = _norm("GraphExtractor")   # "graphextractor" — 14 chars
     b = _norm("GraphExtractar")   # "graphextractar" — 14 chars
     lo, hi = sorted((a, b), key=len)
@@ -329,7 +329,7 @@ def test_prefix_guard_does_not_block_same_length_typos():
 def test_prefix_guard_fires_for_extension_pairs():
     """The prefix-extension guard must fire for pairs where one is a strict prefix
     of the other, preventing false merges (#1201)."""
-    from graphify.dedup import _norm
+    from nestiy.dedup import _norm
     pairs = [
         ("getActiveSession", "getActiveSessions"),
         ("parseConfig", "parseConfigFile"),
@@ -348,7 +348,7 @@ def test_prefix_guard_fires_for_extension_pairs():
 def test_numeric_tokens_differ_helper():
     """_numeric_tokens_differ compares digit runs as zero-padding-insensitive
     multisets (#1284)."""
-    from graphify.dedup import _numeric_tokens_differ
+    from nestiy.dedup import _numeric_tokens_differ
     assert _numeric_tokens_differ("adr 0011 d5 pipeline placement", "adr 0013 d4 pipeline placement")
     assert _numeric_tokens_differ("3 1 product goals", "1 1 product goals")
     assert _numeric_tokens_differ("code block3", "code block13")
@@ -578,7 +578,7 @@ def test_absolute_source_path_still_defines_id(capsys):
 # definer-wins tiebreak to a page that merely references the same entity.
 
 def test_id_prefixes_preserves_non_latin_segments():
-    from graphify.dedup import _id_prefixes
+    from nestiy.dedup import _id_prefixes
     prefixes = _id_prefixes("concepts/작업 단위 폴더 + README 진입점 컨벤션.md")
     assert "concepts_작업_단위_폴더_readme_진입점_컨벤션" in prefixes
     assert "작업_단위_폴더_readme_진입점_컨벤션" in prefixes
@@ -619,7 +619,7 @@ def test_korean_defining_file_wins_over_referencing_file(nodes):
 def test_id_prefixes_ascii_path_unchanged():
     """Negative control: an ordinary ASCII path's reconstructed prefixes must
     be identical to what the old ASCII only regex produced."""
-    from graphify.dedup import _id_prefixes
+    from nestiy.dedup import _id_prefixes
     assert _id_prefixes("docs/v1/api/README.md") == {
         "readme", "api_readme", "v1_api_readme", "docs_v1_api_readme",
     }
@@ -708,19 +708,19 @@ def test_semantic_reference_stubs_from_issue_4738_are_namespaced():
     nodes = [
         {"id": logging_id, "label": "Logging", "file_type": "document",
          "source_file": "specifications/20-architecture/delivery/change-policy.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
         {"id": logging_id, "label": "Logging specification", "file_type": "document",
          "source_file": ".github/instructions/rust.instructions.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
         {"id": runtime_id, "label": "Agent runtime", "file_type": "document",
          "source_file": "functional/agents/agent-operator.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
         {"id": runtime_id, "label": "Agent Runtime and Subagent Contract (referenced)",
          "file_type": "document", "source_file": "delivery/developer-interaction.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
         {"id": license_id, "label": "Schedule C - Support", "file_type": "document",
          "source_file": "company/license.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
         {"id": license_id, "label": "Schedule C - Support", "file_type": "document",
          "source_file": "company/license-schedule-c.md"},
     ]
@@ -752,13 +752,13 @@ def test_semantic_reference_stub_rewires_its_own_file_edges():
          "_origin": "semantic"},
         {"id": nid, "label": "Agent runtime", "file_type": "document",
          "source_file": "functional/agents/agent-operator.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
         {"id": "delivery_developer_interaction", "label": "Developer interaction",
          "file_type": "document", "source_file": "delivery/developer-interaction.md",
          "_origin": "semantic"},
         {"id": nid, "label": "Agent Runtime and Subagent Contract (referenced)",
          "file_type": "document", "source_file": "delivery/developer-interaction.md",
-         "metadata": {"graphify_reference_stub": True}},
+         "metadata": {"nestiy_reference_stub": True}},
     ]
     edges = [
         {"source": "functional_agents_agent_operator", "target": nid,
@@ -940,7 +940,7 @@ def test_doc_reextract_keeps_ast_node_with_shared_id(tmp_path):
     re-extract of pkg.md without that node must not delete it."""
     import json
     from networkx.readwrite import json_graph
-    from graphify.build import build_merge
+    from nestiy.build import build_merge
 
     other = {"id": "pkg_test_x_run", "label": "run()", "file_type": "code",
              "source_file": "pkg/test_x.py", "source_location": "L3",
@@ -1338,7 +1338,7 @@ def test_crossfile_concept_merge_deterministic_across_hash_seeds():
     import sys
     script = (
         "import random, sys\n"
-        "from graphify.dedup import deduplicate_entities\n"
+        "from nestiy.dedup import deduplicate_entities\n"
         "nodes = [\n"
         "    {'id': 'shenzhen', 'label': 'SHENZHEN INTERNATIONAL',\n"
         "     'file_type': 'concept', 'source_file': 'doc1.md'},\n"
@@ -1565,7 +1565,7 @@ def test_dedup_does_not_merge_same_community_dated_doc_slugs():
 def test_content_token_swap_helper():
     """_content_token_swap fires when any same-position pair is a swap of two
     distinct content words (#2576)."""
-    from graphify.dedup import _content_token_swap
+    from nestiy.dedup import _content_token_swap
     assert _content_token_swap("asset contribution flow", "asset consumption flow")
     assert _content_token_swap("testing library jest native",
                                "testing library react native")
@@ -1586,7 +1586,7 @@ def test_content_token_swap_helper():
 def test_same_word_variant_helper():
     """_same_word_variant separates one-word misspellings from two words
     (#2576 DELTA over #2587's bare token-JW test)."""
-    from graphify.dedup import _same_word_variant
+    from nestiy.dedup import _same_word_variant
     assert _same_word_variant("manager", "managr")     # JW 97.14, min len 6
     assert _same_word_variant("manager", "nanager")    # JW 84.92 but same-len DL 1
     assert _same_word_variant("builder", "buildre")    # trailing transposition
@@ -1617,7 +1617,7 @@ def test_reads_as_file_entity_helper():
     an id or provenance all stay treated as file-anchored (#296). The own-node
     half is a reconstruction and holds for every stored-path spelling; the
     structural half rests on the producer stamping `node_kind`."""
-    from graphify.dedup import _reads_as_file_entity
+    from nestiy.dedup import _reads_as_file_entity
     # An entity extracted from a note: `<path>_<entity>` never equals the path.
     assert _reads_as_file_entity(
         {"id": "journal_2024_03_01_cyrilxbt", "label": "@cyrilXBT",
@@ -1754,7 +1754,7 @@ def _doc(node_id, label, source_file, file_type="document"):
 
 def test_exact_pass_keeps_unstamped_documents_across_files(tmp_path, capsys):
     """The 0.9.66 script: five unstamped document nodes, three source files."""
-    from graphify.build import build_merge
+    from nestiy.build import build_merge
 
     extraction = {"nodes": [
         _doc("a_decisions", "Decisions", "Sessions/session-A.md"),
@@ -1838,7 +1838,7 @@ def test_reads_as_file_entity_trusts_the_node_kind_stamp_only():
     Pinned deliberately — the fix for such a producer is to stamp `node_kind`,
     and this test is what fails if the predicate is ever quietly changed to
     guess instead."""
-    from graphify.dedup import _reads_as_file_entity
+    from nestiy.dedup import _reads_as_file_entity
     stamped = {"id": "book_xlsx_summary", "label": "Summary (sheet)",
                "node_kind": "heading", "source_file": "book.xlsx"}
     unstamped = dict(stamped)
@@ -1924,7 +1924,7 @@ def test_bare_ids_in_three_files_keep_one_node_per_file(capsys):
 def test_build_with_absolute_edge_paths_moves_edges_to_renamed_node(tmp_path):
     """Semantic edges reach dedup with an ABSOLUTE source_file while nodes are already
     root-relative; the renamed node must still receive its edges (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     root = tmp_path
     py = str(root / "firmware" / "lib" / "portal.py")
@@ -1955,7 +1955,7 @@ def test_build_with_absolute_edge_paths_moves_edges_to_renamed_node(tmp_path):
 # punctuation, and distinct Indic-script words collapsed to one key.
 
 def test_norm_keeps_combining_marks():
-    from graphify.dedup import _norm
+    from nestiy.dedup import _norm
     assert _norm("हिंदी") == "हिंदी"
     assert _norm("தமிழ்") == "தமிழ்"
     # Marks are kept, separators still collapse.
@@ -1963,7 +1963,7 @@ def test_norm_keeps_combining_marks():
 
 
 def test_norm_still_separates_punctuation_for_latin():
-    from graphify.dedup import _norm
+    from nestiy.dedup import _norm
     assert _norm("  Graph--Extractor__v2! ") == "graph extractor v2"
     # NFKC still composes a decomposed accent into the letter, mark included.
     assert _norm("Cafe\u0301 Menu") == "caf\u00e9 menu"
@@ -1993,7 +1993,7 @@ def test_build_from_subdirectory_moves_edges_to_renamed_node(tmp_path, monkeypat
     """Nodes are root-relative by dedup time; run from a subdirectory of the root, a
     relative path must not be resolved against the CWD, or the renamed node's key
     stops matching its edges' and they stay on the survivor (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     root = tmp_path
     (root / "firmware").mkdir()
@@ -2081,7 +2081,7 @@ def test_path_dropped_foreign_reference_is_not_guessed(capsys):
         "a_x", "a_x_intro", "b_x", "b_x_intro", "c_note"}
     foreign = next(e for e in result_edges if e["source_file"] == "c.md")
     assert foreign["target"] == "x"
-    warning = ("[graphify] WARNING: node 'x' was minted by several files and renamed "
+    warning = ("[nestiy] WARNING: node 'x' was minted by several files and renamed "
                "per file; 1 reference(s) from other files could not be attributed "
                "and were left unresolved.")
     assert capsys.readouterr().err.count(warning) == 1
@@ -2117,7 +2117,7 @@ def test_single_path_dropped_id_left_alone():
 def test_path_dropped_through_build(tmp_path):
     """The full build path (dedup runs before build_from_json) keeps both files'
     nodes and edges, with absolute semantic paths as real extractions carry (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     root = tmp_path
     a = str(root / "a" / "x.md")
@@ -2150,7 +2150,7 @@ def test_path_dropped_rebuild_is_idempotent():
     the fix's own output (#4281)."""
     import copy
     from networkx.readwrite import json_graph
-    from graphify.build import build
+    from nestiy.build import build
 
     nodes, edges = _path_dropped_input()
     G1 = build([copy.deepcopy({"nodes": nodes, "edges": edges})])
@@ -2165,7 +2165,7 @@ def test_path_dropped_rebuild_is_idempotent():
 def test_path_dropped_id_stays_qualified_after_collision_disappears():
     """Once b/x.md leaves the corpus there is no collision, but a/x.md must keep
     `a_x` rather than flip back to the bare `x` (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     nodes, edges = _path_dropped_input()
     only_a = {"nodes": [n for n in nodes if n["source_file"] == "a/x.md"],
@@ -2179,7 +2179,7 @@ def test_path_dropped_id_stays_qualified_after_collision_disappears():
 def test_path_dropped_foreign_reference_edge_is_dropped_by_build(capsys):
     """c.md's reference to the bare `x` cannot be attributed, so build() ends up
     with no node `x` and drops the edge, and the warning says so (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     nodes, edges = _path_dropped_input()
     nodes.append({"id": "c_note", "label": "Note C", "file_type": "document",
@@ -2237,7 +2237,7 @@ def test_reference_to_another_file_does_not_become_a_second_document():
     itself a path slice (`protocol`), is a mention of a document: it is not renamed
     into the mentioning file's own page, so the reference ends on docs/protocol.md.
     Renaming it made `docs_firmware_protocol` reference itself (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     _assert_reference_lands_on_the_other_file(build([_protocol_reference_input()]))
 
@@ -2245,7 +2245,7 @@ def test_reference_to_another_file_does_not_become_a_second_document():
 def test_reference_outcome_does_not_depend_on_label_length():
     """Case R_labelswap. Same graph as above with the labels swapped, so the mention
     has the shorter one. v8 kept the shorter label and dropped docs/protocol.md here."""
-    from graphify.build import build
+    from nestiy.build import build
 
     G = build([_protocol_reference_input(docs_label="Protocol overview", mention_label="protocol")])
     _assert_reference_lands_on_the_other_file(G)
@@ -2255,7 +2255,7 @@ def test_mention_without_an_edge_gives_the_same_two_documents():
     """Case R_noedge. With no `references` edge there is no evidence the bare id is a
     mention, so both files are renamed per file; the result is still the two real
     documents and no edge. The evidence only ever withholds a rename."""
-    from graphify.build import build
+    from nestiy.build import build
 
     G = build([_protocol_reference_input(edge=False)])
     assert sorted(G.nodes) == ["docs_firmware_protocol", "docs_protocol"]
@@ -2266,7 +2266,7 @@ def test_top_level_file_keeps_its_own_node_next_to_dropped_folder_docs():
     """Case R_toplevel. protocol.md, docs/protocol.md and docs/firmware/protocol.md
     all mint `protocol`. Each file keeps its own node, and the firmware reference
     lands on the top-level `protocol` node (#4281)."""
-    from graphify.build import build
+    from nestiy.build import build
 
     G = build([_protocol_reference_input(top_level=True)])
     assert sorted(G.nodes) == ["docs_firmware_protocol", "docs_protocol", "protocol"]
@@ -2360,7 +2360,7 @@ def test_lone_bare_id_without_a_top_level_file_is_left_to_build():
 
 def test_entity_described_in_two_documents_collapses_to_one_node(capsys):
     """Unmarked document records retain the existing shared-entity behavior."""
-    from graphify.build import build
+    from nestiy.build import build
 
     ext = {
         "nodes": [_mention_node("docs_a_doc", "Doc A", "docs/a.md"),

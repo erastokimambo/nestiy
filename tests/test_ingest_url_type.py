@@ -1,12 +1,12 @@
-"""Tests for how graphify.ingest classifies and routes a URL."""
+"""Tests for how nestiy.ingest classifies and routes a URL."""
 from __future__ import annotations
 
 import urllib.parse
 
 import pytest
 
-import graphify.ingest as ingest_mod
-from graphify.ingest import _detect_url_type
+import nestiy.ingest as ingest_mod
+from nestiy.ingest import _detect_url_type
 
 
 @pytest.mark.parametrize(

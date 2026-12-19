@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import networkx as nx
 
-from graphify.affected import affected_nodes
+from nestiy.affected import affected_nodes
 
 
 def _g():

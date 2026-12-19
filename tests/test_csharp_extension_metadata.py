@@ -12,7 +12,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract, extract_csharp
+from nestiy.extract import extract, extract_csharp
 
 
 def _extract(tmp_path, files: dict[str, str]):

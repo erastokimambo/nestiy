@@ -6,8 +6,8 @@ should bind the call to `b.f()`, not fall back to the file node `b.py`.
 """
 
 from pathlib import Path
-from graphify.extract import extract
-from graphify.build import build_from_json
+from nestiy.extract import extract
+from nestiy.build import build_from_json
 
 
 def test_plain_import_member_call_binds_to_function_node(tmp_path):

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract, extract_python
+from nestiy.extract import extract, extract_python
 
 HANDLER = "def handler():\n    return 'module'\n\n"
 

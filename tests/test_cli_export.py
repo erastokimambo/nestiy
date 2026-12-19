@@ -1,4 +1,4 @@
-"""Integration tests for graphify export subcommands and CLI commands.
+"""Integration tests for nestiy export subcommands and CLI commands.
 
 Each test builds a minimal graph in a temp dir, runs the CLI command as a subprocess,
 and asserts the expected output file exists and is non-empty / valid.
@@ -32,7 +32,7 @@ def _rename(src: Path, dst: Path) -> None:
 
 def _run(args: list[str], cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [PYTHON, "-m", "graphify"] + args,
+        [PYTHON, "-m", "nestiy"] + args,
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -41,15 +41,15 @@ def _run(args: list[str], cwd: Path, env: dict[str, str] | None = None) -> subpr
 
 
 def _make_graph(tmp_path: Path) -> Path:
-    """Build a minimal graph.json + analysis/labels files in tmp_path/graphify-out/."""
-    out = tmp_path / "graphify-out"
+    """Build a minimal graph.json + analysis/labels files in tmp_path/nestiy-out/."""
+    out = tmp_path / "nestiy-out"
     out.mkdir()
 
     extraction = json.loads((FIXTURES / "extraction.json").read_text())
-    from graphify.build import build_from_json
-    from graphify.cluster import cluster, score_all
-    from graphify.analyze import god_nodes, surprising_connections
-    from graphify.export import to_json
+    from nestiy.build import build_from_json
+    from nestiy.cluster import cluster, score_all
+    from nestiy.analyze import god_nodes, surprising_connections
+    from nestiy.export import to_json
 
     G = build_from_json(extraction)
     communities = cluster(G)
@@ -66,20 +66,20 @@ def _make_graph(tmp_path: Path) -> Path:
         "gods": gods,
         "surprises": surprises,
     }
-    (out / ".graphify_analysis.json").write_text(json.dumps(analysis))
-    (out / ".graphify_labels.json").write_text(
+    (out / ".nestiy_analysis.json").write_text(json.dumps(analysis))
+    (out / ".nestiy_labels.json").write_text(
         json.dumps({str(k): v for k, v in labels.items()})
     )
     return out
 
 
-# ── graphify export html ─────────────────────────────────────────────────────
+# ── nestiy export html ─────────────────────────────────────────────────────
 
 def test_export_html_creates_file(tmp_path):
     _make_graph(tmp_path)
     r = _run(["export", "html"], tmp_path)
     assert r.returncode == 0, r.stderr
-    html = tmp_path / "graphify-out" / "graph.html"
+    html = tmp_path / "nestiy-out" / "graph.html"
     assert html.exists()
     assert html.stat().st_size > 0
 
@@ -135,7 +135,7 @@ def test_export_html_no_hulls_and_rcfile_viz_hulls_5787(tmp_path):
     assert "let showHulls = false;" in html_flag
     assert 'id="hulls-cb" onchange=' in html_flag
 
-    (tmp_path / ".graphifyrc").write_text("viz_hulls=false\n", encoding="utf-8")
+    (tmp_path / ".nestiyrc").write_text("viz_hulls=false\n", encoding="utf-8")
     r_rc = _run(["export", "html"], tmp_path)
     assert r_rc.returncode == 0, r_rc.stderr
     html_rc = (out / "graph.html").read_text(encoding="utf-8")
@@ -148,13 +148,13 @@ def test_export_html_error_without_graph(tmp_path):
     assert r.returncode != 0
 
 
-# ── graphify export obsidian ─────────────────────────────────────────────────
+# ── nestiy export obsidian ─────────────────────────────────────────────────
 
 def test_export_obsidian_creates_vault(tmp_path):
     _make_graph(tmp_path)
     r = _run(["export", "obsidian"], tmp_path)
     assert r.returncode == 0, r.stderr
-    vault = tmp_path / "graphify-out" / "obsidian"
+    vault = tmp_path / "nestiy-out" / "obsidian"
     assert vault.exists()
     md_files = list(vault.glob("*.md"))
     assert len(md_files) > 0
@@ -169,13 +169,13 @@ def test_export_obsidian_custom_dir(tmp_path):
     assert len(list(custom.glob("*.md"))) > 0
 
 
-# ── graphify export wiki ─────────────────────────────────────────────────────
+# ── nestiy export wiki ─────────────────────────────────────────────────────
 
 def test_export_wiki_creates_articles(tmp_path):
     _make_graph(tmp_path)
     r = _run(["export", "wiki"], tmp_path)
     assert r.returncode == 0, r.stderr
-    wiki = tmp_path / "graphify-out" / "wiki"
+    wiki = tmp_path / "nestiy-out" / "wiki"
     assert wiki.exists()
     assert (wiki / "index.md").exists()
 
@@ -193,39 +193,39 @@ def test_export_wiki_accepts_edges_only_graph_json(tmp_path):
     assert (out / "wiki" / "index.md").exists()
 
 
-# ── graphify export graphml ──────────────────────────────────────────────────
+# ── nestiy export graphml ──────────────────────────────────────────────────
 
 def test_export_graphml_creates_file(tmp_path):
     _make_graph(tmp_path)
     r = _run(["export", "graphml"], tmp_path)
     assert r.returncode == 0, r.stderr
-    gml = tmp_path / "graphify-out" / "graph.graphml"
+    gml = tmp_path / "nestiy-out" / "graph.graphml"
     assert gml.exists()
     assert gml.stat().st_size > 0
     content = gml.read_text()
     assert "<graphml" in content
 
 
-# ── graphify export neo4j (cypher) ───────────────────────────────────────────
+# ── nestiy export neo4j (cypher) ───────────────────────────────────────────
 
 def test_export_neo4j_creates_cypher(tmp_path):
     _make_graph(tmp_path)
     r = _run(["export", "neo4j"], tmp_path)
     assert r.returncode == 0, r.stderr
-    cypher = tmp_path / "graphify-out" / "cypher.txt"
+    cypher = tmp_path / "nestiy-out" / "cypher.txt"
     assert cypher.exists()
     assert cypher.stat().st_size > 0
     content = cypher.read_text()
     assert "MERGE" in content or "CREATE" in content
 
 
-# ── graphify export falkordb (cypher) ────────────────────────────────────────
+# ── nestiy export falkordb (cypher) ────────────────────────────────────────
 
 def test_export_falkordb_creates_cypher(tmp_path):
     _make_graph(tmp_path)
     r = _run(["export", "falkordb"], tmp_path)
     assert r.returncode == 0, r.stderr
-    cypher = tmp_path / "graphify-out" / "cypher.txt"
+    cypher = tmp_path / "nestiy-out" / "cypher.txt"
     assert cypher.exists()
     assert cypher.stat().st_size > 0
     content = cypher.read_text()
@@ -247,8 +247,8 @@ def _dispatch_graphdb_push(
     out = _make_graph(project)
     monkeypatch.chdir(project)
 
-    import graphify.export as export_module
-    from graphify.cli import dispatch_command
+    import nestiy.export as export_module
+    from nestiy.cli import dispatch_command
 
     calls: dict[str, object] = {}
 
@@ -262,7 +262,7 @@ def _dispatch_graphdb_push(
     if password_env is not None:
         monkeypatch.setenv(secret_env, password_env)
 
-    args = ["graphify", "export", subcmd, "--graph", str(out / "graph.json"), "--push", uri]
+    args = ["nestiy", "export", subcmd, "--graph", str(out / "graph.json"), "--push", uri]
     if user is not None:
         args.extend(["--user", user])
     monkeypatch.setattr(sys, "argv", args)
@@ -332,8 +332,8 @@ def test_graphdb_export_without_push_never_calls_database(
     out = _make_graph(project)
     monkeypatch.chdir(project)
 
-    import graphify.export as export_module
-    from graphify.cli import dispatch_command
+    import nestiy.export as export_module
+    from nestiy.cli import dispatch_command
 
     def fail_if_pushed(*args, **kwargs):
         pytest.fail("export-only mode must not push to a database")
@@ -342,7 +342,7 @@ def test_graphdb_export_without_push_never_calls_database(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["graphify", "export", subcmd, "--graph", str(out / "graph.json")],
+        ["nestiy", "export", subcmd, "--graph", str(out / "graph.json")],
     )
 
     dispatch_command("export")
@@ -384,7 +384,7 @@ def test_export_reference_preserves_supplied_push_uris_safely() -> None:
         code_end = push_instructions.index("\n```", code_start)
         push_example = push_instructions[code_start:code_end]
 
-        assert "exact URI from the original `/graphify` command" in section
+        assert "exact URI from the original `/nestiy` command" in section
         assert "quote the URI for the shell that will execute the command" in section
         assert "`shlex.quote` for POSIX shells" in section
         assert "Never replace a supplied URI with localhost" in section
@@ -403,7 +403,7 @@ def test_export_reference_preserves_supplied_push_uris_safely() -> None:
     assert "--falkordb-push" in falkordb
 
 
-# ── graphify query ───────────────────────────────────────────────────────────
+# ── nestiy query ───────────────────────────────────────────────────────────
 
 def test_query_returns_output(tmp_path):
     _make_graph(tmp_path)
@@ -429,12 +429,12 @@ def test_query_missing_graph_fails(tmp_path):
     assert r.returncode != 0
 
 
-def test_query_uses_graphify_out_env(tmp_path):
+def test_query_uses_nestiy_out_env(tmp_path):
     out = _make_graph(tmp_path)
     custom_out = tmp_path / "custom-graph"
     _rename(out, custom_out)
     env = os.environ.copy()
-    env["GRAPHIFY_OUT"] = custom_out.name
+    env["NESTIY_OUT"] = custom_out.name
 
     r = _run(["query", "Transformer"], tmp_path, env=env)
 
@@ -442,13 +442,13 @@ def test_query_uses_graphify_out_env(tmp_path):
     assert len(r.stdout) > 0
 
 
-def test_extract_writes_to_graphify_out_env(tmp_path):
-    """#1423: `graphify extract` honours GRAPHIFY_OUT for where it WRITES, not only
-    where readers look — previously it hardcoded graphify-out/ and ignored the
+def test_extract_writes_to_nestiy_out_env(tmp_path):
+    """#1423: `nestiy extract` honours NESTIY_OUT for where it WRITES, not only
+    where readers look — previously it hardcoded nestiy-out/ and ignored the
     override. Code-only corpus, so no LLM backend is needed."""
     (tmp_path / "m.py").write_text("def a():\n    return b()\n\n\ndef b():\n    return 1\n")
     env = os.environ.copy()
-    env["GRAPHIFY_OUT"] = "custom-out"
+    env["NESTIY_OUT"] = "custom-out"
 
     r = _run(["extract", "."], tmp_path, env=env)
 
@@ -456,13 +456,13 @@ def test_extract_writes_to_graphify_out_env(tmp_path):
     assert (tmp_path / "custom-out" / "graph.json").exists(), r.stdout
     assert (tmp_path / "custom-out" / "manifest.json").exists()
     # The default dir must NOT be created when the override is set.
-    assert not (tmp_path / "graphify-out").exists(), "extract ignored GRAPHIFY_OUT and wrote graphify-out/"
+    assert not (tmp_path / "nestiy-out").exists(), "extract ignored NESTIY_OUT and wrote nestiy-out/"
     # Manifest keys are relative to the scan root (portable) — #1417.
     keys = list(json.loads((tmp_path / "custom-out" / "manifest.json").read_text()).keys())
     assert keys == ["m.py"], keys
 
 
-# ── graphify path ────────────────────────────────────────────────────────────
+# ── nestiy path ────────────────────────────────────────────────────────────
 
 def test_path_runs_without_error(tmp_path):
     _make_graph(tmp_path)
@@ -476,23 +476,23 @@ def test_path_missing_graph_fails(tmp_path):
     assert r.returncode != 0
 
 
-def test_path_uses_graphify_out_env(tmp_path):
+def test_path_uses_nestiy_out_env(tmp_path):
     out = _make_graph(tmp_path)
     custom_out = tmp_path / "custom-graph"
     _rename(out, custom_out)
     env = os.environ.copy()
-    env["GRAPHIFY_OUT"] = custom_out.name
+    env["NESTIY_OUT"] = custom_out.name
 
     r = _run(["path", "Transformer", "LayerNorm"], tmp_path, env=env)
 
     assert r.returncode == 0, r.stderr
 
 
-# ── graphify path direction (#2487) ─────────────────────────────────────────
+# ── nestiy path direction (#2487) ─────────────────────────────────────────
 
 def _write_path_graph(tmp_path: Path, nodes: list[str], links: list[dict]) -> Path:
     """Write a minimal hand-rolled directed graph.json for path-direction tests."""
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     (out / "graph.json").write_text(json.dumps({
         "directed": True,
@@ -597,7 +597,7 @@ def test_path_flags_mutually_exclusive(tmp_path):
     assert "mutually exclusive" in r.stderr
 
 
-# ── graphify explain ─────────────────────────────────────────────────────────
+# ── nestiy explain ─────────────────────────────────────────────────────────
 
 def test_explain_runs_without_error(tmp_path):
     _make_graph(tmp_path)
@@ -610,19 +610,19 @@ def test_explain_missing_graph_fails(tmp_path):
     assert r.returncode != 0
 
 
-def test_explain_uses_graphify_out_env(tmp_path):
+def test_explain_uses_nestiy_out_env(tmp_path):
     out = _make_graph(tmp_path)
     custom_out = tmp_path / "custom-graph"
     _rename(out, custom_out)
     env = os.environ.copy()
-    env["GRAPHIFY_OUT"] = custom_out.name
+    env["NESTIY_OUT"] = custom_out.name
 
     r = _run(["explain", "Transformer"], tmp_path, env=env)
 
     assert r.returncode == 0, r.stderr
 
 
-# ── graphify export unknown format ───────────────────────────────────────────
+# ── nestiy export unknown format ───────────────────────────────────────────
 
 def test_export_unknown_format_fails(tmp_path):
     r = _run(["export", "pdf"], tmp_path)
@@ -636,7 +636,7 @@ def test_update_no_cluster_writes_raw_graph(tmp_path):
     r = _run(["update", ".", "--no-cluster"], tmp_path)
     assert r.returncode == 0, r.stderr
 
-    graph_path = tmp_path / "graphify-out" / "graph.json"
+    graph_path = tmp_path / "nestiy-out" / "graph.json"
     assert graph_path.exists()
     data = json.loads(graph_path.read_text(encoding="utf-8"))
     assert "nodes" in data and "links" in data
@@ -653,16 +653,16 @@ def test_extract_no_cluster_marks_parallel_links_as_multigraph(tmp_path):
     r = _run(["extract", ".", "--code-only", "--no-cluster"], tmp_path)
     assert r.returncode == 0, r.stderr
 
-    data = json.loads((tmp_path / "graphify-out" / "graph.json").read_text())
+    data = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text())
     assert data.get("multigraph") is True
 
 
-# Regression test for #934 - cluster-only crashes when graphify-out/ doesn't exist
+# Regression test for #934 - cluster-only crashes when nestiy-out/ doesn't exist
 
 def test_cluster_only_creates_output_dir_when_missing(tmp_path):
-    """cluster-only must not crash with FileNotFoundError when graphify-out/ is absent (#934)."""
-    # Build graph.json somewhere other than the default graphify-out/ location
-    # so we can point --graph at it while graphify-out/ doesn't exist yet.
+    """cluster-only must not crash with FileNotFoundError when nestiy-out/ is absent (#934)."""
+    # Build graph.json somewhere other than the default nestiy-out/ location
+    # so we can point --graph at it while nestiy-out/ doesn't exist yet.
     graph_src = tmp_path / "backup" / "graph.json"
     graph_src.parent.mkdir()
 
@@ -673,20 +673,20 @@ def test_cluster_only_creates_output_dir_when_missing(tmp_path):
     shutil.copy(graph_json, graph_src)
     shutil.rmtree(out_dir)
 
-    assert not (tmp_path / "graphify-out").exists()
+    assert not (tmp_path / "nestiy-out").exists()
 
     r = _run(["cluster-only", ".", "--graph", str(graph_src), "--no-viz"], tmp_path)
     assert r.returncode == 0, r.stderr
-    assert (tmp_path / "graphify-out" / "GRAPH_REPORT.md").exists()
+    assert (tmp_path / "nestiy-out" / "GRAPH_REPORT.md").exists()
 
 
-def test_cluster_only_graph_in_graphify_out_writes_beside_it(tmp_path):
-    """#1747 Case 2: `cluster-only --graph <elsewhere>/graphify-out/graph.json`
+def test_cluster_only_graph_in_nestiy_out_writes_beside_it(tmp_path):
+    """#1747 Case 2: `cluster-only --graph <elsewhere>/nestiy-out/graph.json`
     must write GRAPH_REPORT.md and the re-clustered graph beside that graph, not
-    into a stray graphify-out/ in the CWD."""
+    into a stray nestiy-out/ in the CWD."""
     project = tmp_path / "project"
     project.mkdir()
-    out_dir = _make_graph(project)  # project/graphify-out/graph.json
+    out_dir = _make_graph(project)  # project/nestiy-out/graph.json
 
     cwd = tmp_path / "elsewhere"
     cwd.mkdir()
@@ -696,12 +696,12 @@ def test_cluster_only_graph_in_graphify_out_writes_beside_it(tmp_path):
     )
     assert r.returncode == 0, r.stderr
     assert (out_dir / "GRAPH_REPORT.md").exists()          # beside --graph
-    assert not (cwd / "graphify-out").exists()             # no CWD pollution
+    assert not (cwd / "nestiy-out").exists()             # no CWD pollution
 
 
 def test_extract_out_does_not_pollute_corpus(tmp_path):
     """#1747 Case 1: `extract <corpus> --out <elsewhere>` must not leave a stray
-    graphify-out/ (cache, stat-index) inside the scanned corpus."""
+    nestiy-out/ (cache, stat-index) inside the scanned corpus."""
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     (corpus / "a.py").write_text("def main():\n    return 1\n")
@@ -712,20 +712,20 @@ def test_extract_out_does_not_pollute_corpus(tmp_path):
         tmp_path,
     )
     assert r.returncode == 0, r.stderr
-    assert (out / "graphify-out" / "graph.json").exists()   # graph in --out
-    assert not (corpus / "graphify-out").exists()           # corpus untouched
+    assert (out / "nestiy-out" / "graph.json").exists()   # graph in --out
+    assert not (corpus / "nestiy-out").exists()           # corpus untouched
 
 
 # Regression test for #1027 - cluster-only must remap labels via node overlap
 
 def test_cluster_only_persists_analysis_sidecar(tmp_path):
-    """cluster-only must refresh .graphify_analysis.json alongside graph.json.
+    """cluster-only must refresh .nestiy_analysis.json alongside graph.json.
 
     Downstream export commands use the sidecar for community membership and
     should not see stale or missing community analysis after a recluster.
     """
     out = _make_graph(tmp_path)
-    analysis_path = out / ".graphify_analysis.json"
+    analysis_path = out / ".nestiy_analysis.json"
     analysis_path.unlink()
 
     r = _run(["cluster-only", ".", "--no-viz"], tmp_path)
@@ -750,14 +750,14 @@ def test_cluster_only_persists_analysis_sidecar(tmp_path):
 
 def test_cluster_only_remaps_labels_to_previous_cids(tmp_path):
     """cluster-only must invoke remap_communities_to_previous so the existing
-    .graphify_labels.json keeps tracking the same conceptual communities after
+    .nestiy_labels.json keeps tracking the same conceptual communities after
     re-clustering. Without the remap call, Leiden's size-descending cid order
     re-applies labels by raw index and they silently misalign with cluster
     contents (#1027). Mirror of the watch/update fix from #822.
     """
     out = _make_graph(tmp_path)
     graph_json = out / "graph.json"
-    labels_json = out / ".graphify_labels.json"
+    labels_json = out / ".nestiy_labels.json"
 
     # Tag every node with an out-of-band community id and write a labels file
     # keyed on those ids. After cluster-only, at least one of those sentinel
@@ -798,25 +798,25 @@ def test_cluster_only_remaps_labels_to_previous_cids(tmp_path):
     )
 
 
-# ── communities-fallback when .graphify_analysis.json is absent ──────────────
+# ── communities-fallback when .nestiy_analysis.json is absent ──────────────
 # The watch / post-commit rebuild path only writes graph.json + GRAPH_REPORT.md;
-# it does NOT regenerate .graphify_analysis.json. The full `graphify extract`
+# it does NOT regenerate .nestiy_analysis.json. The full `nestiy extract`
 # pipeline also removes its temp files at the end of the run on some skill
 # workflows. In both cases the per-node `community` attribute is intact on
 # every node in graph.json — that's the source of truth `to_json` writes.
-# Without these tests, `graphify export html|obsidian|wiki|svg|graphml|neo4j`
+# Without these tests, `nestiy export html|obsidian|wiki|svg|graphml|neo4j`
 # silently bails or generates a degraded artifact whenever the sidecar is
 # missing, even though the data is right there.
 
 def test_export_html_falls_back_to_node_community_attribute(tmp_path):
-    """When .graphify_analysis.json is absent, export html should reconstruct
+    """When .nestiy_analysis.json is absent, export html should reconstruct
     communities from the per-node attribute in graph.json rather than bailing
     out with 'Single community - aggregated view not useful.'.
     """
     out = _make_graph(tmp_path)
     # Simulate the watch-rebuild / cleanup case: graph.json + labels survive,
     # analysis sidecar is gone.
-    (out / ".graphify_analysis.json").unlink()
+    (out / ".nestiy_analysis.json").unlink()
 
     r = _run(["export", "html"], tmp_path)
     assert r.returncode == 0, r.stderr
@@ -837,7 +837,7 @@ def test_export_html_fallback_recovers_multiple_communities(tmp_path):
     out = _make_graph(tmp_path)
 
     # Read the canonical community count from the analysis sidecar
-    analysis = json.loads((out / ".graphify_analysis.json").read_text(encoding="utf-8"))
+    analysis = json.loads((out / ".nestiy_analysis.json").read_text(encoding="utf-8"))
     expected_count = len(analysis["communities"])
 
     # And the count we'd reconstruct from graph.json's node attributes
@@ -852,7 +852,7 @@ def test_export_html_fallback_recovers_multiple_communities(tmp_path):
     )
 
     # Now remove the sidecar and confirm the CLI still succeeds end-to-end.
-    (out / ".graphify_analysis.json").unlink()
+    (out / ".nestiy_analysis.json").unlink()
     r = _run(["export", "html"], tmp_path)
     assert r.returncode == 0, r.stderr
     assert (out / "graph.html").exists()
@@ -865,7 +865,7 @@ def test_export_html_no_community_data_at_all_still_succeeds(tmp_path):
     not crash. Whether the aggregated view is useful is a separate question.
     """
     out = _make_graph(tmp_path)
-    (out / ".graphify_analysis.json").unlink()
+    (out / ".nestiy_analysis.json").unlink()
 
     # Strip the community attribute from every node
     graph_path = out / "graph.json"
@@ -883,14 +883,14 @@ def test_export_html_no_community_data_at_all_still_succeeds(tmp_path):
 
 # ── #2386: sidecar exists but is STALE, not just absent ──────────────────────
 # update/watch advance graph.json's per-node community attribute but never
-# regenerate .graphify_analysis.json, so it can describe an earlier
+# regenerate .nestiy_analysis.json, so it can describe an earlier
 # clustering pass while still being present. That looked identical to a
 # fresh sidecar from the outside and kept winning over the correct data
 # sitting in graph.json.
 
 def test_export_html_prefers_fresh_data_when_sidecar_is_stale(tmp_path):
     out = _make_graph(tmp_path)
-    analysis_path = out / ".graphify_analysis.json"
+    analysis_path = out / ".nestiy_analysis.json"
     analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
     # Simulate staleness the way the issue describes: the sidecar's node id
     # set no longer matches graph.json's (a node the sidecar never saw, or
@@ -906,7 +906,7 @@ def test_export_html_prefers_fresh_data_when_sidecar_is_stale(tmp_path):
 
 def test_export_wiki_recomputes_cohesion_when_sidecar_is_stale(tmp_path):
     out = _make_graph(tmp_path)
-    analysis_path = out / ".graphify_analysis.json"
+    analysis_path = out / ".nestiy_analysis.json"
     analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
     analysis["communities"] = {"0": ["a_ghost_node_id_not_in_the_graph"]}
     # A cohesion value that could never be a real score (score_all returns
@@ -941,7 +941,7 @@ def test_export_html_detects_stale_sidecar_with_same_nodes_different_partition(t
     different partition -- comparing only the flat node-id set missed this
     exact shape of staleness."""
     out = _make_graph(tmp_path)
-    analysis_path = out / ".graphify_analysis.json"
+    analysis_path = out / ".nestiy_analysis.json"
     analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
     communities = analysis["communities"]
     assert len(communities) >= 2, "fixture must have at least two communities to prove this"
@@ -965,7 +965,7 @@ def test_graph_json_node_ids_are_portable_across_checkout_paths(tmp_path):
         (root / "pkg" / "app.py").write_text("from pkg.mod import f\ndef g(): return f()\n")
         r = _run(["extract", ".", "--code-only", "--no-cluster"], root)
         assert r.returncode == 0, r.stderr
-        data = json.loads((root / "graphify-out" / "graph.json").read_text())
+        data = json.loads((root / "nestiy-out" / "graph.json").read_text())
         return sorted(n["id"] for n in data["nodes"])
 
     a = _build(tmp_path / "alice_home" / "proj")
@@ -1021,7 +1021,7 @@ def test_cluster_only_preserves_parallel_edges(tmp_path):
     dropping a second edge (e.g. imports + calls) between a pair that stayed
     connected by the other. Community is a node attribute; re-clustering must
     never change the edge set."""
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     (out / "graph.json").write_text(json.dumps({
         "directed": False, "multigraph": False, "graph": {},
@@ -1048,9 +1048,9 @@ def test_cluster_only_preserves_parallel_edges(tmp_path):
 def test_to_json_original_links_drops_only_a_dangling_endpoint(tmp_path):
     """#3999: original_links writes back every original link verbatim,
     except one whose endpoint no longer exists in G."""
-    from graphify.build import build_from_json
-    from graphify.cluster import cluster
-    from graphify.export import to_json
+    from nestiy.build import build_from_json
+    from nestiy.cluster import cluster
+    from nestiy.export import to_json
 
     extraction = {
         "directed": False,
@@ -1077,11 +1077,11 @@ def test_to_json_original_links_drops_only_a_dangling_endpoint(tmp_path):
 
 
 def test_cluster_only_warns_when_labeling_flags_are_ignored(tmp_path):
-    """#2534 case 1: with a saved .graphify_labels.json the reuse branch never
+    """#2534 case 1: with a saved .nestiy_labels.json the reuse branch never
     calls the LLM, so --backend/--model/--batch-size used to be silently
     ignored while exiting 0. Reuse stays a success (exit 0), but the ignored
     flags must be named on stderr."""
-    _make_graph(tmp_path)  # persists .graphify_labels.json -> reuse branch
+    _make_graph(tmp_path)  # persists .nestiy_labels.json -> reuse branch
 
     r = _run(["cluster-only", ".", "--backend", "openai", "--no-viz"], tmp_path)
     assert r.returncode == 0, r.stderr
@@ -1162,7 +1162,7 @@ def test_cluster_only_preserves_built_at_commit_from_non_repo_cwd(tmp_path):
     assert final.get("built_at_commit") == commit_x
 
 
-# ── graphify query names its graph (#2789) ───────────────────────────────────
+# ── nestiy query names its graph (#2789) ───────────────────────────────────
 
 def test_query_command_header_names_the_graph(tmp_path):
     """End-to-end: the CLI `query` command must actually wire the resolved graph
@@ -1173,7 +1173,7 @@ def test_query_command_header_names_the_graph(tmp_path):
     r = _run(["query", "Transformer"], tmp_path)
     assert r.returncode == 0, r.stderr
     first_line = r.stdout.splitlines()[0]
-    assert first_line.startswith("Graph: graphify-out/graph.json ("), first_line
+    assert first_line.startswith("Graph: nestiy-out/graph.json ("), first_line
     assert "nodes)" in first_line
     assert "Traversal:" in first_line
 
@@ -1201,7 +1201,7 @@ def test_cluster_only_preserves_parallel_edges_across_an_id_remap(tmp_path):
     their endpoints no longer match the post-remap node set. build_from_json
     rewrites the shared link endpoints in place before to_json reads them;
     this test guards that invariant against a future refactor."""
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     # `claude_alpha` + source_file `.claude/CLAUDE.md` remaps to
     # `claude_claude_alpha` (parent-dir == stem case, #1917).
@@ -1239,9 +1239,9 @@ def test_to_json_declares_multigraph_when_original_links_have_parallel_edges(tmp
     """#4500: to_json restored original_links (which may hold parallel edges,
     #3999) while node_link_data derived "multigraph": false from the simple
     in-memory graph. The flag must match the links actually written."""
-    from graphify.build import build_from_json
-    from graphify.cluster import cluster
-    from graphify.export import to_json
+    from nestiy.build import build_from_json
+    from nestiy.cluster import cluster
+    from nestiy.export import to_json
 
     extraction = {
         "directed": True,
@@ -1269,9 +1269,9 @@ def test_to_json_declares_multigraph_when_original_links_have_parallel_edges(tmp
 
 def test_to_json_keeps_multigraph_false_without_parallel_edges(tmp_path):
     """#4500: the flag repair must not flip graphs that have no parallel edges."""
-    from graphify.build import build_from_json
-    from graphify.cluster import cluster
-    from graphify.export import to_json
+    from nestiy.build import build_from_json
+    from nestiy.cluster import cluster
+    from nestiy.export import to_json
 
     extraction = {
         "directed": True,
@@ -1302,7 +1302,7 @@ def test_to_obsidian_lists_every_parallel_relation(tmp_path):
     ``edge_datas()``."""
     from networkx.readwrite import json_graph
 
-    from graphify.export import to_obsidian
+    from nestiy.export import to_obsidian
 
     raw = {
         "directed": False,
@@ -1334,7 +1334,7 @@ def test_cluster_only_accepts_file_mention_folded_into_ast_twin(tmp_path):
     """#4389 follow-up: a saved document mention of a file folds into that
     file's AST node on reload. That is one node, not a lost one, so cluster-only
     must write instead of refusing."""
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     (out / "graph.json").write_text(json.dumps({
         "directed": False,

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from graphify.build import build, build_from_json, build_merge
+from nestiy.build import build, build_from_json, build_merge
 
 
 def _located_nodes():

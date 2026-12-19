@@ -19,7 +19,7 @@ optional binding (`catch { }`), which is a real `catch_clause` with no `paramete
 import os
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract_js_dir(tmp_path, files: dict[str, str]):

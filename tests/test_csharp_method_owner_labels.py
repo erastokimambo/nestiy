@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
-from graphify.extractors.csharp import (
+from nestiy.extract import extract
+from nestiy.extractors.csharp import (
     bare_csharp_method_label,
     csharp_method_label_reassignments,
 )
@@ -55,7 +55,7 @@ def _write(root: Path, files: dict[str, str]) -> None:
 
 
 def _graph(root: Path) -> dict:
-    return json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _labels(graph: dict) -> dict[str, str]:
@@ -72,7 +72,7 @@ def _edges(graph: dict, relations: tuple[str, ...]) -> set[tuple[str, str, str]]
 
 @pytest.mark.parametrize("no_cluster", [False, True])
 def test_issue_repro_methods_display_their_owning_type(tmp_path, no_cluster):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     _write(tmp_path, {"Report.cs": _ISSUE_REPRO})
     assert _rebuild_code(tmp_path, no_cluster=no_cluster, acquire_lock=False, force=True)
@@ -87,7 +87,7 @@ def test_issue_repro_methods_display_their_owning_type(tmp_path, no_cluster):
 
 
 def test_ids_and_edges_match_the_raw_extraction(tmp_path):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     _write(tmp_path, {"Report.cs": _ISSUE_REPRO})
     raw = extract([tmp_path / "Report.cs"], root=tmp_path)
@@ -114,7 +114,7 @@ def test_extraction_keeps_the_bare_resolver_label(tmp_path):
 def test_incremental_rebuild_binds_into_an_unchanged_file(tmp_path):
     """Only the caller is re-extracted; the callee's persisted label is already
     `IReport.Build()`. The call and the dispatch edges must match a full build."""
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     inc, full = tmp_path / "inc", tmp_path / "full"
     for root in (inc, full):
@@ -162,7 +162,7 @@ def test_resolution_context_labels_are_normalized_without_mutating_the_caller(tm
 
 
 def test_rebuilding_from_qualified_labels_does_not_stack_the_owner():
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     extraction = {
         "nodes": [
@@ -186,8 +186,8 @@ def test_rebuilding_from_qualified_labels_does_not_stack_the_owner():
 
 
 def test_qualified_methods_stay_out_of_god_nodes(tmp_path):
-    from graphify.analyze import _is_file_node
-    from graphify.build import build_from_json
+    from nestiy.analyze import _is_file_node
+    from nestiy.build import build_from_json
 
     _write(tmp_path, {"Report.cs": _ISSUE_REPRO})
     G = build_from_json(extract([tmp_path / "Report.cs"], root=tmp_path))
@@ -199,7 +199,7 @@ def test_qualified_methods_stay_out_of_god_nodes(tmp_path):
 def test_semantic_method_ghost_still_collapses_onto_a_qualified_method():
     """#3705 parity: an LLM ghost `Build()` in the same file remaps onto the one
     AST method even when that method's persisted label is `PdfReport.Build()`."""
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     extraction = {
         "nodes": [
@@ -222,7 +222,7 @@ def test_semantic_method_ghost_still_collapses_onto_a_qualified_method():
 def test_class_segment_less_method_alias_still_resolves_a_qualified_method():
     """The raw --no-cluster writer finalizes endpoints after relabeling, so the
     `<file stem>_<method>` alias must still be read off `PdfReport.Build()`."""
-    from graphify.build import finalize_raw_graph_endpoints
+    from nestiy.build import finalize_raw_graph_endpoints
 
     data = {
         "nodes": [
@@ -241,7 +241,7 @@ def test_class_segment_less_method_alias_still_resolves_a_qualified_method():
 
 
 def test_other_languages_keep_bare_method_labels(tmp_path):
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     _write(tmp_path, {
         "Report.java": "class PdfReport { String build() { return \"pdf\"; } }\n",

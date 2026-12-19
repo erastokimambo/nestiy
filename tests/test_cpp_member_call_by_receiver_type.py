@@ -4,7 +4,7 @@ Through `Base* b`, `b->draw()` used to bind to the file's own `Derived::draw` as
 EXTRACTED, purely because the names matched.
 """
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _calls(tmp_path, files: dict[str, str]) -> dict[tuple[str, str], str]:

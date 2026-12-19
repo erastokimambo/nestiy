@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from graphify import llm
-from graphify.cache import check_semantic_cache, save_semantic_cache
+from nestiy import llm
+from nestiy.cache import check_semantic_cache, save_semantic_cache
 
 
 FIRST = {"nodes": [{"id": "first", "label": "First", "source_file": "doc.md"}],

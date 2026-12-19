@@ -1,7 +1,7 @@
-"""Tests for graphify claude install / uninstall commands."""
+"""Tests for nestiy claude install / uninstall commands."""
 from pathlib import Path
 import pytest
-from graphify.__main__ import claude_install, claude_uninstall, _CLAUDE_MD_MARKER, _CLAUDE_MD_SECTION
+from nestiy.__main__ import claude_install, claude_uninstall, _CLAUDE_MD_MARKER, _CLAUDE_MD_SECTION
 
 
 # ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ def test_install_contains_expected_rules(tmp_path):
     content = (tmp_path / "CLAUDE.md").read_text()
     assert "GRAPH_REPORT.md" in content
     assert "wiki/index.md" in content
-    assert "graphify update" in content
+    assert "nestiy update" in content
 
 
 def test_install_appends_to_existing_claude_md(tmp_path):
@@ -59,7 +59,7 @@ def test_install_idempotent_message(tmp_path, capsys):
 # ---------------------------------------------------------------------------
 
 def test_uninstall_removes_section(tmp_path):
-    """Removes the graphify section after it was installed."""
+    """Removes the nestiy section after it was installed."""
     claude_install(tmp_path)
     claude_uninstall(tmp_path)
     target = tmp_path / "CLAUDE.md"
@@ -69,7 +69,7 @@ def test_uninstall_removes_section(tmp_path):
 
 
 def test_uninstall_preserves_other_content(tmp_path):
-    """Uninstall keeps pre-existing content outside the graphify section."""
+    """Uninstall keeps pre-existing content outside the nestiy section."""
     target = tmp_path / "CLAUDE.md"
     target.write_text("# My Project\n\nSome rules.\n")
     claude_install(tmp_path)
@@ -82,7 +82,7 @@ def test_uninstall_preserves_other_content(tmp_path):
 
 
 def test_uninstall_no_op_when_not_installed(tmp_path, capsys):
-    """Uninstall on a CLAUDE.md without graphify section prints a message and exits cleanly."""
+    """Uninstall on a CLAUDE.md without nestiy section prints a message and exits cleanly."""
     target = tmp_path / "CLAUDE.md"
     target.write_text("# Other stuff\n")
     claude_uninstall(tmp_path)
@@ -120,7 +120,7 @@ def test_install_settings_json_idempotent(tmp_path):
     settings_path = tmp_path / ".claude" / "settings.json"
     settings = json.loads(settings_path.read_text())
     hooks = settings.get("hooks", {}).get("PreToolUse", [])
-    bash_hooks = [h for h in hooks if h.get("matcher") == "Bash|Grep" and "graphify" in str(h)]
+    bash_hooks = [h for h in hooks if h.get("matcher") == "Bash|Grep" and "nestiy" in str(h)]
     assert len(bash_hooks) == 1
 
 
@@ -133,7 +133,7 @@ def test_uninstall_removes_settings_hook(tmp_path):
     if settings_path.exists():
         settings = json.loads(settings_path.read_text())
         hooks = settings.get("hooks", {}).get("PreToolUse", [])
-        assert not any(h.get("matcher") == "Bash|Grep" and "graphify" in str(h) for h in hooks)
+        assert not any(h.get("matcher") == "Bash|Grep" and "nestiy" in str(h) for h in hooks)
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +149,7 @@ def test_uninstall_removes_hook_from_settings_local_json(tmp_path):
     claude_uninstall(tmp_path)
     local = tmp_path / ".claude" / "settings.local.json"
     hooks = json.loads(local.read_text()).get("hooks", {}).get("PreToolUse", [])
-    assert not any("graphify" in str(h) for h in hooks)
+    assert not any("nestiy" in str(h) for h in hooks)
 
 
 def test_uninstall_removes_section_from_dot_claude_local_md(tmp_path):
@@ -184,7 +184,7 @@ def test_uninstall_cleans_both_standard_and_local(tmp_path):
 
 
 def test_uninstall_preserves_other_content_in_local_md(tmp_path):
-    """Uninstall keeps non-graphify content in CLAUDE.local.md."""
+    """Uninstall keeps non-nestiy content in CLAUDE.local.md."""
     claude_install(tmp_path)
     local_md = tmp_path / ".claude" / "CLAUDE.local.md"
     local_md.write_text("# Local notes\n\nkeep me\n\n" + (tmp_path / "CLAUDE.md").read_text())
@@ -244,7 +244,7 @@ def test_install_writes_agents_md_when_claude_reads_it(tmp_path, monkeypatch):
     assert content.count(_CLAUDE_MD_MARKER) == 1
     # The AGENTS.md block (a superset of the CLAUDE.md one) is written, so a later
     # Claude install does not strip lines other AGENTS.md readers rely on.
-    assert "When the user types `/graphify`" in content
+    assert "When the user types `/nestiy`" in content
 
 
 def test_install_writes_dot_claude_agents_md(tmp_path, monkeypatch):
@@ -351,7 +351,7 @@ def test_install_agents_md_is_idempotent(tmp_path, monkeypatch, capsys):
 
 def test_project_install_git_hint_names_written_agents_md(tmp_path, monkeypatch, capsys):
     """`claude install --project` tells the user to add the file it wrote."""
-    from graphify.install import _project_install
+    from nestiy.install import _project_install
     project = _isolated(tmp_path, monkeypatch)
     (project / "AGENTS.md").write_text("# Agents\n")
     _project_install("claude", project)
@@ -378,7 +378,7 @@ def test_uninstall_tolerates_unreadable_agents_md(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "read_text", read_text)
     claude_uninstall(project)
     settings = real_read_text(project / ".claude" / "settings.json")
-    assert "graphify" not in settings
+    assert "nestiy" not in settings
 
 
 def test_uninstall_agents_md_only_has_no_contradicting_message(tmp_path, monkeypatch, capsys):
@@ -396,7 +396,7 @@ def test_uninstall_agents_md_only_has_no_contradicting_message(tmp_path, monkeyp
 def test_project_install_registers_skill_in_agents_md(tmp_path, monkeypatch):
     """`claude install --project` must not create .claude/CLAUDE.md beside an
     AGENTS.md Claude Code reads: the skill registration goes to AGENTS.md too."""
-    from graphify.install import _project_install, _SKILL_REGISTRATION_MARKER
+    from nestiy.install import _project_install, _SKILL_REGISTRATION_MARKER
     project = _isolated(tmp_path, monkeypatch)
     agents = project / "AGENTS.md"
     agents.write_text("# Agents\n")
@@ -404,14 +404,14 @@ def test_project_install_registers_skill_in_agents_md(tmp_path, monkeypatch):
     assert not (project / ".claude" / "CLAUDE.md").exists()
     assert not (project / "CLAUDE.md").exists()
     lines = agents.read_text().splitlines()
-    # Whole lines: "# graphify" (registration) is a substring of "## graphify" (section).
+    # Whole lines: "# nestiy" (registration) is a substring of "## nestiy" (section).
     assert _SKILL_REGISTRATION_MARKER in lines
     assert _CLAUDE_MD_MARKER in lines
 
 
 def test_project_install_keeps_dot_claude_registration_without_agents_md(tmp_path, monkeypatch):
     """Without an AGENTS.md, the registration stays in .claude/CLAUDE.md as before."""
-    from graphify.install import _project_install, _SKILL_REGISTRATION_MARKER
+    from nestiy.install import _project_install, _SKILL_REGISTRATION_MARKER
     project = _isolated(tmp_path, monkeypatch)
     _project_install("claude", project)
     assert _SKILL_REGISTRATION_MARKER in (project / ".claude" / "CLAUDE.md").read_text()
@@ -420,7 +420,7 @@ def test_project_install_keeps_dot_claude_registration_without_agents_md(tmp_pat
 def test_project_uninstall_removes_registration_from_agents_md(tmp_path, monkeypatch):
     """Project uninstall removes the skill registration it put in AGENTS.md and
     keeps the user's own content."""
-    from graphify.install import _project_install, _SKILL_REGISTRATION_MARKER
+    from nestiy.install import _project_install, _SKILL_REGISTRATION_MARKER
     project = _isolated(tmp_path, monkeypatch)
     agents = project / "AGENTS.md"
     agents.write_text("# Agents\n\nKeep me.\n")

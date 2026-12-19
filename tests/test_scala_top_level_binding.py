@@ -19,7 +19,7 @@ resolves to the file's own stem does not mint an edge to itself.
 """
 from pathlib import Path
 
-from graphify.extract import extract_scala
+from nestiy.extract import extract_scala
 
 SRC = '''\
 class Inner {

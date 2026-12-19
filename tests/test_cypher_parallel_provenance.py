@@ -1,6 +1,6 @@
 import networkx as nx
 
-from graphify.export import to_cypher
+from nestiy.export import to_cypher
 
 
 def test_cypher_exports_distinct_call_sites_with_provenance(tmp_path):

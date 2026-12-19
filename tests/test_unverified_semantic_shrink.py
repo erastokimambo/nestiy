@@ -13,9 +13,9 @@ import json
 from pathlib import Path
 import pytest
 
-import graphify.__main__ as mainmod
-from graphify.build import build_merge, merge_raw_extraction
-import graphify.llm as llmmod
+import nestiy.__main__ as mainmod
+from nestiy.build import build_merge, merge_raw_extraction
+import nestiy.llm as llmmod
 
 
 def _sem_node(sf: str, name: str) -> dict:
@@ -53,7 +53,7 @@ def _write_graph(graph_path: Path, nodes, edges=()) -> None:
 
 def test_build_merge_flags_unverified_semantic_shrink(tmp_path):
     """Semantic source with 3 prior nodes re-extracted with 1 node is flagged on G.graph."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem_node("doc.md", f"n{i}") for i in range(3)])
 
     chunk = {"nodes": [_sem_node("doc.md", "n0")], "edges": []}
@@ -66,7 +66,7 @@ def test_build_merge_flags_unverified_semantic_shrink(tmp_path):
 
 def test_build_merge_flags_shrink_when_surviving_id_is_renamed(tmp_path):
     """Surviving semantic node renamed (n0 -> renamed_concept) still flags based on count."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem_node("doc.md", f"sec_{i}") for i in range(3)])
 
     chunk = {"nodes": [_sem_node("doc.md", "renamed_concept")], "edges": []}
@@ -78,7 +78,7 @@ def test_build_merge_flags_shrink_when_surviving_id_is_renamed(tmp_path):
 
 def test_build_merge_own_file_shrink_remains_non_fatal(tmp_path):
     """build_merge must NOT raise an exception on own-file shrink; it returns G."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem_node("doc.md", f"n{i}") for i in range(10)])
 
     chunk = {"nodes": [_sem_node("doc.md", "n0")], "edges": []}
@@ -88,7 +88,7 @@ def test_build_merge_own_file_shrink_remains_non_fatal(tmp_path):
 
 def test_build_merge_does_not_flag_ast_code_shrink(tmp_path):
     """Deterministic AST/code shrinkage (10 -> 1) is never flagged as unverified semantic shrink."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_ast_node("mod.py", f"fn{i}") for i in range(10)])
 
     chunk = {"nodes": [_ast_node("mod.py", "fn0")], "edges": []}
@@ -100,7 +100,7 @@ def test_build_merge_does_not_flag_ast_code_shrink(tmp_path):
 
 def test_build_merge_equal_count_different_ids_not_flagged(tmp_path):
     """10 -> 10 semantic nodes with completely different IDs is not flagged as a shrink."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem_node("doc.md", f"old_{i}") for i in range(10)])
 
     chunk = {"nodes": [_sem_node("doc.md", f"new_{i}") for i in range(10)], "edges": []}
@@ -112,7 +112,7 @@ def test_build_merge_equal_count_different_ids_not_flagged(tmp_path):
 
 def test_build_merge_semantic_growth_not_flagged(tmp_path):
     """Semantic growth (3 -> 4) is unaffected."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem_node("doc.md", f"n{i}") for i in range(3)])
 
     chunk = {"nodes": [_sem_node("doc.md", f"n{i}") for i in range(4)], "edges": []}
@@ -124,7 +124,7 @@ def test_build_merge_semantic_growth_not_flagged(tmp_path):
 
 def test_build_merge_aggregates_multiple_chunks_per_source(tmp_path):
     """Multiple chunks for the same source are summed before comparison (2 + 2 = 4 >= 3 -> no shrink)."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(gp, [_sem_node("doc.md", f"n{i}") for i in range(3)])
 
     chunk1 = {"nodes": [_sem_node("doc.md", "c1_a"), _sem_node("doc.md", "c1_b")], "edges": []}
@@ -137,7 +137,7 @@ def test_build_merge_aggregates_multiple_chunks_per_source(tmp_path):
 
 def test_build_merge_source_specific_growth_cannot_mask_shrink(tmp_path):
     """Growth in B (3 -> 20) cannot mask unverified shrink in A (6 -> 2)."""
-    gp = tmp_path / "graphify-out" / "graph.json"
+    gp = tmp_path / "nestiy-out" / "graph.json"
     _write_graph(
         gp,
         [_sem_node("a.md", f"a{i}") for i in range(6)]
@@ -184,7 +184,7 @@ def test_3203_e2e_repro_protected_and_manifest_unstamped(tmp_path, monkeypatch, 
     readme.write_text("# Readme\nInitial content\n", encoding="utf-8")
     guide.write_text("# Guide\nGuide content\n", encoding="utf-8")
 
-    out_dir = corpus / "graphify-out"
+    out_dir = corpus / "nestiy-out"
 
     # Step 1: Initial build (README: 3 nodes, GUIDE: 2 nodes)
     def _mock_llm_run1(files, **kwargs):
@@ -208,7 +208,7 @@ def test_3203_e2e_repro_protected_and_manifest_unstamped(tmp_path, monkeypatch, 
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-fake")
 
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "extract", str(corpus), "--backend", "claude"])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "extract", str(corpus), "--backend", "claude"])
     code1 = _run_cli()
     assert code1 == 0
 
@@ -236,7 +236,7 @@ def test_3203_e2e_repro_protected_and_manifest_unstamped(tmp_path, monkeypatch, 
         return res
 
     monkeypatch.setattr(llmmod, "extract_corpus_parallel", _mock_llm_run2)
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "extract", str(corpus), "--backend", "claude"])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "extract", str(corpus), "--backend", "claude"])
 
     code2 = _run_cli()
     # The shrink guard arms and refuses overwrite because graph shrinks 5 -> 3
@@ -262,7 +262,7 @@ def test_3203_allow_partial_override_permits_intentional_reduction(tmp_path, mon
     readme = corpus / "README.md"
     readme.write_text("# Readme\nInitial content\n", encoding="utf-8")
 
-    out_dir = corpus / "graphify-out"
+    out_dir = corpus / "nestiy-out"
 
     def _mock_llm_run1(files, **kwargs):
         on_chunk = kwargs.get("on_chunk_done")
@@ -283,7 +283,7 @@ def test_3203_allow_partial_override_permits_intentional_reduction(tmp_path, mon
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda _: None)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-fake")
 
-    monkeypatch.setattr(mainmod.sys, "argv", ["graphify", "extract", str(corpus), "--backend", "claude"])
+    monkeypatch.setattr(mainmod.sys, "argv", ["nestiy", "extract", str(corpus), "--backend", "claude"])
     code1 = _run_cli()
     assert code1 == 0
 
@@ -306,7 +306,7 @@ def test_3203_allow_partial_override_permits_intentional_reduction(tmp_path, mon
     monkeypatch.setattr(llmmod, "extract_corpus_parallel", _mock_llm_run2)
     monkeypatch.setattr(
         mainmod.sys, "argv",
-        ["graphify", "extract", str(corpus), "--backend", "claude", "--allow-partial"],
+        ["nestiy", "extract", str(corpus), "--backend", "claude", "--allow-partial"],
     )
 
     code2 = _run_cli()
@@ -353,7 +353,7 @@ def _mock_extract(result: dict, calls: list):
 
 
 def _cache_entry(root: Path, path: Path) -> Path:
-    from graphify.cache import _resolve_prompt_fp, cache_dir, file_hash
+    from nestiy.cache import _resolve_prompt_fp, cache_dir, file_hash
 
     fp = _resolve_prompt_fp(_PROMPT)
     digest = file_hash(path, root)
@@ -361,7 +361,7 @@ def _cache_entry(root: Path, path: Path) -> Path:
 
 
 def _clear_partial_flag(entry: Path) -> None:
-    """Simulate an entry written by a graphify that predates this fix."""
+    """Simulate an entry written by a nestiy that predates this fix."""
     data = json.loads(entry.read_text(encoding="utf-8"))
     data.pop("partial", None)
     entry.write_text(json.dumps(data), encoding="utf-8")
@@ -378,7 +378,7 @@ def _boot_corpus(tmp_path, monkeypatch, capsys, calls):
         llmmod, "extract_corpus_parallel", _mock_extract(_doc_result("README.md", 3, "readme_n"), calls)
     )
     monkeypatch.setattr(
-        mainmod.sys, "argv", ["graphify", "extract", str(corpus), "--backend", "claude"]
+        mainmod.sys, "argv", ["nestiy", "extract", str(corpus), "--backend", "claude"]
     )
     assert _run_cli() == 0
     capsys.readouterr()
@@ -390,7 +390,7 @@ def test_5083_degraded_entry_is_marked_partial_and_next_run_reextracts(
 ):
     calls: list = []
     corpus, readme = _boot_corpus(tmp_path, monkeypatch, capsys, calls)
-    out_dir = corpus / "graphify-out"
+    out_dir = corpus / "nestiy-out"
 
     readme.write_text("# Readme\nEdited content\n", encoding="utf-8")
     monkeypatch.setattr(
@@ -401,7 +401,7 @@ def test_5083_degraded_entry_is_marked_partial_and_next_run_reextracts(
     assert "unverified semantic shrink detected for 'README.md' (3 -> 1 nodes)" in err
     assert "marked 1 semantic cache entry partial" in err
 
-    from graphify.cache import load_cached
+    from nestiy.cache import load_cached
 
     assert load_cached(readme, root=corpus, kind="semantic", prompt=_PROMPT) is None
     kept = load_cached(
@@ -435,7 +435,7 @@ def test_5083_cached_degraded_replay_is_marked_and_does_not_advise_allow_partial
     assert _run_cli() == 1
     capsys.readouterr()
 
-    # Pretend the 1-node entry was written by a graphify that predates the fix:
+    # Pretend the 1-node entry was written by a nestiy that predates the fix:
     # the shrink guard refuses, but nothing marks the entry, so the next run
     # replays it without ever calling the model.
     entry = _cache_entry(corpus, readme)
@@ -461,5 +461,5 @@ def test_5083_cached_degraded_replay_is_marked_and_does_not_advise_allow_partial
     assert _run_cli() == 0
     assert any(str(readme) in c for c in calls[-1])
     assert len(
-        json.loads((corpus / "graphify-out" / "graph.json").read_text(encoding="utf-8"))["nodes"]
+        json.loads((corpus / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))["nodes"]
     ) == 24

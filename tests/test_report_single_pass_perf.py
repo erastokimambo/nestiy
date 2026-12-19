@@ -1,6 +1,6 @@
 import networkx as nx
 
-from graphify.report import generate
+from nestiy.report import generate
 
 
 def _build_mixed_graph():

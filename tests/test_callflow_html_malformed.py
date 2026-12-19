@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from graphify.callflow_html import write_callflow_html
+from nestiy.callflow_html import write_callflow_html
 
 
 def test_write_callflow_html_handles_malformed_nodes_links_and_hyperedges(tmp_path: Path) -> None:
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = {
         "directed": False,
@@ -39,11 +39,11 @@ def test_write_callflow_html_handles_malformed_nodes_links_and_hyperedges(tmp_pa
         ],
     }
     (out / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
-    (out / ".graphify_labels.json").write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
+    (out / ".nestiy_labels.json").write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
 
     html_path = write_callflow_html(
         tmp_path,
-        output="graphify-out/callflow.html",
+        output="nestiy-out/callflow.html",
         max_sections=4,
     )
 
@@ -55,7 +55,7 @@ def test_write_callflow_html_handles_malformed_nodes_links_and_hyperedges(tmp_pa
 
 
 def test_write_callflow_html_handles_malformed_sections_and_null_labels(tmp_path: Path) -> None:
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = {
         "nodes": [
@@ -67,14 +67,14 @@ def test_write_callflow_html_handles_malformed_sections_and_null_labels(tmp_path
         ],
     }
     (out / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
-    (out / ".graphify_labels.json").write_text(
+    (out / ".nestiy_labels.json").write_text(
         json.dumps({"0": None, "1": "   "}),
         encoding="utf-8",
     )
 
     html_path = write_callflow_html(
         tmp_path,
-        output="graphify-out/callflow.html",
+        output="nestiy-out/callflow.html",
         max_sections=4,
     )
 
@@ -86,7 +86,7 @@ def test_write_callflow_html_handles_malformed_sections_and_null_labels(tmp_path
 
 
 def test_write_callflow_html_skips_non_dict_sections_file_entries(tmp_path: Path) -> None:
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph = {
         "nodes": [
@@ -113,7 +113,7 @@ def test_write_callflow_html_skips_non_dict_sections_file_entries(tmp_path: Path
 
     html_path = write_callflow_html(
         tmp_path,
-        output="graphify-out/callflow.html",
+        output="nestiy-out/callflow.html",
         sections=str(sections_path),
         max_sections=4,
     )

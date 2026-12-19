@@ -14,12 +14,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _node(tmp_path: Path, source: str, label: str) -> dict:
     (tmp_path / "m.py").write_text(source)
-    result = extract([tmp_path / "m.py"], root=tmp_path, cache_root=tmp_path / "graphify-out")
+    result = extract([tmp_path / "m.py"], root=tmp_path, cache_root=tmp_path / "nestiy-out")
     return next(n for n in result["nodes"] if n.get("label") == label)
 
 
@@ -94,7 +94,7 @@ def test_implementation_body_calls_stay_on_the_node(tmp_path):
         "def f(x):\n"
         "    return helper()\n"
     )
-    result = extract([tmp_path / "m.py"], root=tmp_path, cache_root=tmp_path / "graphify-out")
+    result = extract([tmp_path / "m.py"], root=tmp_path, cache_root=tmp_path / "nestiy-out")
     ids = {n["label"]: n["id"] for n in result["nodes"]}
     assert any(e["relation"] == "calls" and e["source"] == ids["f()"] and e["target"] == ids["helper()"]
                for e in result["edges"])

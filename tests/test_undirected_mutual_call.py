@@ -14,9 +14,9 @@ from pathlib import Path
 
 import networkx as nx
 
-from graphify import terse
-from graphify.build import build_from_json
-from graphify.extract import extract
+from nestiy import terse
+from nestiy.build import build_from_json
+from nestiy.extract import extract
 
 MUTUAL = {
     "walk.py": (
@@ -131,12 +131,12 @@ def test_chain_renders_each_hop_in_the_traversed_direction(tmp_path):
 def _incremental_call_edges(root, changed=None):
     import json
 
-    from graphify.build import build_from_json
-    from graphify.watch import _rebuild_code
+    from nestiy.build import build_from_json
+    from nestiy.watch import _rebuild_code
 
     assert _rebuild_code(root, changed_paths=changed, acquire_lock=False, force=True)
     data = json.loads(
-        (root / "graphify-out" / "graph.json").read_text(encoding="utf-8")
+        (root / "nestiy-out" / "graph.json").read_text(encoding="utf-8")
     )
     G = build_from_json(
         {"nodes": data["nodes"], "edges": data["links"], "hyperedges": []},
@@ -211,9 +211,9 @@ def test_path_renders_a_reverse_call_hop_forward(monkeypatch, tmp_path, capsys):
     plain backward walk over a stored edge keeps the backward arrow."""
     import json as _json
 
-    import graphify.__main__ as mainmod
+    import nestiy.__main__ as mainmod
 
-    from graphify.export import to_json
+    from nestiy.export import to_json
 
     G = _build(tmp_path, MUTUAL)
     graph_path = tmp_path / "graph.json"
@@ -224,7 +224,7 @@ def test_path_renders_a_reverse_call_hop_forward(monkeypatch, tmp_path, capsys):
         monkeypatch.setattr(
             mainmod.sys,
             "argv",
-            ["graphify", "path", src, tgt, "--graph", str(graph_path), *extra],
+            ["nestiy", "path", src, tgt, "--graph", str(graph_path), *extra],
         )
         mainmod.main()
         return capsys.readouterr().out
@@ -241,7 +241,7 @@ def test_rebase_preserved_rebases_reverse_call_stamp_paths(tmp_path):
     """Review follow-up: a reverse_call stamp's nested call-site paths must
     be rebased with the edge's own source_file, or terse output shows the
     stale path after a source-root move."""
-    from graphify.watch import _StoredSourcePaths
+    from nestiy.watch import _StoredSourcePaths
 
     sp = _StoredSourcePaths.__new__(_StoredSourcePaths)
     sp._rebased_cache = {}

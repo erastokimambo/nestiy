@@ -17,7 +17,7 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from graphify.extract import extract_dart
+from nestiy.extract import extract_dart
 
 _SOURCE = textwrap.dedent("""\
     typedef Callback = void Function(int);

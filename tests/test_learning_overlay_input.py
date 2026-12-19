@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from graphify.reflect import LEARNING_SIDECAR_NAME, load_learning_overlay
+from nestiy.reflect import LEARNING_SIDECAR_NAME, load_learning_overlay
 
 
 @pytest.mark.parametrize("payload", [None, [], 7, "unexpected"])

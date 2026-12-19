@@ -1,6 +1,6 @@
 import pytest
 from copy import deepcopy
-from graphify.validate import validate_extraction, assert_valid
+from nestiy.validate import validate_extraction, assert_valid
 
 VALID = {
     "nodes": [
@@ -31,7 +31,7 @@ def test_structured_enum_values_reported_not_raised(collection, field, value):
 @pytest.mark.parametrize("value", [[], {}, ["code"], {"value": "code"}])
 @pytest.mark.parametrize("entry_point", ["build", "build_from_json"])
 def test_build_repairs_structured_enum_values(entry_point, value):
-    from graphify.build import build, build_from_json
+    from nestiy.build import build, build_from_json
 
     data = deepcopy(VALID)
     data["nodes"][0]["file_type"] = value
@@ -50,7 +50,7 @@ def test_build_repairs_structured_enum_values(entry_point, value):
 
 @pytest.mark.parametrize("value", [["EXTRACTED"], {"value": "EXTRACTED"}])
 def test_build_repairs_structured_confidence_on_hyperedges(value):
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
 
     data = deepcopy(VALID)
     data["nodes"].append(
@@ -138,7 +138,7 @@ def test_legacy_aliases_valid_after_build_canonicalization():
     # path->source_file, type->relation, confidence_score->confidence) in
     # place BEFORE validation, so an alias-only extraction that fails
     # validation raw is fully schema-valid after canonicalization.
-    from graphify.build import build_from_json
+    from nestiy.build import build_from_json
     data = {
         "nodes": [
             {"id": "n1", "name": "Foo", "path": "a/b.md", "file_type": "concept"},

@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("tree_sitter_sql")
 
-from graphify.extract import extract  # noqa: E402
+from nestiy.extract import extract  # noqa: E402
 
 
 def _project(tmp_path: Path, files: dict[str, str]) -> dict:

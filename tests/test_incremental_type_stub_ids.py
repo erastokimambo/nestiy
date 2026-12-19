@@ -34,23 +34,23 @@ _COMMANDS = {
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path, command: str) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     edges = {
         (edge["source"], edge["target"], edge["relation"])
         for edge in graph.get("links", graph.get("edges", []))
     }
     nodes = {node["id"] for node in graph["nodes"]}
     if command == "extract":
-        # A repeated `graphify extract` keeps a sourceless stub nothing references
+        # A repeated `nestiy extract` keeps a sourceless stub nothing references
         # any more (#5726), here the old copy of a deleted or re-salted stub. That
         # is not what these tests are about, so such orphans are left out.
         linked = {end for source, target, _ in edges for end in (source, target)}
@@ -192,7 +192,7 @@ def _identity(root: Path):
 
 def _stored(*files: str) -> tuple[list[dict], list[dict]]:
     """A stored graph where each of ``files`` holds a salted ``Int`` stub."""
-    from graphify.ids import make_id
+    from nestiy.ids import make_id
 
     nodes: list[dict] = []
     edges: list[dict] = []
@@ -206,7 +206,7 @@ def _stored(*files: str) -> tuple[list[dict], list[dict]]:
 
 
 def test_salted_stub_holders_reads_the_owner_from_the_stubs_edges(tmp_path: Path) -> None:
-    from graphify.watch import _salted_stub_holders
+    from nestiy.watch import _salted_stub_holders
 
     root = tmp_path.resolve()
     nodes, edges = _stored("A.swift", "sub/B.swift")
@@ -248,7 +248,7 @@ def test_salted_stub_holders_reads_the_owner_from_the_stubs_edges(tmp_path: Path
 def test_collision_partners_join_only_the_last_other_stub_holder(
     tmp_path: Path, holders: list[str], target: str, deleted: list[str], expected: list[str]
 ) -> None:
-    from graphify.watch import _id_collision_partners
+    from nestiy.watch import _id_collision_partners
 
     root = tmp_path.resolve()
     live = [rel for rel in {*holders, target} if rel not in deleted]
@@ -270,7 +270,7 @@ def test_collision_partners_join_only_the_last_other_stub_holder(
 
 
 def test_context_stub_id_salts_a_lone_batch_stub_but_not_a_real_definition(tmp_path: Path) -> None:
-    from graphify.extractors.resolution import _disambiguate_colliding_node_ids
+    from nestiy.extractors.resolution import _disambiguate_colliding_node_ids
 
     a = str(tmp_path / "A.swift")
     nodes = [

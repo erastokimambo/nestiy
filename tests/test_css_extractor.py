@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from graphify.extractors.css import css_result, css_selector_id, css_selectors, extract_css
+from nestiy.extractors.css import css_result, css_selector_id, css_selectors, extract_css
 
 
 def _sel(text: str) -> list[tuple[str, int]]:
@@ -113,7 +113,7 @@ def test_non_theme_css_yields_no_nodes_and_is_marked_skipped(tmp_path: Path) -> 
 
 
 def test_non_theme_repo_graph_is_unchanged_by_css_support(tmp_path: Path) -> None:
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -126,8 +126,8 @@ def test_non_theme_repo_graph_is_unchanged_by_css_support(tmp_path: Path) -> Non
 
 
 def test_css_is_registered_for_extraction_and_detection(tmp_path: Path) -> None:
-    from graphify.detect import CODE_EXTENSIONS
-    from graphify.extract import extract
+    from nestiy.detect import CODE_EXTENSIONS
+    from nestiy.extract import extract
 
     assert ".css" in CODE_EXTENSIONS
     css = _theme_with(tmp_path, "assets/base.css", ".top {}\n.btn:hover {}\n")
@@ -137,9 +137,9 @@ def test_css_is_registered_for_extraction_and_detection(tmp_path: Path) -> None:
 
 
 def test_named_css_reexport_keeps_only_the_stylesheet_dependency(tmp_path: Path) -> None:
-    from graphify.analyze import find_import_cycles
-    from graphify.build import build_from_json
-    from graphify.extract import extract
+    from nestiy.analyze import find_import_cycles
+    from nestiy.build import build_from_json
+    from nestiy.extract import extract
 
     script = tmp_path / "card.ts"
     script.write_text(

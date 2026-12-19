@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import pytest
 
-from graphify import llm
+from nestiy import llm
 
 
 @pytest.fixture(autouse=True)
 def _no_env_override(monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_OLLAMA_NUM_CTX", raising=False)
+    monkeypatch.delenv("NESTIY_OLLAMA_NUM_CTX", raising=False)
 
 
 def test_estimate_unchanged_for_english_and_code():

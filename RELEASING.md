@@ -1,9 +1,9 @@
-# Releasing graphify
+# Releasing nestiy
 
 Maintainer-facing release process. Contributors do not need this; see
 [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes.
 
-graphify publishes to PyPI (package name `graphifyy`) automatically through
+nestiy publishes to PyPI (package name `nestiy`) automatically through
 GitHub trusted publishing. There is no manual `twine` upload and no API token to
 manage.
 
@@ -25,7 +25,7 @@ manage.
    then `git push origin v8`.
 6. **Cut the GitHub release.** Tag the release off `v8`:
    ```bash
-   gh release create vX.Y.Z --repo Graphify-Labs/graphify --target v8 \
+   gh release create vX.Y.Z --repo erastokimambo/nestiy --target v8 \
      --title "vX.Y.Z" --notes-file <notes>
    ```
    Publishing the release fires `publish.yml` on the `release-published` event,
@@ -34,7 +34,7 @@ manage.
 7. **Verify the install** once PyPI has the new version (the JSON API updates
    before the install index; use `--refresh`):
    ```bash
-   uvx --refresh --from graphifyy==X.Y.Z graphify --version
+   uvx --refresh --from nestiy==X.Y.Z nestiy --version
    ```
 
 ## Version numbering

@@ -1,6 +1,6 @@
 """Nested Python class definitions must keep their lexical owner (#4220)."""
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 SOURCE = (

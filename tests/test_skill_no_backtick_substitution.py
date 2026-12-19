@@ -1,17 +1,17 @@
 """No command may run from a backtick inside a skill's double-quoted `-c "..."` block.
 
 Bash expands backticks (and $(...)) inside double quotes. A comment such as
-``# `graphify update` deleted it ...`` inside ``$(cat graphify-out/.graphify_python) -c "..."``
-therefore ran graphify before Python started and pasted its output into the Python source
+``# `nestiy update` deleted it ...`` inside ``$(cat nestiy-out/.nestiy_python) -c "..."``
+therefore ran nestiy before Python started and pasted its output into the Python source
 (#4461): a SyntaxError, plus an unrequested rebuild of the user's graph.
 
-Two checks over the generated skill files (graphify/skill*.md and graphify/skills/**):
+Two checks over the generated skill files (nestiy/skill*.md and nestiy/skills/**):
 
 * static: no backtick inside any double-quoted -c block. PowerShell @' ... '@ here-strings
   are skipped, because nothing inside a single-quoted here-string is expanded.
-* runtime: each ``$(cat graphify-out/.graphify_python) -c "..."`` statement of the files that
+* runtime: each ``$(cat nestiy-out/.nestiy_python) -c "..."`` statement of the files that
   hold Part C or the --update merge is run under bash with a stub interpreter, so it needs no
-  inputs. A fake `graphify` and a fake `changed` log their calls and print three lines. The
+  inputs. A fake `nestiy` and a fake `changed` log their calls and print three lines. The
   shell traces every command it runs (set -x) and PATH holds only the fakes, a `cat` link and
   the stub, so a backtick that names ANY other command shows up as a trace line the test does
   not allow.
@@ -25,15 +25,15 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-GEN = REPO_ROOT / "graphify"
+GEN = REPO_ROOT / "nestiy"
 GENERATED = sorted(GEN.glob("skill*.md")) + sorted(GEN.glob("skills/**/*.md"))
 
 _FENCE = re.compile(r"^```(\w*)\s*$")
 _DQ = re.compile(r'(?<!\\)"')                  # an unescaped double quote
-OPENER = '$(cat graphify-out/.graphify_python) -c "'
-OPENER_RE = re.compile(r'^"?\$\(cat graphify-out/\.graphify_python\)"? -c "')
+OPENER = '$(cat nestiy-out/.nestiy_python) -c "'
+OPENER_RE = re.compile(r'^"?\$\(cat nestiy-out/\.nestiy_python\)"? -c "')
 PART_C = "merged_edges = ast['edges'] + sem['edges']"
-UPDATE = "from graphify.build import build_merge"
+UPDATE = "from nestiy.build import build_merge"
 BASH = shutil.which("bash")
 CAT = shutil.which("cat")
 
@@ -110,17 +110,17 @@ def test_no_backtick_in_double_quoted_c_block(path):
 
 
 def test_scanner_flags_a_backtick_in_a_dq_block():
-    text = '```bash\npy -c "\nx = 1\n# run `graphify update` now\n"\n```\n'
-    assert backtick_lines_in_dq_blocks(text) == [(4, "# run `graphify update` now")]
+    text = '```bash\npy -c "\nx = 1\n# run `nestiy update` now\n"\n```\n'
+    assert backtick_lines_in_dq_blocks(text) == [(4, "# run `nestiy update` now")]
 
 
 def test_scanner_skips_single_quoted_here_string():
-    text = "```powershell\n@'\nimport os  # -c \"\n# `graphify update`\n'@ | py -\n```\n"
+    text = "```powershell\n@'\nimport os  # -c \"\n# `nestiy update`\n'@ | py -\n```\n"
     assert backtick_lines_in_dq_blocks(text) == []
 
 
 def test_scanner_ignores_backticks_outside_the_quotes():
-    text = '```bash\n# Save root so `graphify update` knows\npy -c "x"\n```\n'
+    text = '```bash\n# Save root so `nestiy update` knows\npy -c "x"\n```\n'
     assert backtick_lines_in_dq_blocks(text) == []
 
 
@@ -183,7 +183,7 @@ def run_statements(
     bin_.mkdir()
     log, trace = tmp_path / "calls.log", tmp_path / "trace.txt"
     log.write_text("")
-    for name in ("graphify", "changed"):
+    for name in ("nestiy", "changed"):
         _exe(
             bin_ / name,
             f'#!/bin/sh\necho "RAN {name} $*" >> "{log}"\necho l1\necho l2\necho l3\n',
@@ -191,8 +191,8 @@ def run_statements(
     stub = bin_ / "stubpy"
     _exe(stub, "#!/bin/sh\nexit 0\n")
     (bin_ / "cat").symlink_to(CAT)
-    (tmp_path / "graphify-out").mkdir()
-    (tmp_path / "graphify-out" / ".graphify_python").write_text(str(stub))
+    (tmp_path / "nestiy-out").mkdir()
+    (tmp_path / "nestiy-out" / ".nestiy_python").write_text(str(stub))
     bad_exits = []
     for stmt in stmts:
         script = f"exec 9>>{trace}\nBASH_XTRACEFD=9\nPS4='+T '\nset -x\n{stmt}\n"
@@ -203,7 +203,7 @@ def run_statements(
         if r.returncode != 0:
             bad_exits.append((r.returncode, stmt.splitlines()[0]))
     allowed = (
-        re.compile(r"^\+\+T cat graphify-out/\.graphify_python$"),
+        re.compile(r"^\+\+T cat nestiy-out/\.nestiy_python$"),
         re.compile(rf"^\+T {re.escape(str(stub))} -c "),
     )
     traced = [ln for ln in trace.read_text().splitlines() if re.match(r"^\++T ", ln)]
@@ -228,9 +228,9 @@ def test_no_command_runs_while_bash_expands_the_blocks(path, tmp_path):
 
 @needs_bash
 def test_control_a_backticked_fake_is_caught(tmp_path):
-    stmt = OPENER + '\n# run `graphify update` now\nprint(1)\n"'
+    stmt = OPENER + '\n# run `nestiy update` now\nprint(1)\n"'
     calls, _, _ = run_statements([stmt], tmp_path)
-    assert calls == ["RAN graphify update"]
+    assert calls == ["RAN nestiy update"]
 
 
 @needs_bash

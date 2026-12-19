@@ -16,7 +16,7 @@ resolve, and the construct's arguments must still be walked for calls.
 """
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _nodes_by_file(result, suffix):

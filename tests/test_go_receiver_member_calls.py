@@ -13,7 +13,7 @@ import importlib
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_go") is None,
@@ -29,7 +29,7 @@ def _calls(tmp_path, files: dict[str, str]):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
     result = extract([tmp_path / n for n in files],
-                     cache_root=tmp_path / "graphify-out", parallel=False)
+                     cache_root=tmp_path / "nestiy-out", parallel=False)
     label = {n["id"]: n["label"] for n in result["nodes"]}
     calls = {(label.get(e["source"]), label.get(e["target"])): e
              for e in result["edges"] if e["relation"] == "calls"}
@@ -239,7 +239,7 @@ def test_a_sibling_files_struct_field_survives_a_rebuild_of_the_method_file_only
     # the resolver only as its graph.json nodes, so the field types must persist there.
     import json
 
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     for name, body in SIBLING_FILES.items():
         path = tmp_path / name
@@ -250,7 +250,7 @@ def test_a_sibling_files_struct_field_survives_a_rebuild_of_the_method_file_only
     run.write_text(run.read_text(encoding="utf-8") + "// touched\n", encoding="utf-8")
     assert _rebuild_code(tmp_path, changed_paths=[run], no_cluster=True, acquire_lock=False)
 
-    g = json.loads((tmp_path / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    g = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     label = {n["id"]: n["label"] for n in g["nodes"]}
     calls = {(label.get(e["source"]), label.get(e["target"]))
              for e in g.get("links", g.get("edges", [])) if e["relation"] == "calls"}
@@ -413,7 +413,7 @@ def test_a_sibling_files_qualified_field_from_outside_the_corpus_resolves_to_not
 def test_a_sibling_files_qualified_field_survives_a_rebuild_of_the_method_file_only(tmp_path):
     import json
 
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     for name, body in XPKG_SIBLING_FILES.items():
         path = tmp_path / name
@@ -424,7 +424,7 @@ def test_a_sibling_files_qualified_field_survives_a_rebuild_of_the_method_file_o
     run.write_text(run.read_text(encoding="utf-8") + "// touched\n", encoding="utf-8")
     assert _rebuild_code(tmp_path, changed_paths=[run], no_cluster=True, acquire_lock=False)
 
-    g = json.loads((tmp_path / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    g = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     label = {n["id"]: n["label"] for n in g["nodes"]}
     calls = {(label.get(e["source"]), label.get(e["target"]))
              for e in g.get("links", g.get("edges", [])) if e["relation"] == "calls"}

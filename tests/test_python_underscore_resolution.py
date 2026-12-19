@@ -12,7 +12,7 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from graphify.extract import extract_python
+from nestiy.extract import extract_python
 
 
 def _write_py(tmp_path: Path, code: str) -> Path:
@@ -342,8 +342,8 @@ def test_constructor_call_binds_to_the_salted_class(tmp_path: Path) -> None:
 
 
 def test_cross_file_import_resolves_to_the_salted_class(tmp_path: Path) -> None:
-    from graphify.build import build
-    from graphify.extract import extract
+    from nestiy.build import build
+    from nestiy.extract import extract
 
     (tmp_path / "sessions.py").write_text(textwrap.dedent('''
         class Session:

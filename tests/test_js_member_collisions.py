@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _extract(tmp_path: Path, files: dict[str, str]) -> dict:
@@ -128,9 +128,9 @@ def test_cross_file_loose_match_with_a_single_candidate_is_unchanged(tmp_path):
     assert ("go()", "._close()") in _calls(r)
 
 def test_dedup_build_and_merge_keep_both(tmp_path):
-    from graphify.build import build, build_merge
-    from graphify.cluster import cluster
-    from graphify.export import to_json
+    from nestiy.build import build, build_merge
+    from nestiy.cluster import cluster
+    from nestiy.export import to_json
     src = {"a.js": "export class A {\n  close() { return this.#close(); }\n  #close() { return 1; }\n}\n"}
     r = _extract(tmp_path, src)
     G = build([r], dedup=True, root=str(tmp_path))
@@ -144,8 +144,8 @@ def test_dedup_build_and_merge_keep_both(tmp_path):
 
 def test_pre_fix_ast_cache_entry_is_never_served_for_js(tmp_path):
     """JS/TS bypass the AST cache, so a collapsed entry left by an older run can't resurface (#4475)."""
-    from graphify.cache import save_cached
-    from graphify.extract import cache_salt, extract_js
+    from nestiy.cache import save_cached
+    from nestiy.extract import cache_salt, extract_js
     src = tmp_path / "a.js"
     src.write_text("export class A {\n  updateHash() { return 1; }\n  _updateHash() { return 2; }\n}\n", encoding="utf-8")
     stale = extract_js(src)

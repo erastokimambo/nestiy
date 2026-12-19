@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify import extract as E
-from graphify.extractors import engine
+from nestiy import extract as E
+from nestiy.extractors import engine
 
 
 MODULE = '''"""Module docstring."""

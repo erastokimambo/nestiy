@@ -34,16 +34,16 @@ _MODULE = "def f():\n    return 1\n"
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _shape(project: Path) -> tuple[set[str], set[tuple[str, str, str]]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     nodes = {node["id"] for node in graph["nodes"]}
     edges = {
         (edge["source"], edge["target"], edge["relation"])
@@ -110,7 +110,7 @@ def _import_targets(result: dict) -> set[str]:
 
 def test_refresh_paths_skips_the_cache_hit(tmp_path: Path) -> None:
     """``extract(refresh_paths=...)`` parses the file instead of replaying its entry."""
-    from graphify.extract import extract
+    from nestiy.extract import extract
 
     root = tmp_path.resolve()
     _write(root, {"b.py": _IMPORTER})
@@ -129,7 +129,7 @@ def test_refresh_paths_skips_the_cache_hit(tmp_path: Path) -> None:
 
 def test_parallel_worker_honours_refresh_paths(tmp_path: Path) -> None:
     """The pool worker reads the cache itself, so it must skip a refreshed path too."""
-    from graphify.extract import _extract_single_file
+    from nestiy.extract import _extract_single_file
 
     root = tmp_path.resolve()
     _write(root, {"b.py": _IMPORTER})

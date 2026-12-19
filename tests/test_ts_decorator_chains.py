@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from graphify.extract import _file_stem, _make_id, extract
+from nestiy.extract import _file_stem, _make_id, extract
 
 
 def _write(path: Path, text: str) -> Path:

@@ -15,7 +15,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 TARGETS = """\
 def alpha():

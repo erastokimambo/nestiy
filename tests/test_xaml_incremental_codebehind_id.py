@@ -22,7 +22,7 @@ _LLM_ENV_KEYS = (
 )
 
 _XAML = (
-    '<Window x:Class="GraphifyDemo.MainWindow"\n'
+    '<Window x:Class="NestiyDemo.MainWindow"\n'
     '        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"\n'
     '        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"\n'
     '        Loaded="Window_Loaded">\n'
@@ -30,7 +30,7 @@ _XAML = (
     "</Window>\n"
 )
 _CODEBEHIND = (
-    "namespace GraphifyDemo {\n"
+    "namespace NestiyDemo {\n"
     "  public partial class MainWindow {\n"
     "    void Window_Loaded(object s, object e) {}\n"
     "    void Save_Click(object s, object e) {}\n"
@@ -41,16 +41,16 @@ _CODEBEHIND = (
 
 def _update(project: Path) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", "update", "."],
+        [sys.executable, "-m", "nestiy", "update", "."],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _graph(project: Path) -> dict:
-    return json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _write(project: Path) -> None:

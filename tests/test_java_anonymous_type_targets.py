@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ public class View {
 
 
 def test_incremental_rebuild_does_not_rebind_to_unchanged_anonymous_class(tmp_path, site):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     assert _rebuild_code(tmp_path, no_cluster=True, acquire_lock=False, force=True)
     client = tmp_path / "Worker.java"
@@ -77,7 +77,7 @@ class Worker implements View.Listener {
 }
 """)
     assert _rebuild_code(tmp_path, changed_paths=[client], no_cluster=True, acquire_lock=False)
-    graph = json.loads((tmp_path / "graphify-out" / "graph.json").read_text())
+    graph = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text())
     nodes = {n["id"]: n for n in graph["nodes"]}
     anonymous, = (n for n in nodes.values() if n.get("_java_anonymous"))
     assert any(n["label"] == "Worker" for n in nodes.values())

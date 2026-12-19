@@ -2,8 +2,8 @@ from copy import deepcopy
 
 import pytest
 
-from graphify.build import build, build_from_json
-from graphify.validate import validate_extraction
+from nestiy.build import build, build_from_json
+from nestiy.validate import validate_extraction
 
 
 @pytest.mark.parametrize("assemble", [build_from_json, lambda data: build([data])])

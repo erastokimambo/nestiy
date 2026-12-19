@@ -1,7 +1,7 @@
 """#4334: a forward-referenced class named after its file must not swallow the file node."""
 from pathlib import Path
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 WIDGET = """from __future__ import annotations
 

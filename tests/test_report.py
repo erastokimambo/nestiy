@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
-from graphify.build import build_from_json
-from graphify.cluster import cluster, score_all
-from graphify.analyze import god_nodes, surprising_connections
-from graphify.report import generate
+from nestiy.build import build_from_json
+from nestiy.cluster import cluster, score_all
+from nestiy.analyze import god_nodes, surprising_connections
+from nestiy.report import generate
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -125,7 +125,7 @@ def test_report_header_does_not_embed_host_absolute_path():
 
 
 def test_portable_root_label():
-    from graphify.report import _portable_root_label
+    from nestiy.report import _portable_root_label
     # Absolute paths collapse to the basename on both POSIX and Windows.
     assert _portable_root_label("/Users/mike/dev/apps/proj") == "proj"
     assert _portable_root_label(r"C:\Users\mike\dev\proj") == "proj"
@@ -236,7 +236,7 @@ def test_report_hub_wikilink_matches_the_exported_filename_stem():
     # that happens to look like a source file (a plausible fallback name,
     # since communities can be named after their highest-degree member)
     # used to keep its ".qmd" suffix here while the export dropped it.
-    from graphify.export import _obsidian_safe_stem
+    from nestiy.export import _obsidian_safe_stem
     G, communities, cohesion, labels, gods, surprises, detection, tokens = make_inputs()
     cid = next(iter(communities))
     labels = dict(labels)
@@ -252,7 +252,7 @@ def test_report_hub_wikilink_falls_back_to_unnamed_for_punctuation_only_label():
     # export._obsidian_safe_stem refuses to name a note after a label with no
     # word characters at all, falling back to "unnamed" instead of writing a
     # filename like "@.md". The wikilink must point at that same fallback.
-    from graphify.export import _obsidian_safe_stem
+    from nestiy.export import _obsidian_safe_stem
     G, communities, cohesion, labels, gods, surprises, detection, tokens = make_inputs()
     cid = next(iter(communities))
     labels = dict(labels)
@@ -264,8 +264,8 @@ def test_report_hub_wikilink_falls_back_to_unnamed_for_punctuation_only_label():
 
 def test_load_report_token_cost_reads_ledger_totals(tmp_path):
     """#5154: the report must show cost.json totals, not a hard-coded zero."""
-    from graphify.report import load_report_token_cost, generate
-    out = tmp_path / "graphify-out"
+    from nestiy.report import load_report_token_cost, generate
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     (out / "cost.json").write_text(
         '{"runs": [], "total_input_tokens": 136750, "total_output_tokens": 4200}\n',
@@ -280,8 +280,8 @@ def test_load_report_token_cost_reads_ledger_totals(tmp_path):
 
 
 def test_load_report_token_cost_missing_or_malformed_is_zero(tmp_path):
-    from graphify.report import load_report_token_cost
-    out = tmp_path / "graphify-out"
+    from nestiy.report import load_report_token_cost
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     assert load_report_token_cost(out) == {"input": 0, "output": 0}
     (out / "cost.json").write_text("{not json", encoding="utf-8")
@@ -296,9 +296,9 @@ def test_load_report_token_cost_missing_or_malformed_is_zero(tmp_path):
 
 
 def test_watch_rebuild_passes_cost_json_totals_to_the_report():
-    """#5154: graphify update used to hard-code {0, 0} at the generate() call."""
+    """#5154: nestiy update used to hard-code {0, 0} at the generate() call."""
     from pathlib import Path as _P
-    source = _P("graphify/watch.py").read_text(encoding="utf-8")
+    source = _P("nestiy/watch.py").read_text(encoding="utf-8")
     assert '{"input": 0, "output": 0}' not in source
     assert "load_report_token_cost" in source
 

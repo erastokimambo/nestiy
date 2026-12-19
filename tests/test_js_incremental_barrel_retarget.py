@@ -31,16 +31,16 @@ _COMMANDS = {
 
 def _run(project: Path, command: str) -> None:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", *_COMMANDS[command]],
+        [sys.executable, "-m", "nestiy", *_COMMANDS[command]],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
 
 
 def _edges(project: Path) -> set[tuple[str, str, str, str]]:
-    graph = json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    graph = json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
     return {
         (edge["source"], edge["target"], edge["relation"], edge.get("confidence", ""))
         for edge in graph.get("links", graph.get("edges", []))
@@ -174,7 +174,7 @@ def test_barrel_only_the_graph_still_names_matches_full_build(tmp_path: Path) ->
     incremental = tmp_path / "incremental"
     _write_tree(incremental, "x")
     _run(incremental, "extract")
-    manifest_path = incremental / "graphify-out" / "manifest.json"
+    manifest_path = incremental / "nestiy-out" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest.pop("lib/index.ts", None) is not None
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")

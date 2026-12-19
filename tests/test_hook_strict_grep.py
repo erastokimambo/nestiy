@@ -21,14 +21,14 @@ def test_first_grep_denies_then_nudges(tmp_path, monkeypatch):
     first = _invoke("search", payload, tmp_path, monkeypatch, strict=True)
     assert _is_deny(first)
     reason = json.loads(first)["hookSpecificOutput"]["permissionDecisionReason"]
-    assert "graphify query" in reason and "Grep" in reason and "Read" not in reason
+    assert "nestiy query" in reason and "Grep" in reason and "Read" not in reason
     second = _invoke("search", payload, tmp_path, monkeypatch, strict=True)
     assert not _is_deny(second) and "knowledge graph at" in second
 
 
 def test_fresh_query_bypasses_grep_deny(tmp_path, monkeypatch):
     _fixture(tmp_path)
-    stamp = tmp_path / "graphify-out" / "cache" / "last_query_stamp"
+    stamp = tmp_path / "nestiy-out" / "cache" / "last_query_stamp"
     stamp.parent.mkdir(parents=True)
     stamp.write_text(str(time.time()), encoding="utf-8")
     out = _invoke("search", _grep(), tmp_path, monkeypatch, strict=True)
@@ -39,14 +39,14 @@ def test_fresh_query_bypasses_grep_deny(tmp_path, monkeypatch):
 @pytest.mark.parametrize("strict,env,denied", [
     (False, {}, False),
     (True, {}, True),
-    (False, {"GRAPHIFY_HOOK_STRICT": "1"}, True),
-    (True, {"GRAPHIFY_HOOK_STRICT": "0"}, False),
+    (False, {"NESTIY_HOOK_STRICT": "1"}, True),
+    (True, {"NESTIY_HOOK_STRICT": "0"}, False),
 ])
 def test_grep_strict_flag_and_environment(tmp_path, monkeypatch, strict, env, denied):
     _fixture(tmp_path)
     out = _invoke("search", _grep(), tmp_path, monkeypatch, strict=strict, env=env)
     assert _is_deny(out) is denied
-    assert "graphify query" in out
+    assert "nestiy query" in out
 
 
 @pytest.mark.parametrize("first_kind", ["read", "search"])
@@ -61,7 +61,7 @@ def test_read_and_grep_share_one_deny(tmp_path, monkeypatch, first_kind):
     assert not _is_deny(out) and "knowledge graph at" in out
 
 
-@pytest.mark.parametrize("target", ["external", "../outside", "graphify-out", "graphify-out/graph.json"])
+@pytest.mark.parametrize("target", ["external", "../outside", "nestiy-out", "nestiy-out/graph.json"])
 def test_grep_external_and_output_paths_bypass(tmp_path, monkeypatch, target):
     _fixture(tmp_path)
     path = tmp_path.parent / "outside" if target == "external" else target
@@ -70,7 +70,7 @@ def test_grep_external_and_output_paths_bypass(tmp_path, monkeypatch, target):
     assert _is_deny(_invoke("search", _grep(), tmp_path, monkeypatch, strict=True))
 
 
-@pytest.mark.parametrize("target", ["external", "../outside", "graphify-out", "graphify-out/graph.json"])
+@pytest.mark.parametrize("target", ["external", "../outside", "nestiy-out", "nestiy-out/graph.json"])
 def test_soft_grep_suppresses_irrelevant_path_nudges(tmp_path, monkeypatch, target):
     _fixture(tmp_path)
     path = tmp_path.parent / "outside" if target == "external" else target
@@ -88,14 +88,14 @@ def test_grep_on_one_unindexed_file_keeps_the_deny(tmp_path, monkeypatch):
 
 
 def test_grep_custom_output_bypasses(tmp_path, monkeypatch):
-    from graphify import paths
+    from nestiy import paths
     _fixture(tmp_path)
-    custom = tmp_path / "artifacts" / "graphify"
+    custom = tmp_path / "artifacts" / "nestiy"
     custom.mkdir(parents=True)
     (custom / "graph.json").write_text('{"nodes":[],"links":[]}', encoding="utf-8")
-    monkeypatch.setattr(paths, "GRAPHIFY_OUT", str(custom))
-    assert _invoke("search", _grep("artifacts/graphify"), tmp_path, monkeypatch, strict=True) == ""
-    assert _invoke("search", _grep("graphify-out"), tmp_path, monkeypatch, strict=True) == ""
+    monkeypatch.setattr(paths, "NESTIY_OUT", str(custom))
+    assert _invoke("search", _grep("artifacts/nestiy"), tmp_path, monkeypatch, strict=True) == ""
+    assert _invoke("search", _grep("nestiy-out"), tmp_path, monkeypatch, strict=True) == ""
     assert _is_deny(_invoke("search", _grep("src"), tmp_path, monkeypatch, strict=True))
 
 
@@ -103,7 +103,7 @@ def test_grep_custom_output_bypasses(tmp_path, monkeypatch):
 def test_grep_safe_without_gate_prerequisites(tmp_path, monkeypatch, state):
     _fixture(tmp_path)
     payload = _grep()
-    out_dir = tmp_path / "graphify-out"
+    out_dir = tmp_path / "nestiy-out"
     if state == "no_session":
         payload.pop("session_id")
     elif state == "no_graph":
@@ -146,11 +146,11 @@ def test_bash_search_stays_advisory_without_consuming_deny(tmp_path, monkeypatch
 
 
 def test_cli_search_passes_strict_flag(tmp_path, monkeypatch, capsys):
-    import graphify.cli as cli
+    import nestiy.cli as cli
     import sys
     _fixture(tmp_path)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["graphify", "hook-guard", "search", "--strict"])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "hook-guard", "search", "--strict"])
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(json.dumps(_grep()).encode())))
     with pytest.raises(SystemExit) as exc:
         cli.dispatch_command("hook-guard")

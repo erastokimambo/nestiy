@@ -1,6 +1,6 @@
 """Tests for the progressive-disclosure references/ sidecar install path.
 
-The real claude bundle now ships in the package (graphify/skills/claude/), so
+The real claude bundle now ships in the package (nestiy/skills/claude/), so
 claude and its reuse twins (antigravity, kimi) install progressively: a lean
 SKILL.md plus a references/ sidecar. Every other host whose bundle has not
 shipped yet still installs today's byte-identical monolith.
@@ -18,11 +18,11 @@ from unittest.mock import patch
 
 import pytest
 
-import graphify
-import graphify.__main__ as mainmod
+import nestiy
+import nestiy.__main__ as mainmod
 
 
-PKG_DIR = Path(graphify.__file__).parent
+PKG_DIR = Path(nestiy.__file__).parent
 
 
 class _FakeBundle(str):
@@ -37,10 +37,10 @@ class _FakeBundle(str):
 
 
 def _stage_fake_package(root: Path, *, references: "tuple[str, str] | None" = ("# extraction spec fragment\n", "# query fragment\n")) -> Path:
-    """Materialise a throwaway mini graphify package for the install tests.
+    """Materialise a throwaway mini nestiy package for the install tests.
 
     The installer resolves every packaged asset relative to
-    ``graphify.install.__file__`` (skill bodies, ``skills/<bundle>/references/``,
+    ``nestiy.install.__file__`` (skill bodies, ``skills/<bundle>/references/``,
     ``always_on/*.md``, ``command-kilo.md``). Pointing that ``__file__`` at a
     fake package root under ``tmp_path`` lets the tests stage their fake bundle
     there instead of moving the real committed bundle out of the on-disk
@@ -78,8 +78,8 @@ def _stage_fake_package(root: Path, *, references: "tuple[str, str] | None" = ("
 
 
 def _fake_package_file(root: Path):
-    """Point ``graphify.install``'s asset resolution at the staged fake root."""
-    return patch("graphify.install.__file__", str(root / "install.py"))
+    """Point ``nestiy.install``'s asset resolution at the staged fake root."""
+    return patch("nestiy.install.__file__", str(root / "install.py"))
 
 
 @pytest.fixture()
@@ -89,7 +89,7 @@ def fake_bundle(tmp_path):
     Yields the platform name. claude is used because its skill_refs bundle is
     "claude" and it has no extra plugin wiring. The fake bundle lives in a
     private package root under ``tmp_path`` and the installer is pointed at it
-    via ``graphify.install.__file__``, so the real on-disk package (and the
+    via ``nestiy.install.__file__``, so the real on-disk package (and the
     checkout) is never modified (#4603).
     """
     platform = _FakeBundle("claude")
@@ -102,7 +102,7 @@ def _install(tmp_path, platform):
     old_cwd = Path.cwd()
     try:
         os.chdir(tmp_path)
-        with patch("graphify.__main__.Path.home", return_value=tmp_path):
+        with patch("nestiy.__main__.Path.home", return_value=tmp_path):
             mainmod.install(platform=platform)
     finally:
         os.chdir(old_cwd)
@@ -112,7 +112,7 @@ def test_install_stages_references_sidecar(tmp_path, fake_bundle):
     """A progressive platform install drops references/ alongside SKILL.md."""
     platform = fake_bundle
     _install(tmp_path, platform)
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     assert (skill_dir / "SKILL.md").exists()
     refs = skill_dir / "references"
     assert refs.is_dir()
@@ -123,13 +123,13 @@ def test_install_stages_references_sidecar(tmp_path, fake_bundle):
 
 
 def test_single_version_stamp_covers_skill_and_references(tmp_path, fake_bundle):
-    """One .graphify_version stamp versions SKILL.md + references/ together."""
+    """One .nestiy_version stamp versions SKILL.md + references/ together."""
     platform = fake_bundle
     _install(tmp_path, platform)
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
-    stamps = list(skill_dir.rglob(".graphify_version"))
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
+    stamps = list(skill_dir.rglob(".nestiy_version"))
     assert len(stamps) == 1
-    assert stamps[0] == skill_dir / ".graphify_version"
+    assert stamps[0] == skill_dir / ".nestiy_version"
     assert stamps[0].read_text() == mainmod.__version__
 
 
@@ -137,7 +137,7 @@ def test_reinstall_replaces_references_atomically(tmp_path, fake_bundle):
     """Reinstall swaps references/ in place, dropping a stale fragment."""
     platform = fake_bundle
     _install(tmp_path, platform)
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     refs = skill_dir / "references"
     # Simulate a stale fragment left from an older install.
     (refs / "stale-old.md").write_text("stale\n", encoding="utf-8")
@@ -156,10 +156,10 @@ def test_uninstall_removes_references_then_walks_dirs(tmp_path, fake_bundle):
     """Uninstall rmtrees references/ before the dir walk so the tree is cleared."""
     platform = fake_bundle
     _install(tmp_path, platform)
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     assert (skill_dir / "references").is_dir()
 
-    with patch("graphify.__main__.Path.home", return_value=tmp_path):
+    with patch("nestiy.__main__.Path.home", return_value=tmp_path):
         removed = mainmod._remove_skill_file(platform)
 
     assert removed
@@ -172,7 +172,7 @@ def test_check_skill_version_warns_on_missing_references(tmp_path, fake_bundle, 
     """If SKILL.md links references/ but the dir is gone, warn to repair."""
     platform = fake_bundle
     _install(tmp_path, platform)
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     skill = skill_dir / "SKILL.md"
     # Force the body to reference the sidecar, then delete the sidecar.
     skill.write_text("See references/extraction-spec.md for the schema.\n", encoding="utf-8")
@@ -188,7 +188,7 @@ def test_check_skill_version_ignores_permission_error(tmp_path, fake_bundle, mon
     """Unreadable version probes should not crash startup."""
     platform = fake_bundle
     _install(tmp_path, platform)
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     skill = skill_dir / "SKILL.md"
 
     # Drain install output so the no-warning assertions below see only what
@@ -198,7 +198,7 @@ def test_check_skill_version_ignores_permission_error(tmp_path, fake_bundle, mon
     original_exists = Path.exists
 
     def guarded_exists(self):
-        if self.name == ".graphify_version":
+        if self.name == ".nestiy_version":
             raise PermissionError("denied")
         return original_exists(self)
 
@@ -226,7 +226,7 @@ def test_hard_fail_when_bundle_dir_present_but_references_missing(tmp_path, monk
     root = _stage_fake_package(tmp_path / "malformedpkg", references=None)
     with _fake_package_file(root):
         with pytest.raises(SystemExit) as exc:
-            with patch("graphify.__main__.Path.home", return_value=tmp_path):
+            with patch("nestiy.__main__.Path.home", return_value=tmp_path):
                 monkeypatch.chdir(tmp_path)
                 mainmod._copy_skill_file("claude")
         assert exc.value.code == 1
@@ -268,7 +268,7 @@ def test_unbuilt_bundle_host_falls_back_to_monolith(tmp_path):
         pytest.skip("every progressive host bundle has shipped; nothing to fall back")
     assert not (PKG_DIR / "skills" / mainmod._PLATFORM_CONFIG[host]["skill_refs"]).exists()
     _install(tmp_path, host)
-    with patch("graphify.__main__.Path.home", return_value=tmp_path):
+    with patch("nestiy.__main__.Path.home", return_value=tmp_path):
         dst = mainmod._platform_skill_destination(host)
     skill_dir = dst.parent
     assert (skill_dir / "SKILL.md").exists()
@@ -282,7 +282,7 @@ def test_claude_install_ships_lean_core_and_references(tmp_path):
     skills_claude = PKG_DIR / "skills" / "claude" / "references"
     assert skills_claude.is_dir(), "claude bundle must ship in this build"
     _install(tmp_path, "claude")
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     skill = skill_dir / "SKILL.md"
     refs = skill_dir / "references"
     assert skill.exists()
@@ -296,12 +296,12 @@ def test_claude_install_ships_lean_core_and_references(tmp_path):
     # The full embedded subagent prompt was moved out into the references.
     assert '"file_type":"code|document|paper|image|rationale|concept"' not in body
     # The lean core is materially smaller than the old ~1156-line monolith. The
-    # ceiling has a little headroom for the #4762 per-block `.graphify_root` reads
-    # (one line per Python block) and the A1 Graphify Cloud section, while staying
+    # ceiling has a little headroom for the #4762 per-block `.nestiy_root` reads
+    # (one line per Python block) and the A1 Nestiy Cloud section, while staying
     # well under the monolith.
     assert len(body.splitlines()) < 840
     # The version stamp covers SKILL.md + references/ together.
-    assert (skill_dir / ".graphify_version").read_text() == mainmod.__version__
+    assert (skill_dir / ".nestiy_version").read_text() == mainmod.__version__
     # The eight on-demand fragments all landed.
     names = sorted(p.name for p in refs.glob("*.md"))
     assert names == [
@@ -325,7 +325,7 @@ def test_gemini_install_references_all_resolve(tmp_path):
     """
     import re
     _install(tmp_path, "gemini")
-    skill = tmp_path / ".gemini" / "skills" / "graphify" / "SKILL.md"
+    skill = tmp_path / ".gemini" / "skills" / "nestiy" / "SKILL.md"
     assert skill.exists()
     refdir = skill.parent / "references"
     assert refdir.is_dir()
@@ -351,10 +351,10 @@ def test_claude_twins_ride_the_claude_bundle(tmp_path):
 def test_pyproject_declares_references_globs():
     """package-data must declare the references + always-on globs that ship the bundles.
 
-    The references sidecar ships under graphify/skills/<host>/references/ and the
-    always-on injection blocks under graphify/always_on/. The earlier
-    skills/*/SKILL.md glob matched nothing (no graphify/skills/<host>/SKILL.md
-    exists; the skill bodies are graphify/skill*.md, listed explicitly), so it was
+    The references sidecar ships under nestiy/skills/<host>/references/ and the
+    always-on injection blocks under nestiy/always_on/. The earlier
+    skills/*/SKILL.md glob matched nothing (no nestiy/skills/<host>/SKILL.md
+    exists; the skill bodies are nestiy/skill*.md, listed explicitly), so it was
     removed. This test guards the real shipped layout.
     """
     try:
@@ -366,7 +366,7 @@ def test_pyproject_declares_references_globs():
     if not pyproject.exists():
         pytest.skip("pyproject.toml not adjacent to package (installed wheel)")
     data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-    pkg_data = data["tool"]["setuptools"]["package-data"]["graphify"]
+    pkg_data = data["tool"]["setuptools"]["package-data"]["nestiy"]
     assert "skills/*/references/*.md" in pkg_data
     assert "always_on/*.md" in pkg_data
     # The dead glob that matched no file must not creep back in.
@@ -440,7 +440,7 @@ def _build_wheel_names(repo_root):
             yield
             return
         key = hashlib.sha256(str(repo_root).encode()).hexdigest()[:16]
-        lock_path = Path(tempfile.gettempdir()) / f"graphify-wheel-build-{key}.lock"
+        lock_path = Path(tempfile.gettempdir()) / f"nestiy-wheel-build-{key}.lock"
         with open(lock_path, "a+") as fh:
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
             try:
@@ -486,39 +486,39 @@ def test_built_wheel_ships_the_full_skill_payload():
 
     names = _build_wheel_names(repo_root)
 
-    missing_bodies = [b for b in _EXPECTED_SKILL_BODIES if f"graphify/{b}" not in names]
+    missing_bodies = [b for b in _EXPECTED_SKILL_BODIES if f"nestiy/{b}" not in names]
     assert not missing_bodies, f"wheel is missing skill bodies: {missing_bodies}"
     assert len(_EXPECTED_SKILL_BODIES) == 15
 
     missing_refs = [
-        f"graphify/skills/{host}/references/{ref}"
+        f"nestiy/skills/{host}/references/{ref}"
         for host in _SPLIT_HOSTS
         for ref in _REFERENCE_NAMES
-        if f"graphify/skills/{host}/references/{ref}" not in names
+        if f"nestiy/skills/{host}/references/{ref}" not in names
     ]
     assert not missing_refs, f"wheel is missing references: {missing_refs}"
     assert len(_SPLIT_HOSTS) * len(_REFERENCE_NAMES) == 104
 
     missing_always_on = [
-        f"graphify/always_on/{name}"
+        f"nestiy/always_on/{name}"
         for name in _ALWAYS_ON_NAMES
-        if f"graphify/always_on/{name}" not in names
+        if f"nestiy/always_on/{name}" not in names
     ]
     assert not missing_always_on, f"wheel is missing always-on blocks: {missing_always_on}"
     assert len(_ALWAYS_ON_NAMES) == 6
 
     # The specific headline file that the stale glob would have dropped.
-    assert "graphify/skills/claude/references/extraction-spec.md" in names
-    assert "graphify/skills/trae/references/hooks.md" in names
+    assert "nestiy/skills/claude/references/extraction-spec.md" in names
+    assert "nestiy/skills/trae/references/hooks.md" in names
     # amp is now a split host too; its bundle must ship like every other.
-    assert "graphify/skills/amp/references/hooks.md" in names
+    assert "nestiy/skills/amp/references/hooks.md" in names
 
 
 def test_monolith_install_clears_orphan_references(tmp_path, fake_bundle):
     """A monolith platform install removes any orphan references/ left behind."""
     # aider is a monolith (no skill_refs). Seed an orphan references/ dir at its
     # destination, then install and confirm it is cleared.
-    skill_dst = tmp_path / ".aider" / "graphify" / "SKILL.md"
+    skill_dst = tmp_path / ".aider" / "nestiy" / "SKILL.md"
     orphan = skill_dst.parent / "references"
     orphan.mkdir(parents=True)
     (orphan / "leftover.md").write_text("leftover\n", encoding="utf-8")
@@ -530,11 +530,11 @@ def test_monolith_install_clears_orphan_references(tmp_path, fake_bundle):
 def test_amp_user_install_carries_references(tmp_path, monkeypatch):
     """amp is progressive: its corrected user dir also gets the references/ sidecar.
 
-    amp's real bundle now ships in the package (graphify/skills/amp/), so the
+    amp's real bundle now ships in the package (nestiy/skills/amp/), so the
     install copies the actual committed references alongside SKILL.md. This is the
     case the progressive split was built to cover: amp was the omitted 13th host.
     """
-    from graphify.__main__ import main
+    from nestiy.__main__ import main
 
     assert (PKG_DIR / "skills" / "amp" / "references" / "hooks.md").exists(), (
         "amp's references bundle must ship in this build"
@@ -544,16 +544,16 @@ def test_amp_user_install_carries_references(tmp_path, monkeypatch):
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(project)
-    with patch("graphify.__main__.Path.home", return_value=home):
-        monkeypatch.setattr(sys, "argv", ["graphify", "amp", "install"])
+    with patch("nestiy.__main__.Path.home", return_value=home):
+        monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "install"])
         main()
-        skill_dir = home / ".config" / "agents" / "skills" / "graphify"
+        skill_dir = home / ".config" / "agents" / "skills" / "nestiy"
         assert (skill_dir / "SKILL.md").exists()
         # A representative reference from the shipped amp bundle lands too.
         assert (skill_dir / "references" / "exports.md").exists()
         assert (skill_dir / "references" / "hooks.md").exists()
 
-        monkeypatch.setattr(sys, "argv", ["graphify", "amp", "uninstall"])
+        monkeypatch.setattr(sys, "argv", ["nestiy", "amp", "uninstall"])
         main()
 
     assert not skill_dir.exists()
@@ -580,7 +580,7 @@ def test_install_from_read_only_package_dir(tmp_path, fake_bundle):
         for path, mode in modes.items():
             path.chmod(mode)
 
-    skill_dir = tmp_path / ".claude" / "skills" / "graphify"
+    skill_dir = tmp_path / ".claude" / "skills" / "nestiy"
     refs = skill_dir / "references"
     assert refs.is_dir()
     assert (refs / "query.md").read_text() == "# query fragment\n"
@@ -596,7 +596,7 @@ def test_install_skill_references_ignores_precreated_predictable_tmp_symlink_to_
     sentinel.parent.mkdir(parents=True)
     sentinel.write_text("sentinel-untouched\n", encoding="utf-8")
 
-    skill_dir = tmp_path / "skills" / "graphify"
+    skill_dir = tmp_path / "skills" / "nestiy"
     skill_dir.mkdir(parents=True)
     skill_dst = skill_dir / "SKILL.md"
     skill_dst.write_text("skill", encoding="utf-8")
@@ -622,7 +622,7 @@ def test_install_skill_references_ignores_precreated_predictable_tmp_symlink_to_
     sentinel_file = sentinel_dir / "sentinel.txt"
     sentinel_file.write_text("sentinel-dir-untouched\n", encoding="utf-8")
 
-    skill_dir = tmp_path / "skills" / "graphify"
+    skill_dir = tmp_path / "skills" / "nestiy"
     skill_dir.mkdir(parents=True)
     skill_dst = skill_dir / "SKILL.md"
     skill_dst.write_text("skill", encoding="utf-8")

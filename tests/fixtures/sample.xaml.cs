@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace GraphifyDemo
+namespace NestiyDemo
 {
     public partial class MainWindow : Window
     {

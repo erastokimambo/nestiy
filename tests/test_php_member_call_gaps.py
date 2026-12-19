@@ -1,7 +1,7 @@
 """PHP member calls that `_resolve_php_member_calls` dropped although the target is
 plain from the source.
 
-- A file mapped to PHP through `.graphifyrc` (`language.inc=php`) got no static-call
+- A file mapped to PHP through `.nestiyrc` (`language.inc=php`) got no static-call
   edges: the resolver checked the literal `.php` suffix.
 - `$this->m()` was never bound to the enclosing class, and no scope looked a method
   up the `inherits` chain, so an inherited `$this->m()` and a two-hop `parent::m()`
@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify.build import build_from_json
-from graphify.extract import _resolve_php_member_calls, extract
-from graphify.rcfile import set_language_overrides
+from nestiy.build import build_from_json
+from nestiy.extract import _resolve_php_member_calls, extract
+from nestiy.rcfile import set_language_overrides
 
 
 @pytest.fixture(autouse=True)
@@ -61,7 +61,7 @@ def _owner_of(result, method_nid: str) -> str:
 
 def test_static_calls_resolve_in_a_file_mapped_to_php(tmp_path):
     result = _extract(tmp_path, {
-        ".graphifyrc": "language.inc=php\n",
+        ".nestiyrc": "language.inc=php\n",
         "Base.inc": (
             "<?php\nclass Base {\n"
             "    public static function setup() { return 0; }\n}\n"),

@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import pytest
 
-from graphify.build import build
-from graphify.dedup import deduplicate_entities
-from graphify.extract import extract
+from nestiy.build import build
+from nestiy.dedup import deduplicate_entities
+from nestiy.extract import extract
 
 # Each pair merges on v8 before this fix: the only differing token is the other
 # token with letters prepended.

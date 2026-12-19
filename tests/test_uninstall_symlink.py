@@ -1,14 +1,14 @@
 """Uninstall through a symlinked instructions file.
 
-When removing graphify's section leaves an instructions file empty, uninstall
+When removing nestiy's section leaves an instructions file empty, uninstall
 deletes the file. If that path is a symlink, deleting it removed only the link
-and left graphify's section in the file the link points to.
+and left nestiy's section in the file the link points to.
 """
 from pathlib import Path
 
 import pytest
 
-from graphify.install import (
+from nestiy.install import (
     _AGENTS_MD_MARKER,
     _CLAUDE_MD_MARKER,
     _CODEBUDDY_MD_MARKER,
@@ -23,7 +23,7 @@ from graphify.install import (
     vscode_uninstall,
 )
 
-# (instructions file relative to the project, graphify's heading, uninstall call)
+# (instructions file relative to the project, nestiy's heading, uninstall call)
 CASES = [
     (".claude/CLAUDE.md", _SKILL_REGISTRATION_MARKER, _remove_claude_skill_registration),
     ("CLAUDE.md", _CLAUDE_MD_MARKER, claude_uninstall),
@@ -36,7 +36,7 @@ IDS = [rel for rel, _, _ in CASES]
 
 
 def _section(marker: str) -> str:
-    return f"{marker}\n\ngraphify rules\n"
+    return f"{marker}\n\nnestiy rules\n"
 
 
 @pytest.mark.parametrize("rel,marker,uninstall", CASES, ids=IDS)
@@ -53,7 +53,7 @@ def test_uninstall_empties_symlink_target_and_keeps_link(requires_symlinks, tmp_
 
     assert link.is_symlink(), "the user's symlink was deleted"
     assert link.resolve() == target.resolve()
-    assert marker not in target.read_text(encoding="utf-8"), "graphify's section is still in the link target"
+    assert marker not in target.read_text(encoding="utf-8"), "nestiy's section is still in the link target"
 
 
 @pytest.mark.parametrize("rel,marker,uninstall", CASES, ids=IDS)

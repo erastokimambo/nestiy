@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _project(tmp_path, workspace, *, pkg_dir="pk/p", pnpm=True):

@@ -1,12 +1,12 @@
 """Calls inside a block macro body must stay attributed to the enclosing function (#5999).
 
 tree-sitter does not expand macros, so `FOR_EACH_ITEM(it) { ... }` inside a
-function body can parse as a nested `function_definition`. graphify makes no
+function body can parse as a nested `function_definition`. nestiy makes no
 node for it, so its calls used to be dropped.
 """
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _calls(tmp_path, name, code):

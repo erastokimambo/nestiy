@@ -1,7 +1,7 @@
 import networkx as nx
 import pytest
 
-from graphify.export import to_obsidian
+from nestiy.export import to_obsidian
 
 
 @pytest.mark.parametrize("graph_type", [nx.DiGraph, nx.MultiDiGraph])
@@ -16,7 +16,7 @@ def test_incoming_connection_counts_toward_community_reach(tmp_path, graph_type)
     community_note = (tmp_path / "_COMMUNITY_Community 1.md").read_text(encoding="utf-8")
     assert "[[Target]] - degree 1, connects to 1 community" in community_note
     target_note = (tmp_path / "Target.md").read_text(encoding="utf-8")
-    assert "  - graphify/INFERRED\n" in target_note
+    assert "  - nestiy/INFERRED\n" in target_note
 
 
 def test_self_loop_counts_once_for_dominant_confidence(tmp_path):
@@ -30,4 +30,4 @@ def test_self_loop_counts_once_for_dominant_confidence(tmp_path):
     to_obsidian(graph, {0: ["caller"], 1: ["target"]}, str(tmp_path))
 
     target_note = (tmp_path / "Target.md").read_text(encoding="utf-8")
-    assert "  - graphify/INFERRED\n" in target_note
+    assert "  - nestiy/INFERRED\n" in target_note

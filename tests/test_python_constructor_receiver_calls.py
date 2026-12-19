@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 _MOD = (
     "class Cls:\n"
@@ -32,7 +32,7 @@ def _calls(tmp_path: Path, caller_body: str) -> list[tuple[str, str, str]]:
     (pkg / "mod.py").write_text(_MOD, encoding="utf-8")
     (tmp_path / "caller.py").write_text(caller_body, encoding="utf-8")
     files = [tmp_path / "caller.py", pkg / "__init__.py", pkg / "mod.py"]
-    result = extract(files, root=tmp_path, cache_root=tmp_path / "graphify-out", parallel=False)
+    result = extract(files, root=tmp_path, cache_root=tmp_path / "nestiy-out", parallel=False)
     label = {n["id"]: n["label"] for n in result["nodes"]}
     return sorted(
         (label[e["source"]], label[e["target"]], e["confidence"])

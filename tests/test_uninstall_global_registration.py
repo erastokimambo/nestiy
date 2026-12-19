@@ -1,7 +1,7 @@
 """Uninstalling the user-global skill also removes its global registration.
 
-A global `graphify install --platform claude` (or `windows`) copies the skill to
-~/.claude/skills/graphify/ and registers it with a `# graphify` block in
+A global `nestiy install --platform claude` (or `windows`) copies the skill to
+~/.claude/skills/nestiy/ and registers it with a `# nestiy` block in
 ~/.claude/CLAUDE.md ($CLAUDE_CONFIG_DIR/CLAUDE.md when that is set);
 `--platform codebuddy` does the same in ~/.codebuddy/CODEBUDDY.md. Every
 uninstall that removed the global skill left that block behind, so Claude Code
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify import install as install_mod
-from graphify.install import (
+from nestiy import install as install_mod
+from nestiy.install import (
     _SKILL_REGISTRATION_MARKER,
     claude_uninstall,
     codebuddy_uninstall,
@@ -53,8 +53,8 @@ def _registered(path: Path) -> bool:
 
 
 UNINSTALLS = {
-    "graphify uninstall": lambda project: uninstall_all(project),
-    "graphify claude uninstall": lambda project: claude_uninstall(),
+    "nestiy uninstall": lambda project: uninstall_all(project),
+    "nestiy claude uninstall": lambda project: claude_uninstall(),
 }
 
 
@@ -66,7 +66,7 @@ def test_uninstall_removes_the_global_claude_registration(project, platform, uni
 
     UNINSTALLS[uninstall](project)
 
-    assert not (Path.home() / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (Path.home() / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
     # The file held nothing but the block install created it with.
     assert not _claude_md().exists()
 
@@ -114,7 +114,7 @@ def test_a_project_scoped_uninstall_leaves_the_global_registration(project):
     claude_uninstall(project)
     install_mod._project_uninstall("claude", project)
 
-    assert (Path.home() / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert (Path.home() / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
     assert _registered(_claude_md())
 
 
@@ -155,7 +155,7 @@ def test_an_unwritable_global_claude_md_does_not_abort_the_uninstall(project, mo
     assert "CLAUDE.md" in err and "skipped" in err, err
     assert _registered(_claude_md()), "a refused write must leave the file as it was"
     # Everything after the refused file still ran.
-    assert not (Path.home() / ".claude" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (Path.home() / ".claude" / "skills" / "nestiy" / "SKILL.md").exists()
     assert not _codebuddy_md().exists()
 
 
@@ -167,19 +167,19 @@ def _refusing_unlink(real_unlink, refused: Path):
     return unlink
 
 
-@pytest.mark.parametrize("uninstall", ["graphify uninstall", "graphify codebuddy uninstall"])
+@pytest.mark.parametrize("uninstall", ["nestiy uninstall", "nestiy codebuddy uninstall"])
 def test_uninstall_removes_the_global_codebuddy_registration(project, uninstall):
     install(platform="codebuddy")
     assert _registered(_codebuddy_md())
 
     # Neither call finds a project CODEBUDDY.md here, the path that returned early.
     assert not (project / "CODEBUDDY.md").exists()
-    if uninstall == "graphify uninstall":
+    if uninstall == "nestiy uninstall":
         uninstall_all(project)
     else:
         codebuddy_uninstall()
 
-    assert not (Path.home() / ".codebuddy" / "skills" / "graphify" / "SKILL.md").exists()
+    assert not (Path.home() / ".codebuddy" / "skills" / "nestiy" / "SKILL.md").exists()
     assert not _codebuddy_md().exists()
 
 
@@ -205,9 +205,9 @@ def test_a_second_uninstall_is_a_no_op(project):
     assert _claude_md().read_bytes() == after_first
 
 
-def test_a_users_deeper_graphify_heading_survives(project):
-    """Only the exact `# graphify` H1 block install wrote goes (#2062)."""
-    notes = "# My notes\n\n## graphify\nmy own notes about graphify\n"
+def test_a_users_deeper_nestiy_heading_survives(project):
+    """Only the exact `# nestiy` H1 block install wrote goes (#2062)."""
+    notes = "# My notes\n\n## nestiy\nmy own notes about nestiy\n"
     _claude_md().parent.mkdir(parents=True)
     _claude_md().write_text(notes, encoding="utf-8")
     install(platform="claude")
@@ -232,19 +232,19 @@ def test_uninstall_resolves_the_file_install_wrote(project, tmp_path, monkeypatc
     assert install_mod._codebuddy_global_registration() == _codebuddy_md()
 
 
-# The global files belong to the user, and every `graphify uninstall` visits
+# The global files belong to the user, and every `nestiy uninstall` visits
 # them, also for users who never installed the skill there.
 
 HAND_WRITTEN = {
-    "notes only": "# graphify\nAlways run graphify update after edits.\n",
-    "notes, then another H1": "# graphify\nmy rule\n\n# Other\nkeep\n",
-    "a bullet naming graphify": "# graphify\n- **graphify** (`~/tools/graphify`) is my graph CLI\n",
+    "notes only": "# nestiy\nAlways run nestiy update after edits.\n",
+    "notes, then another H1": "# nestiy\nmy rule\n\n# Other\nkeep\n",
+    "a bullet naming nestiy": "# nestiy\n- **nestiy** (`~/tools/nestiy`) is my graph CLI\n",
 }
 
 
 @pytest.mark.parametrize("notes", sorted(HAND_WRITTEN))
 @pytest.mark.parametrize("which", ["CLAUDE.md", "CODEBUDDY.md"])
-def test_a_hand_written_graphify_section_in_a_global_file_survives(project, notes, which):
+def test_a_hand_written_nestiy_section_in_a_global_file_survives(project, notes, which):
     md = _claude_md() if which == "CLAUDE.md" else _codebuddy_md()
     md.parent.mkdir(parents=True)
     md.write_text(HAND_WRITTEN[notes], encoding="utf-8")
@@ -259,7 +259,7 @@ def test_a_global_file_with_both_kinds_of_section_is_left_with_a_hint(project, c
     _claude_md().parent.mkdir(parents=True)
     _claude_md().write_text("# notes\n", encoding="utf-8")
     install(platform="claude")
-    mixed = _claude_md().read_text(encoding="utf-8") + "\n# graphify\nmy own notes\n"
+    mixed = _claude_md().read_text(encoding="utf-8") + "\n# nestiy\nmy own notes\n"
     _claude_md().write_text(mixed, encoding="utf-8")
 
     uninstall_all(project)
@@ -273,18 +273,18 @@ def test_a_global_file_with_both_kinds_of_section_is_left_with_a_hint(project, c
 # a hyphen after it, both with a leading blank line and an older second line.
 OLDER_BLOCKS = {
     "em dash": (
-        "\n# graphify\n"
-        "- **graphify** (`~/.claude/skills/graphify/SKILL.md`) "
-        "— any input to knowledge graph. Trigger: `/graphify`\n"
-        "When the user types `/graphify`, invoke the Skill tool "
-        "with `skill: \"graphify\"` before doing anything else.\n"
+        "\n# nestiy\n"
+        "- **nestiy** (`~/.claude/skills/nestiy/SKILL.md`) "
+        "— any input to knowledge graph. Trigger: `/nestiy`\n"
+        "When the user types `/nestiy`, invoke the Skill tool "
+        "with `skill: \"nestiy\"` before doing anything else.\n"
     ),
     "hyphen": (
-        "\n# graphify\n"
-        "- **graphify** (`~/.claude/skills/graphify/SKILL.md`) "
-        "- any input to knowledge graph. Trigger: `/graphify`\n"
-        "When the user types `/graphify`, invoke the Skill tool "
-        "with `skill: \"graphify\"` before doing anything else.\n"
+        "\n# nestiy\n"
+        "- **nestiy** (`~/.claude/skills/nestiy/SKILL.md`) "
+        "- any input to knowledge graph. Trigger: `/nestiy`\n"
+        "When the user types `/nestiy`, invoke the Skill tool "
+        "with `skill: \"nestiy\"` before doing anything else.\n"
     ),
 }
 

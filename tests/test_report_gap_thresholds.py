@@ -24,9 +24,9 @@ import re
 import networkx as nx
 import pytest
 
-from graphify.analyze import suggest_questions
+from nestiy.analyze import suggest_questions
 
-from graphify.report import generate
+from nestiy.report import generate
 
 
 def _graph_and_communities():
@@ -195,7 +195,7 @@ def test_contains_only_ast_declarations_are_not_knowledge_gaps():
     assert "TabRow" not in gaps
     assert "ContributionRow" not in gaps
 
-    from graphify.analyze import suggest_questions
+    from nestiy.analyze import suggest_questions
     qs = suggest_questions(G, communities, {})
     assert all(q["type"] != "isolated_nodes" for q in qs)
 

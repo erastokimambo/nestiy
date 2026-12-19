@@ -70,9 +70,9 @@ def _isolate_backend_env(monkeypatch):
     any of a dozen others) exported, the backend-detection tests picked that
     backend instead of the one the test set up (#3481). Clear every variable it
     reads before each test; a test that wants one sets it with monkeypatch."""
-    from graphify.llm import backend_detection_env_vars
+    from nestiy.llm import backend_detection_env_vars
 
-    monkeypatch.delenv("GRAPHIFY_CLAUDE_PROMPT_CACHE", raising=False)
+    monkeypatch.delenv("NESTIY_CLAUDE_PROMPT_CACHE", raising=False)
     for key in backend_detection_env_vars():
         monkeypatch.delenv(key, raising=False)
 
@@ -81,14 +81,14 @@ def _isolate_backend_env(monkeypatch):
 def _cold_stat_index(monkeypatch):
     """Cold-start the module-global stat index before every test.
 
-    The stat index (graphify/cache.py) is a process-wide cache keyed by scan
+    The stat index (nestiy/cache.py) is a process-wide cache keyed by scan
     root. Across the full suite thousands of roots are hashed in one process, so
     a warm index left by an earlier test can serve a stale file hash to the next
     test's no-change gate and make a rebuild skip re-extraction (#3989, which
     says library callers crossing roots in one process must use a fresh process
-    per root — a real `graphify update`/extract always does). Resetting to the
+    per root — a real `nestiy update`/extract always does). Resetting to the
     cold init state makes each test behave like that fresh process."""
-    from graphify import cache
+    from nestiy import cache
 
     monkeypatch.setattr(cache, "_stat_index", {}, raising=False)
     monkeypatch.setattr(cache, "_stat_index_root", None, raising=False)
@@ -105,7 +105,7 @@ _ANALYZE_WARNING_FILTERS = (
 )
 
 
-# Test modules that drive a real `graphify watch` / watchdog loop. These assert
+# Test modules that drive a real `nestiy watch` / watchdog loop. These assert
 # that a rebuild lands within a wall-clock budget, which is flaky under xdist CPU
 # contention (the rebuild loses the race and graph.json isn't written in time), so
 # they are marked `serial` to run outside the parallel pass. Keyed by module stem.

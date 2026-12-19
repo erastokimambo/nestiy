@@ -6,7 +6,7 @@ from threading import Barrier
 
 import pytest
 
-from graphify import ingest as ingest_mod
+from nestiy import ingest as ingest_mod
 
 
 @pytest.mark.parametrize("suffix", [".pdf", ""])

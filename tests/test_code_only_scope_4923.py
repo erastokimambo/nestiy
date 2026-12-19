@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.watch import _current_build_state, _rebuild_code
+from nestiy.watch import _current_build_state, _rebuild_code
 
 DOC_SUFFIXES = (".md", ".mdx", ".qmd")
 
@@ -21,21 +21,21 @@ def _write_corpus(root: Path) -> None:
     (root / "guide.md").write_text("# Guide\n\n## Install\n\ntext\n\n## Usage\n\nmore\n")
 
 
-def _graphify(root: Path, *args: str) -> subprocess.CompletedProcess:
+def _nestiy(root: Path, *args: str) -> subprocess.CompletedProcess:
     # Separate process on purpose: the flag must not survive in memory.
     return subprocess.run(
-        [sys.executable, "-m", "graphify", *args],
+        [sys.executable, "-m", "nestiy", *args],
         cwd=root, capture_output=True, text=True,
     )
 
 
 def _extract_code_only(root: Path) -> None:
-    r = _graphify(root, "extract", str(root), "--code-only")
+    r = _nestiy(root, "extract", str(root), "--code-only")
     assert r.returncode == 0, r.stdout + r.stderr
 
 
 def _graph(root: Path) -> dict:
-    return json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _doc_nodes(g: dict) -> list[dict]:
@@ -80,8 +80,8 @@ def test_incremental_rebuild_keeps_code_only_scope(code_only_repo):
 
 
 def test_update_cli_keeps_code_only_scope(code_only_repo):
-    """`graphify update` is a third rebuild entry point (no hook involved)."""
-    r = _graphify(code_only_repo, "update", str(code_only_repo))
+    """`nestiy update` is a third rebuild entry point (no hook involved)."""
+    r = _nestiy(code_only_repo, "update", str(code_only_repo))
     assert r.returncode == 0, r.stdout + r.stderr
     assert _doc_nodes(_graph(code_only_repo)) == []
 
@@ -135,7 +135,7 @@ def test_issue_repro_via_real_post_commit_hook(tmp_path):
     _git(tmp_path, "config", "user.name", "t")
     _git(tmp_path, "add", "-A"); _git(tmp_path, "commit", "-qm", "init")
     _extract_code_only(tmp_path)
-    assert _graphify(tmp_path, "hook", "install").returncode == 0
+    assert _nestiy(tmp_path, "hook", "install").returncode == 0
 
     (tmp_path / "a.py").write_text("def foo():\n    return 9\n\ndef bar():\n    return 1\n\ndef added():\n    return 0\n")
     (tmp_path / "guide.md").write_text("# Guide\n\n## Rewritten\n\ntext\n")
@@ -155,18 +155,18 @@ def _corpus(root):
 
 def _gfy(root, *args, env=None):
     e = {**os.environ, **(env or {})}
-    return subprocess.run([sys.executable, "-m", "graphify", *args], cwd=root,
+    return subprocess.run([sys.executable, "-m", "nestiy", *args], cwd=root,
                           capture_output=True, text=True, env=e, timeout=120)
 
 
 def _docs(root):
-    g = json.loads((root / "graphify-out/graph.json").read_text())
+    g = json.loads((root / "nestiy-out/graph.json").read_text())
     return [n for n in g["nodes"]
             if str(n.get("source_file", "")).lower().endswith(DOC_SUFFIXES)]
 
 
 def _cfg(root):
-    return json.loads((root / "graphify-out/.graphify_build.json").read_text())
+    return json.loads((root / "nestiy-out/.nestiy_build.json").read_text())
 
 
 def test_doc_nodes_already_in_graph_survive_turning_scope_on(tmp_path):

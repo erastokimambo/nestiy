@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 @pytest.mark.parametrize("suffix", [".ts", ".tsx"])

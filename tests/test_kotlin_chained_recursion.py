@@ -1,6 +1,6 @@
 import pytest
 
-from graphify.extract import extract
+from nestiy.extract import extract
 
 
 def _method_calls(result):

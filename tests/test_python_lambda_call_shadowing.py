@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from graphify.extract import extract, extract_python
-from graphify.watch import _rebuild_code
+from nestiy.extract import extract, extract_python
+from nestiy.watch import _rebuild_code
 
 _HANDLER = "def handler(*args): return 1\n"
 _PROBE = """\
@@ -124,7 +124,7 @@ def test_lambda_parameter_stays_shadowed_when_a_collision_is_removed_and_restore
 
     def check_rebuild(changed_paths=None):
         assert _rebuild_code(tmp_path, changed_paths=changed_paths, no_cluster=True, acquire_lock=False)
-        graph = json.loads((tmp_path / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        graph = json.loads((tmp_path / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         _check_calls(graph)
 
     check_rebuild()

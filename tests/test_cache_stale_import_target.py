@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from graphify.cache import load_cached, save_cached
+from nestiy.cache import load_cached, save_cached
 
 
 def _write(path: Path, text: str) -> Path:
@@ -72,7 +72,7 @@ def test_recorded_targets_are_portable_across_roots(tmp_path: Path):
 
 @pytest.mark.parametrize("change", ["rename", "delete"])
 def test_warm_update_after_removing_an_imported_module_matches_a_cold_build(tmp_path: Path, change: str):
-    from graphify.watch import _rebuild_code
+    from nestiy.watch import _rebuild_code
 
     def corpus(root: Path) -> Path:
         _write(root / "pkg" / "__init__.py", "")
@@ -87,7 +87,7 @@ def test_warm_update_after_removing_an_imported_module_matches_a_cold_build(tmp_
             (root / "pkg" / "slice.py").unlink()
 
     def graph(root: Path) -> tuple[set[str], set[tuple[str, str, str]]]:
-        data = json.loads((root / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+        data = json.loads((root / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
         return (
             {n["id"] for n in data["nodes"]},
             {(e["source"], e["target"], e["relation"]) for e in data["links"]},

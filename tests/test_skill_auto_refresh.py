@@ -1,8 +1,8 @@
 """#1805: a package upgrade must not leave the installed skills behind.
 
-`uv tool upgrade graphifyy` / `pip install -U graphifyy` replace the package
+`uv tool upgrade nestiy` / `pip install -U nestiy` replace the package
 but not the skill copies under ~/.claude, ~/.codex, ~/.config/opencode, ...;
-a plain `graphify install` then refreshes only the detected platform, so every
+a plain `nestiy install` then refreshes only the detected platform, so every
 other agent kept the old instructions. The CLI now refreshes every stale
 user-scope copy on its first run after an upgrade, and leaves alone the copies
 it cannot refresh safely.
@@ -19,17 +19,17 @@ from pathlib import Path
 
 import pytest
 
-import graphify.__main__ as mainmod
-import graphify.install as installmod
-from graphify.install import __version__, _PLATFORM_CONFIG, _platform_skill_destination
+import nestiy.__main__ as mainmod
+import nestiy.install as installmod
+from nestiy.install import __version__, _PLATFORM_CONFIG, _platform_skill_destination
 
 OLD = "0.0.1"
-OLD_BODY = "---\nname: graphify\n---\nold skill body\n"
+OLD_BODY = "---\nname: nestiy\n---\nold skill body\n"
 
 
 @pytest.fixture(autouse=True)
 def _refresh_enabled(monkeypatch):
-    monkeypatch.delenv("GRAPHIFY_NO_AUTO_REFRESH", raising=False)
+    monkeypatch.delenv("NESTIY_NO_AUTO_REFRESH", raising=False)
 
 
 def _packaged(name: str) -> bytes:
@@ -42,12 +42,12 @@ def _stale(name: str, version: str = OLD, body: str = OLD_BODY) -> Path:
     dst = _platform_skill_destination(name)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(body, encoding="utf-8")
-    (dst.parent / ".graphify_version").write_text(version, encoding="utf-8")
+    (dst.parent / ".nestiy_version").write_text(version, encoding="utf-8")
     return dst
 
 
 def _stamp(dst: Path) -> str:
-    return (dst.parent / ".graphify_version").read_text(encoding="utf-8")
+    return (dst.parent / ".nestiy_version").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -64,7 +64,7 @@ def test_every_stale_platform_is_refreshed_not_only_the_detected_one(capsys):
         assert _stamp(dst) == __version__, name
         assert dst.read_bytes() == _packaged(name), name
         assert str(dst.parent) in err
-    assert OLD in err and "GRAPHIFY_NO_AUTO_REFRESH" in err
+    assert OLD in err and "NESTIY_NO_AUTO_REFRESH" in err
     assert out == "", "stdout must stay clean for --json and the MCP stdio server"
 
 
@@ -104,7 +104,7 @@ def test_a_stamp_without_skill_md_is_left_for_the_repair_warning():
 
 @pytest.mark.parametrize("value", ["1", "true", "YES"])
 def test_the_env_opt_out_disables_it(monkeypatch, capsys, value):
-    monkeypatch.setenv("GRAPHIFY_NO_AUTO_REFRESH", value)
+    monkeypatch.setenv("NESTIY_NO_AUTO_REFRESH", value)
     dst = _stale("codex")
 
     mainmod._refresh_stale_skills()
@@ -115,7 +115,7 @@ def test_the_env_opt_out_disables_it(monkeypatch, capsys, value):
 
 
 def test_a_falsy_opt_out_value_keeps_it_on(monkeypatch):
-    monkeypatch.setenv("GRAPHIFY_NO_AUTO_REFRESH", "0")
+    monkeypatch.setenv("NESTIY_NO_AUTO_REFRESH", "0")
     dst = _stale("codex")
 
     mainmod._refresh_stale_skills()
@@ -145,7 +145,7 @@ def test_a_current_skill_is_untouched_and_silent(capsys):
 
 
 def test_the_copilot_dir_shared_with_vscode_is_not_guessed():
-    """`graphify vscode install` writes a different SKILL.md to the same dir as
+    """`nestiy vscode install` writes a different SKILL.md to the same dir as
     the copilot platform; the stamp can't say which one is there."""
     assert _platform_skill_destination("copilot") == mainmod._vscode_skill_destination()
     dst = _stale("copilot")
@@ -162,7 +162,7 @@ def test_gemini_and_agents_own_separate_skill_dirs(monkeypatch, system):
     each overwrite and uninstall the other's skill on Windows (#2800)."""
     monkeypatch.setattr(mainmod.platform, "system", lambda: system)
     gemini = _platform_skill_destination("gemini")
-    assert gemini == Path.home() / ".gemini" / "skills" / "graphify" / "SKILL.md"
+    assert gemini == Path.home() / ".gemini" / "skills" / "nestiy" / "SKILL.md"
     assert gemini.parent != _platform_skill_destination("agents").parent
 
 
@@ -185,7 +185,7 @@ def test_a_directory_shared_through_a_symlink_is_not_guessed(requires_symlinks):
 @pytest.mark.parametrize("system, variant", [("Linux", "claude"), ("Windows", "windows")])
 def test_the_claude_dir_gets_the_host_variant(monkeypatch, system, variant):
     """claude and windows share ~/.claude/skills; refresh writes the variant a
-    plain `graphify install` would pick on this OS."""
+    plain `nestiy install` would pick on this OS."""
     monkeypatch.setattr(mainmod.platform, "system", lambda: system)
     dst = _stale("claude")
 
@@ -235,8 +235,8 @@ def test_a_refresh_reports_only_the_result_and_the_backup(capsys):
     lines = capsys.readouterr().err.splitlines()
     assert len(lines) == 2, lines
     assert lines[0] == (
-        f"graphify: refreshed skill at {dst.parent} ({OLD} -> {__version__}); "
-        f"set GRAPHIFY_NO_AUTO_REFRESH=1 to disable"
+        f"nestiy: refreshed skill at {dst.parent} ({OLD} -> {__version__}); "
+        f"set NESTIY_NO_AUTO_REFRESH=1 to disable"
     )
     assert str(dst.with_suffix(dst.suffix + ".bak")) in lines[1]
 
@@ -254,13 +254,13 @@ def _lock_is_free(dst: Path) -> bool:
         return owned is True
 
 
-# Another graphify process (a refresh, an install, an uninstall): takes dst's
+# Another nestiy process (a refresh, an install, an uninstall): takes dst's
 # skill lock, says so, then either waits for stdin to close or dies on the spot
 # without releasing anything.
 _HOLD_LOCK = """
 import os, sys
 from pathlib import Path
-import graphify.install as inst
+import nestiy.install as inst
 lock = inst._skill_lock(Path(sys.argv[1]), wait=False)  # keep a reference: collecting it releases
 assert lock.__enter__() is True
 print("locked", flush=True)
@@ -312,7 +312,7 @@ def test_a_refresh_finished_by_another_process_is_not_redone(monkeypatch, capsys
 
     @contextlib.contextmanager
     def lock_after_the_other_process(skill_dir, **kwargs):
-        (skill_dir / ".graphify_version").write_text(__version__, encoding="utf-8")
+        (skill_dir / ".nestiy_version").write_text(__version__, encoding="utf-8")
         with real_lock(skill_dir, **kwargs) as owned:
             yield owned
 
@@ -453,20 +453,20 @@ def test_uninstall_after_a_refresh_leaves_no_directory_behind():
 def test_a_stale_gemini_skill_gets_the_warning_too(monkeypatch, capsys):
     """gemini is not in _PLATFORM_CONFIG, so the version check never saw its
     ~/.gemini copy; with the refresh off it must still warn."""
-    monkeypatch.setenv("GRAPHIFY_NO_AUTO_REFRESH", "1")
+    monkeypatch.setenv("NESTIY_NO_AUTO_REFRESH", "1")
     dst = _stale("gemini")
-    monkeypatch.setattr(sys, "argv", ["graphify", "--version"])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "--version"])
 
     mainmod._run_cli()
 
     err = capsys.readouterr().err
-    assert f"warning: skill at {dst.parent} is from graphify {OLD}" in err
-    assert "graphify install --platform gemini" in err
+    assert f"warning: skill at {dst.parent} is from nestiy {OLD}" in err
+    assert "nestiy install --platform gemini" in err
 
 
 def test_the_first_cli_run_after_an_upgrade_refreshes_and_stays_quiet(monkeypatch, capsys):
     dsts = [_stale(name) for name in ("claude", "codex")]
-    monkeypatch.setattr(sys, "argv", ["graphify", "extract", "."])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "extract", "."])
     monkeypatch.setattr(mainmod, "dispatch_install_cli", lambda _cmd: False)
     monkeypatch.setattr(mainmod, "dispatch_command", lambda _cmd: None)
 
@@ -483,7 +483,7 @@ def test_version_and_help_leave_a_stale_skill_alone(monkeypatch, capsys, argv):
     """Checking what is installed must not rewrite it (#4545); the stale copy is
     still reported, since the warning only reads."""
     dst = _stale("codex")
-    monkeypatch.setattr(sys, "argv", ["graphify", *argv])
+    monkeypatch.setattr(sys, "argv", ["nestiy", *argv])
     monkeypatch.setattr(mainmod, "dispatch_command", lambda _cmd: pytest.fail("help must not dispatch"))
 
     mainmod._run_cli()
@@ -491,13 +491,13 @@ def test_version_and_help_leave_a_stale_skill_alone(monkeypatch, capsys, argv):
     assert _stamp(dst) == OLD
     assert dst.read_text(encoding="utf-8") == OLD_BODY
     assert not dst.with_name("SKILL.md.bak").exists()
-    assert f"warning: skill at {dst.parent} is from graphify {OLD}" in capsys.readouterr().err
+    assert f"warning: skill at {dst.parent} is from nestiy {OLD}" in capsys.readouterr().err
 
 
 def test_help_text_given_to_a_free_text_command_still_refreshes(monkeypatch):
-    """`graphify query "what does --help do"` is a real query, not a help request."""
+    """`nestiy query "what does --help do"` is a real query, not a help request."""
     dst = _stale("codex")
-    monkeypatch.setattr(sys, "argv", ["graphify", "query", "what does", "--help", "do"])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "query", "what does", "--help", "do"])
     monkeypatch.setattr(mainmod, "dispatch_install_cli", lambda _cmd: False)
     monkeypatch.setattr(mainmod, "dispatch_command", lambda _cmd: None)
 
@@ -508,20 +508,20 @@ def test_help_text_given_to_a_free_text_command_still_refreshes(monkeypatch):
 
 def test_what_the_refresh_skips_still_gets_the_warning(monkeypatch, capsys):
     dst = _stale("copilot")
-    monkeypatch.setattr(sys, "argv", ["graphify", "--version"])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "--version"])
 
     mainmod._run_cli()
 
     err = capsys.readouterr().err
     assert _stamp(dst) == OLD
-    assert f"warning: skill at {dst.parent} is from graphify {OLD}" in err
+    assert f"warning: skill at {dst.parent} is from nestiy {OLD}" in err
 
 
-def test_graphify_update_refreshes_before_it_runs(monkeypatch, capsys):
+def test_nestiy_update_refreshes_before_it_runs(monkeypatch, capsys):
     """Often the first command after an upgrade; it must fix the skills, not
     just warn about them."""
     dst = _stale("codex")
-    monkeypatch.setattr(sys, "argv", ["graphify", "update", "."])
+    monkeypatch.setattr(sys, "argv", ["nestiy", "update", "."])
     monkeypatch.setattr(mainmod, "dispatch_install_cli", lambda _cmd: False)
     ran = []
     monkeypatch.setattr(mainmod, "dispatch_command", ran.append)
@@ -539,7 +539,7 @@ def test_install_and_hook_commands_skip_the_refresh(monkeypatch, cmd):
     monkeypatch.setattr(mainmod, "_refresh_stale_skills", lambda: calls.append(cmd))
     # Stop right after the pre-dispatch block: no real install/hook work runs.
     monkeypatch.setattr(mainmod, "_check_skill_version", lambda *_a, **_k: None)
-    monkeypatch.setattr(sys, "argv", ["graphify", cmd, "--help"])
+    monkeypatch.setattr(sys, "argv", ["nestiy", cmd, "--help"])
 
     class _Stop(Exception):
         pass

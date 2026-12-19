@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import networkx as nx
 
-from graphify.serve import _pick_seeds, _query_graph_text, _score_query
+from nestiy.serve import _pick_seeds, _query_graph_text, _score_query
 
 
 def _graph():

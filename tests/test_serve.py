@@ -9,7 +9,7 @@ import pytest
 import networkx as nx
 from networkx.readwrite import json_graph
 
-from graphify.serve import (
+from nestiy.serve import (
     _node_arg,
     _int_arg,
     _strip_diacritics,
@@ -111,7 +111,7 @@ def test_score_nodes_ignores_trailing_punctuation():
 def test_score_nodes_multiword_exact_label_outranks_superset():
     """A multi-word query equal to a whole label must resolve uniquely.
 
-    Regression for the `graphify path` "No path found" bug: every node sharing
+    Regression for the `nestiy path` "No path found" bug: every node sharing
     the query's token set scored identically (no single token equals a
     multi-word label, so the per-token exact tier never fired), the tie broke by
     arbitrary node-id sort, and a wrong/disconnected endpoint was chosen. The
@@ -266,7 +266,7 @@ def test_find_node_matches_merge_graphs_namespaced_node_id():
 
 def _force_full_scan(monkeypatch):
     """Disable the prefilter so a call exercises the original full-node scan."""
-    monkeypatch.setattr("graphify.serve._trigram_candidates", lambda *a, **k: None)
+    monkeypatch.setattr("nestiy.serve._trigram_candidates", lambda *a, **k: None)
 
 
 def _make_big_graph(n: int = 150) -> nx.Graph:
@@ -354,7 +354,7 @@ def test_trigram_candidates_falls_back_on_short_token():
 def test_pruning_absent_terms_preserves_full_scan_scores_and_seeds(monkeypatch):
     stock = _make_big_graph()
     one_shot = stock.copy()
-    monkeypatch.setattr(one_shot, "_graphify_one_shot_query", True, raising=False)
+    monkeypatch.setattr(one_shot, "_nestiy_one_shot_query", True, raising=False)
     terms = ["item", "zebraquokkawidget", "absentxyzzyg"]
 
     assert _trigram_candidates(stock, terms) is None
@@ -557,7 +557,7 @@ def test_pick_seeds_german_query_seeds_content_node_not_heading_noise():
 
 
 def test_query_terms_filters_only_short_english_terms(monkeypatch):
-    import graphify.serve as serve_mod
+    import nestiy.serve as serve_mod
 
     class FakeJieba:
         def cut(self, text):
@@ -746,10 +746,10 @@ def test_load_graph_roundtrip(tmp_path):
     assert G2.number_of_edges() == G.number_of_edges()
 
 def test_load_graph_missing_file(tmp_path):
-    graphify_dir = tmp_path / "graphify-out"
-    graphify_dir.mkdir()
+    nestiy_dir = tmp_path / "nestiy-out"
+    nestiy_dir.mkdir()
     with pytest.raises(SystemExit):
-        _load_graph(str(graphify_dir / "nonexistent.json"))
+        _load_graph(str(nestiy_dir / "nonexistent.json"))
 
 
 def test_load_graph_corrupted_json_prints_recovery_message(tmp_path, capsys):
@@ -762,7 +762,7 @@ def test_load_graph_corrupted_json_prints_recovery_message(tmp_path, capsys):
         _load_graph(str(p))
     err = capsys.readouterr().err
     assert "graph.json is corrupted" in err
-    assert "Re-run /graphify to rebuild" in err
+    assert "Re-run /nestiy to rebuild" in err
 
 
 def test_load_graph_generic_value_error_message_unchanged(tmp_path, capsys):
@@ -784,7 +784,7 @@ def test_load_graph_rejects_oversized_file(monkeypatch, tmp_path, capsys):
     data = json_graph.node_link_data(G, edges="links")
     p = tmp_path / "graph.json"
     p.write_text(json.dumps(data))
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 16)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 16)
     with pytest.raises(SystemExit):
         _load_graph(str(p))
     err = capsys.readouterr().err
@@ -799,7 +799,7 @@ def test_load_graph_accepts_under_cap(monkeypatch, tmp_path):
     p = tmp_path / "graph.json"
     p.write_text(json.dumps(data))
     # Cap well above the actual file size — load proceeds.
-    monkeypatch.setattr("graphify.security._MAX_GRAPH_FILE_BYTES", 10 * 1024 * 1024)
+    monkeypatch.setattr("nestiy.security._MAX_GRAPH_FILE_BYTES", 10 * 1024 * 1024)
     G2 = _load_graph(str(p))
     assert G2.number_of_nodes() == G.number_of_nodes()
 
@@ -820,7 +820,7 @@ def test_maybe_reload_detects_graph_change(tmp_path):
     import time
     from unittest.mock import patch
 
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph_path = out / "graph.json"
     _write_graph(graph_path, ["alpha", "beta"])
@@ -841,7 +841,7 @@ def test_load_graph_cache_key_changes_with_content(tmp_path):
     """mtime_ns + size uniquely identifies a graph version (#874)."""
     import time
 
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
     graph_path = out / "graph.json"
     _write_graph(graph_path, ["a"])
@@ -1185,7 +1185,7 @@ def test_infer_context_filters_for_callers_question():
 
 def test_query_graph_text_parameter_type_context_filter_changes_traversal():
     import networkx as nx
-    from graphify.serve import _query_graph_text
+    from nestiy.serve import _query_graph_text
 
     graph = nx.Graph()
     graph.add_node("process", label="process", source_file="sample.cs", source_location="L20")
@@ -1203,7 +1203,7 @@ def test_query_graph_text_parameter_type_context_filter_changes_traversal():
 
 def test_query_graph_text_context_filter_aliases_resolve():
     import networkx as nx
-    from graphify.serve import _normalize_context_filters
+    from nestiy.serve import _normalize_context_filters
 
     assert _normalize_context_filters(["param"]) == ["parameter_type"]
     assert _normalize_context_filters(["parameter"]) == ["parameter_type"]
@@ -1229,7 +1229,7 @@ def test_serve_import_is_clean_under_syntax_warnings(tmp_path):
             sys.executable,
             "-X", f"pycache_prefix={tmp_path / 'pycache'}",
             "-W", "error::SyntaxWarning",
-            "-c", "import graphify.serve as serve; assert serve._jieba is not None",
+            "-c", "import nestiy.serve as serve; assert serve._jieba is not None",
         ],
         capture_output=True,
         text=True,
@@ -1238,7 +1238,7 @@ def test_serve_import_is_clean_under_syntax_warnings(tmp_path):
 
 def test_query_terms_chinese_segments_with_cached_jieba(monkeypatch):
     """Chinese text should use the cached jieba module and keep the original term."""
-    import graphify.serve as serve_mod
+    import nestiy.serve as serve_mod
 
     class FakeJieba:
         def cut(self, text):
@@ -1261,7 +1261,7 @@ def test_query_terms_chinese_mixed():
 
 def test_query_terms_non_chinese_scripts_are_not_segmented():
     """Japanese kana and Hangul are kept as terms but not segmented as Chinese."""
-    import graphify.serve as serve_mod
+    import nestiy.serve as serve_mod
 
     assert not serve_mod._has_chinese("かなカナ한글")
     assert serve_mod._query_terms("かなカナ한글") == ["かなカナ한글"]
@@ -1269,7 +1269,7 @@ def test_query_terms_non_chinese_scripts_are_not_segmented():
 
 def test_query_terms_chinese_no_jieba_fallback(monkeypatch):
     """When jieba is not installed, fallback to character bigrams."""
-    import graphify.serve as serve_mod
+    import nestiy.serve as serve_mod
 
     monkeypatch.setattr(serve_mod, "_jieba", None)
     terms = serve_mod._query_terms("页面路由")
@@ -1490,7 +1490,7 @@ def test_score_query_matches_legacy_under_full_scan_fallback(monkeypatch):
     whole graph — mirroring per-token `_score_nodes([token])` which would also
     full-scan when its own trigram search isn't selective."""
     monkeypatch.setattr(
-        "graphify.serve._trigram_candidates", lambda G, needles: None
+        "nestiy.serve._trigram_candidates", lambda G, needles: None
     )
     terms = ["router", "service", "handler"]
     G = _make_random_scoring_graph(80, seed=19)
@@ -1519,8 +1519,8 @@ def test_query_graph_text_makes_exactly_one_score_query_call(monkeypatch):
         state["sn"] += 1
         return original_sn(*a, **k)
 
-    monkeypatch.setattr("graphify.serve._score_query", counting_sq)
-    monkeypatch.setattr("graphify.serve._score_nodes", counting_sn)
+    monkeypatch.setattr("nestiy.serve._score_query", counting_sq)
+    monkeypatch.setattr("nestiy.serve._score_nodes", counting_sn)
 
     queries = [
         "foo",                                              # one term
@@ -1839,7 +1839,7 @@ def test_underscore_query_matches_hyphenated_label():
 def test_snake_case_identifier_still_matches_itself():
     """Splitting on `_` must not break plain snake_case lookups."""
     G = nx.Graph()
-    G.add_node("n1", label="_query_terms", source_file="graphify/serve.py",
+    G.add_node("n1", label="_query_terms", source_file="nestiy/serve.py",
                source_location="L128", community=0)
     G.add_node("n2", label="unrelated", source_file="other.py", source_location="L1", community=1)
 
@@ -1865,7 +1865,7 @@ def test_resolve_single_node_shared_by_get_node_and_get_neighbors():
     """ADR-0001 finding 1: the resolver both tools now use returns an Ambiguous
     message when the winning tier spans multiple files, a clean node id for a
     unique label, and a not-found message otherwise."""
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = nx.Graph()
     G.add_node("a", label="extract", source_file="a/x.py")
@@ -1887,7 +1887,7 @@ def test_resolve_single_node_shared_by_get_node_and_get_neighbors():
 
 def test_resolve_single_node_reports_a_substring_near_miss_as_such():
     """`MailController` must not come back as `EmailController` (#3917)."""
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = nx.Graph()
     G.add_node("mail", label="EmailController",
@@ -1903,7 +1903,7 @@ def test_resolve_single_node_reports_a_substring_near_miss_as_such():
 
 def test_resolve_single_node_still_takes_a_prefix_shorthand():
     """Prefix matching is how a caller starts typing a name, so it still resolves."""
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = nx.Graph()
     G.add_node("mail", label="EmailController",
@@ -1915,7 +1915,7 @@ def test_resolve_single_node_still_takes_a_prefix_shorthand():
 def test_resolve_single_node_takes_an_exact_node_id_before_ranking():
     """An id that tokenizes like its source path lost to that file's L1 node, so
     the "Retry with the full node id" advice itself failed (#5343)."""
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = nx.MultiDiGraph()
     G.add_node("docs_example_skill_skill", label="example-skill/SKILL.md",
@@ -1931,7 +1931,7 @@ def test_resolve_single_node_takes_an_exact_node_id_before_ranking():
 
 
 def test_resolve_single_node_prefers_an_exact_name_over_a_substring():
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = nx.Graph()
     G.add_node("mail", label="MailController", source_file="Controller/MailController.php")
@@ -1941,7 +1941,7 @@ def test_resolve_single_node_prefers_an_exact_name_over_a_substring():
 
 
 def test_near_miss_lists_at_most_five_candidates():
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = nx.Graph()
     for i in range(7):
@@ -1995,7 +1995,7 @@ def test_score_nodes_rationale_does_not_count_toward_term_coverage():
     """Like the source tier, a rationale hit adds recall but must not restore
     the coverage-scaled exact tier: if it counted, `a` would gain roughly three
     quarters of an exact-match bonus over `b`, not a sub-unit nudge."""
-    from graphify.serve import _EXACT_MATCH_BONUS
+    from nestiy.serve import _EXACT_MATCH_BONUS
     G = nx.Graph()
     G.add_node("a", label="cache", source_file="x.py", rationale="pinned because of drift")
     G.add_node("b", label="cache", source_file="y.py")
@@ -2045,7 +2045,7 @@ def test_node_arg_accepts_label_node_id_and_id_aliases():
 
 def test_dotted_python_symbol_resolves_by_module_path():
     """`pkg.mod.func` / `pkg.mod:func` resolve via the module's file (#4366)."""
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
     G = nx.Graph()
     G.add_node("cli_main", label="main()", source_file="src/pkg/cli.py", source_location="L26")
     G.add_node("other_main", label="main()", source_file="src/pkg/other.py", source_location="L5")
@@ -2064,7 +2064,7 @@ def test_dotted_python_symbol_resolves_by_module_path():
 
 def test_dotted_python_symbol_same_file_tie_is_refused():
     """A function and a same-named method in one module are a tie, not a guess."""
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
     G = nx.Graph()
     G.add_node("f", label="run()", source_file="pkg/mod.py", source_location="L1")
     G.add_node("m", label=".run()", source_file="pkg/mod.py", source_location="L9")
@@ -2074,7 +2074,7 @@ def test_dotted_python_symbol_same_file_tie_is_refused():
 
 def test_dotted_python_symbol_same_file_tie_is_refused_by_path_endpoint():
     """`path` refuses the same dotted tie `get_node`/`explain` do (#4366)."""
-    from graphify.serve import _resolve_path_endpoint
+    from nestiy.serve import _resolve_path_endpoint
     G = nx.Graph()
     G.add_node("f", label="run()", source_file="pkg/mod.py", source_location="L1")
     G.add_node("m", label=".run()", source_file="pkg/mod.py", source_location="L9")
@@ -2187,7 +2187,7 @@ def _case_pair_graph() -> nx.Graph:
     (".checkHealth()", "api_server_checkhealth_efb2ee"),
 ])
 def test_a_name_spelled_exactly_wins_a_tie_that_is_only_case(query, expected):
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     nid, err = _resolve_single_node(_case_pair_graph(), query)
     assert err is None, err
@@ -2195,7 +2195,7 @@ def test_a_name_spelled_exactly_wins_a_tie_that_is_only_case(query, expected):
 
 
 def test_a_case_tie_neither_spelling_matches_stays_ambiguous():
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     nid, err = _resolve_single_node(_case_pair_graph(), "checkhealth")
     assert nid is None
@@ -2204,7 +2204,7 @@ def test_a_case_tie_neither_spelling_matches_stays_ambiguous():
 
 def test_an_exact_spelling_does_not_break_a_tie_between_two_files():
     # Same spelling in two files is a real ambiguity: case cannot settle it.
-    from graphify.serve import _resolve_single_node
+    from nestiy.serve import _resolve_single_node
 
     G = _case_pair_graph()
     G.add_node("web_router_checkhealth", label=".CheckHealth()",
@@ -2284,7 +2284,7 @@ def test_qualified_tier_ignores_a_partial_tail():
 
 
 def test_qualified_tail_split():
-    from graphify.serve import _qualified_tail
+    from nestiy.serve import _qualified_tail
 
     assert _qualified_tail("public.sweep_widget_state()") == (1, "sweep widget state")
     assert _qualified_tail("Index.ClientLive") == (1, "clientlive")
@@ -2316,7 +2316,7 @@ def _make_heritage_graph() -> nx.Graph:
 
 
 def test_context_filter_inheritance_aliases_resolve():
-    from graphify.serve import _normalize_context_filters
+    from nestiy.serve import _normalize_context_filters
 
     assert _normalize_context_filters(["inheritance"]) == ["inherits"]
     assert _normalize_context_filters(["superclass"]) == ["inherits"]
@@ -2480,7 +2480,7 @@ def test_import_cycles_text_reports_cycles_and_respects_bounds():
 
 
 def test_query_graph_and_induced_edges_handle_mixed_int_and_str_node_ids():
-    from graphify.serve import _complete_induced_edges, _query_graph_text
+    from nestiy.serve import _complete_induced_edges, _query_graph_text
 
     G = nx.DiGraph()
     G.add_node(1, label="alpha", file_type="code", source_file="a.py")
@@ -2499,7 +2499,7 @@ def test_query_graph_and_induced_edges_handle_mixed_int_and_str_node_ids():
 
 
 def test_shortest_path_handles_null_empty_and_non_string_labels():
-    from graphify.serve import _shortest_path_text
+    from nestiy.serve import _shortest_path_text
 
     G = nx.DiGraph()
     G.add_node(1, label=None, file_type="code", source_file="a.py")
@@ -2514,7 +2514,7 @@ def test_shortest_path_handles_null_empty_and_non_string_labels():
 
 
 def test_import_cycles_rejects_malformed_and_bool_values():
-    from graphify.serve import _import_cycles_text
+    from nestiy.serve import _import_cycles_text
 
     G = nx.DiGraph()
     G.add_node("a", label="a.py", source_file="a.py")

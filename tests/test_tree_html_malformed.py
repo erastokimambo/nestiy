@@ -1,11 +1,11 @@
-"""Regression tests for malformed node fields and types in graphify.tree_html."""
+"""Regression tests for malformed node fields and types in nestiy.tree_html."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from graphify.tree_html import build_tree, write_tree_html
+from nestiy.tree_html import build_tree, write_tree_html
 
 
 def test_build_tree_skips_non_dict_nodes_and_non_string_source_file() -> None:

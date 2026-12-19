@@ -12,7 +12,7 @@ from tools.skillgen import gen
 
 def _codex_skill() -> str:
     artifacts = gen.render_all(gen.load_platforms(), only="codex")
-    return next(a.content for a in artifacts if a.path == "graphify/skill-codex.md")
+    return next(a.content for a in artifacts if a.path == "nestiy/skill-codex.md")
 
 
 def _python_blocks(body: str, start: str, end: str) -> list[str]:
@@ -26,11 +26,11 @@ def _python_blocks(body: str, start: str, end: str) -> list[str]:
 
 
 def _run(source: str, *, cwd: Path, corpus: Path, spec: Path) -> None:
-    # Since #4762 the blocks read the scan root from the trusted .graphify_root
+    # Since #4762 the blocks read the scan root from the trusted .nestiy_root
     # sidecar instead of a substituted INPUT_PATH literal; simulate Step 1's write.
-    out = cwd / "graphify-out"
+    out = cwd / "nestiy-out"
     out.mkdir(parents=True, exist_ok=True)
-    (out / ".graphify_root").write_text(corpus.as_posix(), encoding="utf-8")
+    (out / ".nestiy_root").write_text(corpus.as_posix(), encoding="utf-8")
     source = source.replace("SPEC_PATH", spec.as_posix())
     subprocess.run([sys.executable, "-c", source], cwd=cwd, check=True,
                    capture_output=True, text=True)
@@ -41,8 +41,8 @@ def test_codex_b2_persists_each_result_and_fails_closed():
     b2 = skill.split("**Step B2", 1)[1].split("**Step B3", 1)[0]
 
     assert "write each result to its matching" in b2
-    assert "graphify-out/.graphify_chunk_NN.json" in b2
-    assert "Do not aggregate results or write `graphify-out/.graphify_semantic_new.json` in B2" in b2
+    assert "nestiy-out/.nestiy_chunk_NN.json" in b2
+    assert "Do not aggregate results or write `nestiy-out/.nestiy_semantic_new.json` in B2" in b2
     assert "If any subagent fails, returns no result or invalid JSON" in b2
     assert "stop before Step B3" in b2
     assert "save cache" in b2
@@ -67,13 +67,13 @@ def test_codex_chunk_results_survive_b3_merge_cache_and_all_cached_rerun(tmp_pat
         doc.write_text("semantic source", encoding="utf-8")
     spec = tmp_path / "extraction-spec.md"
     spec.write_text("# extraction spec\n", encoding="utf-8")
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
-    (out / ".graphify_detect.json").write_text(
+    (out / ".nestiy_detect.json").write_text(
         json.dumps({"files": {"document": [doc.as_posix() for doc in docs]}}),
         encoding="utf-8",
     )
-    (out / ".graphify_ast.json").write_text(
+    (out / ".nestiy_ast.json").write_text(
         json.dumps({"nodes": [{"id": "ast_node", "label": "AST"}], "edges": []}),
         encoding="utf-8",
     )
@@ -98,18 +98,18 @@ def test_codex_chunk_results_survive_b3_merge_cache_and_all_cached_rerun(tmp_pat
         },
     ]
     for index, chunk in enumerate(chunks, start=1):
-        (out / f".graphify_chunk_{index:02}.json").write_text(
+        (out / f".nestiy_chunk_{index:02}.json").write_text(
             json.dumps(chunk), encoding="utf-8")
 
     for source in b3 + part_c:
         _run(source, cwd=tmp_path, corpus=corpus, spec=spec)
 
-    semantic = json.loads((out / ".graphify_semantic.json").read_text(encoding="utf-8"))
+    semantic = json.loads((out / ".nestiy_semantic.json").read_text(encoding="utf-8"))
     assert {node["id"] for node in semantic["nodes"]} == {"semantic_one", "semantic_two"}
     assert semantic["edges"] == chunks[0]["edges"]
     assert semantic["input_tokens"] == 24
     assert semantic["output_tokens"] == 12
-    extraction = json.loads((out / ".graphify_extract.json").read_text(encoding="utf-8"))
+    extraction = json.loads((out / ".nestiy_extract.json").read_text(encoding="utf-8"))
     assert {node["id"] for node in extraction["nodes"]} == {
         "ast_node", "semantic_one", "semantic_two"
     }
@@ -118,8 +118,8 @@ def test_codex_chunk_results_survive_b3_merge_cache_and_all_cached_rerun(tmp_pat
     # any chunks left by the preceding run before the empty B3 merge.
     for source in b0 + b3 + part_c:
         _run(source, cwd=tmp_path, corpus=corpus, spec=spec)
-    assert not list(out.glob(".graphify_chunk_*.json"))
-    extraction = json.loads((out / ".graphify_extract.json").read_text(encoding="utf-8"))
+    assert not list(out.glob(".nestiy_chunk_*.json"))
+    extraction = json.loads((out / ".nestiy_extract.json").read_text(encoding="utf-8"))
     assert {node["id"] for node in extraction["nodes"]} == {
         "ast_node", "semantic_one", "semantic_two"
     }

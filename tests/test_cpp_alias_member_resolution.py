@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from graphify.extract import extract, extract_cpp
+from nestiy.extract import extract, extract_cpp
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("tree_sitter_cpp") is None,

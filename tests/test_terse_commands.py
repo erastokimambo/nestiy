@@ -1,4 +1,4 @@
-"""Tests for the terse `file:line` lookup subcommands (graphify/terse.py).
+"""Tests for the terse `file:line` lookup subcommands (nestiy/terse.py).
 
 Each command is exercised against a small hand-built graph.json fixture backed by
 a real temp source tree (so `file:line` text lookups and the `callers` rg
@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from graphify import terse
-from graphify.terse import dispatch_terse
-from graphify.build import build_from_json, dedupe_edges
-from graphify.extract import extract
+from nestiy import terse
+from nestiy.terse import dispatch_terse
+from nestiy.build import build_from_json, dedupe_edges
+from nestiy.extract import extract
 from networkx.readwrite import json_graph
 
 # --- source tree: line numbers below MUST match the node source_locations. ---
@@ -131,7 +131,7 @@ def _links():
 
 @pytest.fixture()
 def graph_path(tmp_path: Path) -> str:
-    """Write the source tree + graph.json (with a .graphify_root marker) and
+    """Write the source tree + graph.json (with a .nestiy_root marker) and
     return the graph.json path."""
     src = tmp_path / "src"
     (src / "tests").mkdir(parents=True)
@@ -140,9 +140,9 @@ def graph_path(tmp_path: Path) -> str:
     (src / "helper.py").write_text(HELPER_PY, encoding="utf-8")
     (src / "tests" / "test_app.py").write_text(TEST_APP_PY, encoding="utf-8")
 
-    out = tmp_path / "graphify-out"
+    out = tmp_path / "nestiy-out"
     out.mkdir()
-    (out / ".graphify_root").write_text(str(src), encoding="utf-8")
+    (out / ".nestiy_root").write_text(str(src), encoding="utf-8")
     graph = {"directed": True, "multigraph": False,
              "nodes": _nodes(), "links": _links()}
     gp = out / "graph.json"
@@ -487,7 +487,7 @@ def test_missing_graph_file(tmp_path):
 def test_usage_on_missing_arg(graph_path):
     code, out, err = run("chain", "onlyone", graph=graph_path)
     assert code == 1
-    assert "Usage: graphify chain" in err
+    assert "Usage: nestiy chain" in err
 
 
 def test_run_rg_parses_null_delimited_windows_and_colon_paths(tmp_path, monkeypatch):
@@ -633,9 +633,9 @@ def test_callers_rg_scans_the_whole_language_family(
     (src / call_file).write_text(call_line + "\n", encoding="utf-8")
     # A same-named call in an unrelated language must stay out of the check.
     (src / "other.py").write_text("helper(1)\n", encoding="utf-8")
-    out_dir = tmp_path / "graphify-out"
+    out_dir = tmp_path / "nestiy-out"
     out_dir.mkdir()
-    (out_dir / ".graphify_root").write_text(str(src), encoding="utf-8")
+    (out_dir / ".nestiy_root").write_text(str(src), encoding="utf-8")
     graph = {
         "directed": True, "multigraph": False,
         "nodes": [{"id": "helper", "label": "helper()", "source_file": def_file,
@@ -853,9 +853,9 @@ def test_callers_depth_groups_children_under_their_own_caller(tmp_path, monkeypa
     monkeypatch.setattr(terse, "_run_rg", lambda *_a, **_k: [])
     src = tmp_path / "src"
     src.mkdir()
-    out_dir = tmp_path / "graphify-out"
+    out_dir = tmp_path / "nestiy-out"
     out_dir.mkdir()
-    (out_dir / ".graphify_root").write_text(str(src), encoding="utf-8")
+    (out_dir / ".nestiy_root").write_text(str(src), encoding="utf-8")
     graph = {
         "directed": True,
         "multigraph": False,

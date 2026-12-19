@@ -19,8 +19,8 @@ def _ts_sql_ge(target: tuple[int, ...]) -> bool:
         return False
 
 
-from graphify.extract import extract_sql
-from graphify.extractors.sql import _routine_body_refs
+from nestiy.extract import extract_sql
+from nestiy.extractors.sql import _routine_body_refs
 
 READ = "reads_from"
 WRITE = "writes_to"

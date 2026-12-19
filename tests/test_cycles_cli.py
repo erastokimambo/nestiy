@@ -1,4 +1,4 @@
-"""`graphify cycles` CLI subcommand tests."""
+"""`nestiy cycles` CLI subcommand tests."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ import networkx as nx
 import pytest
 from networkx.readwrite import json_graph
 
-import graphify.__main__ as mainmod
+import nestiy.__main__ as mainmod
 
 
 def _write_cycle_graph(tmp_path):
@@ -46,7 +46,7 @@ def _run(monkeypatch, argv):
 
 def test_cycles_cli_text_output(monkeypatch, tmp_path, capsys):
     gp = _write_cycle_graph(tmp_path)
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp)])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp)])
     out = capsys.readouterr().out
     assert "Import cycles (2 found):" in out
     assert "a.py -> b.py -> a.py (length 2)" in out
@@ -55,26 +55,26 @@ def test_cycles_cli_text_output(monkeypatch, tmp_path, capsys):
 
 def test_cycles_cli_aliases_and_empty_graph(monkeypatch, tmp_path, capsys):
     gp = _write_acyclic_graph(tmp_path)
-    _run(monkeypatch, ["graphify", "import-cycles", "--graph", str(gp)])
+    _run(monkeypatch, ["nestiy", "import-cycles", "--graph", str(gp)])
     assert "No circular import dependencies detected." in capsys.readouterr().out
 
 
 def test_cycles_cli_max_length_and_top(monkeypatch, tmp_path, capsys):
     gp = _write_cycle_graph(tmp_path)
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--max-length", "2"])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--max-length", "2"])
     out = capsys.readouterr().out
     assert "Import cycles (1 found):" in out
     assert "length 2" in out
     assert "length 3" not in out
 
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--top=1"])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--top=1"])
     out_top = capsys.readouterr().out
     assert "Import cycles (1 found):" in out_top
 
 
 def test_cycles_cli_json(monkeypatch, tmp_path, capsys):
     gp = _write_cycle_graph(tmp_path)
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--json"])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--json"])
     data = json.loads(capsys.readouterr().out)
     assert isinstance(data, list) and len(data) == 2
     assert data[0] == {"cycle": ["a.py", "b.py"], "length": 2, "why": "circular dependency"}
@@ -96,15 +96,15 @@ def test_cycles_cli_distinguishes_stylesheet_import_from_self_import(monkeypatch
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(source, encoding="utf-8")
 
-    graph_dir = tmp_path / "graphify-out"
-    monkeypatch.setenv("GRAPHIFY_OUT", str(graph_dir))
+    graph_dir = tmp_path / "nestiy-out"
+    monkeypatch.setenv("NESTIY_OUT", str(graph_dir))
     with pytest.raises(SystemExit) as exc:
-        _run(monkeypatch, ["graphify", "extract", str(tmp_path), "--code-only", "--no-cluster"])
+        _run(monkeypatch, ["nestiy", "extract", str(tmp_path), "--code-only", "--no-cluster"])
     assert exc.value.code == 0
     capsys.readouterr()
 
     graph_path = graph_dir / "graph.json"
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(graph_path), "--json"])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(graph_path), "--json"])
 
     assert json.loads(capsys.readouterr().out) == [
         {"cycle": ["self.ts"], "length": 1, "why": "circular dependency"}
@@ -149,7 +149,7 @@ def test_cycles_cli_distinguishes_stylesheet_import_from_self_import(monkeypatch
     # and disambiguated ID now come from the persisted graph.
     (tmp_path / "theme/assets/Card.ts").write_text('\nimport "./Card.css";\n', encoding="utf-8")
     with pytest.raises(SystemExit) as exc:
-        _run(monkeypatch, ["graphify", "extract", str(tmp_path), "--code-only", "--no-cluster"])
+        _run(monkeypatch, ["nestiy", "extract", str(tmp_path), "--code-only", "--no-cluster"])
     assert exc.value.code == 0
 
     graph = json.loads(graph_path.read_text(encoding="utf-8"))
@@ -164,29 +164,29 @@ def test_cycles_cli_distinguishes_stylesheet_import_from_self_import(monkeypatch
 
 def test_cycles_cli_missing_graph_errors(monkeypatch, tmp_path, capsys):
     with pytest.raises(SystemExit) as exc:
-        _run(monkeypatch, ["graphify", "cycles", "--graph", str(tmp_path / "missing.json")])
+        _run(monkeypatch, ["nestiy", "cycles", "--graph", str(tmp_path / "missing.json")])
     assert exc.value.code == 1
     assert "graph file not found" in capsys.readouterr().err
 
 
 def test_cycles_cli_top_zero_returns_no_cycles(monkeypatch, tmp_path, capsys):
     gp = _write_cycle_graph(tmp_path)
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--top", "0"])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--top", "0"])
     assert "No circular import dependencies detected." in capsys.readouterr().out
 
-    _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--top", "0", "--json"])
+    _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--top", "0", "--json"])
     assert json.loads(capsys.readouterr().out) == []
 
 
 def test_cycles_cli_rejects_invalid_bounds(monkeypatch, tmp_path, capsys):
     gp = _write_cycle_graph(tmp_path)
     with pytest.raises(SystemExit) as exc_top:
-        _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--top", "-1"])
+        _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--top", "-1"])
     assert exc_top.value.code == 1
     assert "--top must be >= 0" in capsys.readouterr().err
 
     with pytest.raises(SystemExit) as exc_len:
-        _run(monkeypatch, ["graphify", "cycles", "--graph", str(gp), "--max-length", "0"])
+        _run(monkeypatch, ["nestiy", "cycles", "--graph", str(gp), "--max-length", "0"])
     assert exc_len.value.code == 1
     assert "--max-length must be >= 1" in capsys.readouterr().err
 
@@ -203,7 +203,7 @@ def test_cycles_cli_rejects_invalid_bounds(monkeypatch, tmp_path, capsys):
 )
 def test_cycles_cli_rejects_missing_flag_values(monkeypatch, tmp_path, capsys, extra_args, expected_err):
     gp = _write_cycle_graph(tmp_path)
-    base = ["graphify", "cycles"] if extra_args[0].startswith("--graph") else ["graphify", "cycles", "--graph", str(gp)]
+    base = ["nestiy", "cycles"] if extra_args[0].startswith("--graph") else ["nestiy", "cycles", "--graph", str(gp)]
     with pytest.raises(SystemExit) as exc:
         _run(monkeypatch, [*base, *extra_args])
     assert exc.value.code == 1

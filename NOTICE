@@ -1,3 +1,15 @@
+Nestiy
+Copyright 2026 Era (github.com/erastokimambo).
+
+Nestiy is a modified fork of Graphify (https://github.com/Graphify-Labs/graphify),
+forked from upstream commit 05849b4d on 2026-12-19. The project was renamed and
+the hosted-product prompts were removed; see the git history for every change.
+Nestiy is not affiliated with or endorsed by Graphify Labs.
+
+The original Graphify NOTICE follows.
+
+----------------------------------------------------------------------
+
 Graphify
 Copyright 2026 Safi Shamsi and the Graphify contributors.
 

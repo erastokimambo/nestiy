@@ -15,8 +15,8 @@ import subprocess
 import sys
 from pathlib import Path, PurePath
 
-from graphify.build import _norm_source_file
-from graphify.watch import _incremental_partners, _StoredSourcePaths
+from nestiy.build import _norm_source_file
+from nestiy.watch import _incremental_partners, _StoredSourcePaths
 
 _LLM_ENV_KEYS = (
     "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
@@ -48,13 +48,13 @@ def _write_tree(root: Path, functions: int = 20) -> None:
 
 def _build(project: Path) -> dict:
     env = {k: v for k, v in os.environ.items() if k not in _LLM_ENV_KEYS}
-    env["GRAPHIFY_BACKEND"] = "none"
+    env["NESTIY_BACKEND"] = "none"
     result = subprocess.run(
-        [sys.executable, "-m", "graphify", "update", "."],
+        [sys.executable, "-m", "nestiy", "update", "."],
         cwd=project, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, result.stderr
-    return json.loads((project / "graphify-out" / "graph.json").read_text(encoding="utf-8"))
+    return json.loads((project / "nestiy-out" / "graph.json").read_text(encoding="utf-8"))
 
 
 def _partner_finder(project: Path, graph: dict):
@@ -62,14 +62,14 @@ def _partner_finder(project: Path, graph: dict):
     root = project.resolve()
     paths = _StoredSourcePaths(
         graph,
-        out=root / "graphify-out",
+        out=root / "nestiy-out",
         project_root=root,
         watch_root=root,
         normalize_source=_norm_source_file,
     )
     code_files = sorted(
         p for p in root.rglob("*")
-        if p.suffix in {".c", ".h", ".ts"} and "graphify-out" not in p.parts
+        if p.suffix in {".c", ".h", ".ts"} and "nestiy-out" not in p.parts
     )
 
     def find(targets: list[str]) -> list[Path]:

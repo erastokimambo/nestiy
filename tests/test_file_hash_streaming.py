@@ -1,8 +1,8 @@
 import hashlib
 import tracemalloc
 
-from graphify.cache import file_hash
-from graphify.paths import take_preread_bytes
+from nestiy.cache import file_hash
+from nestiy.paths import take_preread_bytes
 
 
 def test_file_hash_streams_large_source_without_changing_digest(tmp_path):

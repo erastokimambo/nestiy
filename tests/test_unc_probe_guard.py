@@ -22,9 +22,9 @@ from pathlib import Path
 
 import pytest
 
-from graphify import detect as detect_mod
-from graphify.extractors import bash as bash_mod
-from graphify.extractors.base import set_active_scan_root
+from nestiy import detect as detect_mod
+from nestiy.extractors import bash as bash_mod
+from nestiy.extractors.base import set_active_scan_root
 
 ATTACKER = "attacker.example"
 
@@ -190,7 +190,7 @@ def test_bash_out_of_tree_tracked_var_is_never_probed(armed_probes, scan_root, m
 
 def test_bash_cross_file_unc_var_base_is_never_probed(armed_probes, tmp_path):
     """#5563: synthetic UNC var_bases in resolve_bash_source_edges must fail closed without probing."""
-    from graphify.symbol_resolution import resolve_bash_source_edges
+    from nestiy.symbol_resolution import resolve_bash_source_edges
 
     a_sh = tmp_path / "a.sh"
     b_sh = tmp_path / "b.sh"

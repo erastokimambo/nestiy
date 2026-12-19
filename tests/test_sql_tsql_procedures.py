@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("tree_sitter_sql")
 
-from graphify.extract import extract, extract_sql  # noqa: E402
+from nestiy.extract import extract, extract_sql  # noqa: E402
 
 READ = "reads_from"
 STRUCTURAL = {"contains"}
