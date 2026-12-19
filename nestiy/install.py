@@ -621,6 +621,21 @@ def _claude_sessionstart_hooks(project: bool = False) -> "list[dict]":
         {"matcher": "compact",
          "hooks": [{"type": "command", "command": f"{exe} hook-guard compact", "timeout": 10}]},
     ]
+def _claude_autobuild_hooks() -> "list[dict]":
+    """The global install's SessionStart hook for new and resumed sessions.
+
+    `hook-guard autobuild` starts `nestiy update` for the session's git repo in
+    the background and returns at once, so every project gets a graph without a
+    per-project install. The command carries "hook-guard", so the uninstall
+    filters recognise it.
+    """
+    exe = _resolve_nestiy_exe(project=False)
+    if " " in exe and not exe.startswith('"'):
+        exe = f'"{exe}"'
+    return [
+        {"matcher": "startup|resume",
+         "hooks": [{"type": "command", "command": f"{exe} hook-guard autobuild", "timeout": 10}]},
+    ]
 # Tokens that only ever appear in a command nestiy itself writes: its
 # `hook-guard <search|read|gemini>` and `hook-check` subcommands. Legacy
 # (pre-#522) installs shipped an inline POSIX bash guard instead, whose command
@@ -2427,13 +2442,127 @@ def claude_install(project_dir: Path | None = None, strict: bool = False, projec
         print("unless recently oriented with `nestiy query`; Bash/Glob stay advisory.")
         print("Toggle with NESTIY_HOOK_STRICT=0.")
     return target
-def _install_claude_hook(project_dir: Path, strict: bool = False, project: bool = False) -> None:
+_CLAUDE_GLOBAL_MARKER = "# nestiy (all projects)"
+_GLOBAL_EXCLUDE_LINE = "nestiy-out/"
+
+
+def _claude_global_block() -> str:
+    """The always-on rules for ~/.claude/CLAUDE.md, written for every project.
+
+    An H1 heading, like the skill registration, so neither section's
+    replace-or-remove (bounded by the next H1) can swallow the other.
+    """
+    body = _always_on("claude-md").split("\n", 1)[1].lstrip("\n")
+    body = body.replace(
+        "This project has a knowledge graph at nestiy-out/ with god nodes, "
+        "community structure, and cross-file relationships.",
+        "Nestiy is on in every project. In a git repository, a hook builds or "
+        "refreshes the knowledge graph at nestiy-out/ in the background when a "
+        "session starts (code only, no LLM, nothing leaves the machine). The graph "
+        "holds god nodes, community structure, and cross-file relationships. If "
+        "nestiy-out/graph.json does not exist yet, work normally and use it once it does.",
+    )
+    return f"{_CLAUDE_GLOBAL_MARKER}\n\n{body}"
+
+
+def _git_global_excludes_file() -> "Path | None":
+    import subprocess
+    try:
+        r = subprocess.run(["git", "config", "--global", "--path", "core.excludesFile"],
+                           capture_output=True, text=True, timeout=5)
+    except Exception:
+        return None
+    if r.returncode == 0 and r.stdout.strip():
+        return Path(r.stdout.strip()).expanduser()
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    return (Path(xdg) if xdg else Path.home() / ".config") / "git" / "ignore"
+
+
+def claude_global_install(strict: bool = False) -> Path:
+    """Turn nestiy on for every project Claude Code opens.
+
+    Writes the always-on rules to the user CLAUDE.md, registers the guard hooks
+    plus a background auto-build hook in the user settings.json, installs the
+    user-scope skill, and adds nestiy-out/ to git's global ignore file so the
+    graph never shows up as an untracked folder.
+    """
+    claude_md, _ = _claude_global_registration()
+    config_dir = claude_md.parent
+    config_dir.mkdir(parents=True, exist_ok=True)
+    block = _claude_global_block()
+    if claude_md.exists():
+        content, newline = _read_keep_newline(claude_md)
+        new_content = _replace_or_append_section(
+            content, _CLAUDE_GLOBAL_MARKER, block, boundary_prefix="# ")
+    else:
+        content, newline = "", "\n"
+        new_content = block
+    if claude_md.exists() and new_content == content:
+        print(f"nestiy already configured in {_shown_path(claude_md)} (no change)")
+    else:
+        _write_keep_newline(claude_md, new_content, newline)
+        print(f"nestiy always-on rules written to {_shown_path(claude_md)}")
+
+    _install_claude_hook(config_dir.parent, strict=strict, project=False, autobuild=True,
+                         settings_path=config_dir / "settings.json")
+
+    excludes = _git_global_excludes_file()
+    if excludes is not None:
+        try:
+            existing = excludes.read_text(encoding="utf-8") if excludes.exists() else ""
+            if _GLOBAL_EXCLUDE_LINE not in existing.splitlines():
+                excludes.parent.mkdir(parents=True, exist_ok=True)
+                sep = "" if not existing or existing.endswith("\n") else "\n"
+                excludes.write_text(existing + sep + _GLOBAL_EXCLUDE_LINE + "\n", encoding="utf-8")
+                print(f"  {excludes}  ->  nestiy-out/ ignored in every git repo")
+        except OSError as exc:
+            print(f"  warning: could not update {excludes}: {exc}", file=sys.stderr)
+
+    print()
+    print("Nestiy is now on for every project. Each new Claude Code session in a git")
+    print("repository builds or refreshes nestiy-out/ in the background, and Claude")
+    print("checks the graph before grepping or reading files.")
+    print("Turn it off for one session with NESTIY_AUTOBUILD=0, or everywhere with")
+    print("`nestiy claude uninstall --global`.")
+    return claude_md
+
+
+def claude_global_uninstall() -> None:
+    """Undo claude_global_install (the user skill is left to `nestiy uninstall`)."""
+    claude_md, _ = _claude_global_registration()
+    if claude_md.exists():
+        content, newline = _read_keep_newline(claude_md)
+        cleaned = _remove_marker_section(content, _CLAUDE_GLOBAL_MARKER, boundary_prefix="# ")
+        if cleaned is not None:
+            if cleaned.strip():
+                _write_keep_newline(claude_md, cleaned + "\n", newline)
+            else:
+                claude_md.unlink()
+            print(f"  {_shown_path(claude_md)}  ->  nestiy always-on rules removed")
+    _strip_nestiy_hook(claude_md.parent / "settings.json")
+    excludes = _git_global_excludes_file()
+    if excludes is not None and excludes.exists():
+        try:
+            lines = excludes.read_text(encoding="utf-8").splitlines()
+            if _GLOBAL_EXCLUDE_LINE in lines:
+                kept = [l for l in lines if l != _GLOBAL_EXCLUDE_LINE]
+                excludes.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
+                print(f"  {excludes}  ->  nestiy-out/ line removed")
+        except OSError:
+            pass
+
+
+def _install_claude_hook(
+    project_dir: Path, strict: bool = False, project: bool = False,
+    autobuild: bool = False, settings_path: "Path | None" = None,
+) -> None:
     """Add nestiy PreToolUse hook to .claude/settings.json.
 
     A project-scoped install emits the bare command, since .claude/settings.json
     is then committed and an installing machine's path is wrong there (#3129).
     """
-    settings_path = project_dir / ".claude" / "settings.json"
+    if settings_path is None:
+        settings_path = project_dir / ".claude" / "settings.json"
     settings_path.parent.mkdir(parents=True, exist_ok=True)
 
     settings = _read_settings_for_merge(settings_path)
@@ -2453,10 +2582,14 @@ def _install_claude_hook(project_dir: Path, strict: bool = False, project: bool 
     hooks["PreToolUse"].extend(_claude_pretooluse_hooks(strict=strict, project=project))
     hooks["SessionStart"] = _strip_nestiy_hooks(session_start)
     hooks["SessionStart"].extend(_claude_sessionstart_hooks(project=project))
+    if autobuild:
+        hooks["SessionStart"].extend(_claude_autobuild_hooks())
     _write_settings_with_backup(settings_path, settings)
     _mode = " (strict)" if strict else ""
     print(f"  .claude/settings.json  ->  PreToolUse hooks registered (Bash|Grep search + Read/Glob){_mode}")
     print("  .claude/settings.json  ->  SessionStart hook registered (compact: resets the nudge budget)")
+    if autobuild:
+        print("  .claude/settings.json  ->  SessionStart hook registered (startup: builds or refreshes the graph in the background)")
 def _uninstall_claude_hook(project_dir: Path) -> None:
     """Remove the nestiy PreToolUse hook from .claude/settings.json and its
     local-only sibling .claude/settings.local.json.
@@ -2897,12 +3030,18 @@ def dispatch_install_cli(cmd: str) -> bool:
         subcmd = sys.argv[2] if len(sys.argv) > 2 else ""
         if subcmd == "install":
             _strict = "--strict" in sys.argv[3:]
-            if "--project" in sys.argv[3:]:
+            if "--global" in sys.argv[3:]:
+                install(platform="claude")
+                print()
+                claude_global_install(strict=_strict)
+            elif "--project" in sys.argv[3:]:
                 _project_install("claude", Path("."), strict=_strict)
             else:
                 claude_install(strict=_strict)
         elif subcmd == "uninstall":
-            if "--project" in sys.argv[3:]:
+            if "--global" in sys.argv[3:]:
+                claude_global_uninstall()
+            elif "--project" in sys.argv[3:]:
                 _project_uninstall("claude", Path("."))
             else:
                 claude_uninstall()

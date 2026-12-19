@@ -271,6 +271,25 @@ Pi has no `PreToolUse` hook, so `nestiy pi guard install` registers a native Pi 
 
 ## Make your assistant always use the graph
 
+### On by default in every project (Claude Code)
+
+Run this once on your machine:
+
+```bash
+nestiy claude install --global
+```
+
+After that, every Claude Code session you open inside a git repository builds or refreshes `nestiy-out/` in the background (code only, no LLM, nothing leaves your machine), and Claude checks the graph before grepping or reading files. You never run `/nestiy` by hand for code. It does four things:
+
+- installs the `/nestiy` skill for your user,
+- writes the always-on rules to `~/.claude/CLAUDE.md`,
+- adds the graph guard hooks and a `SessionStart` auto-build hook to `~/.claude/settings.json`,
+- adds `nestiy-out/` to git's global ignore file so the graph never shows up as an untracked folder.
+
+Folders that are not git repositories, and your home folder, are skipped. Set `NESTIY_AUTOBUILD=0` to skip one session, and run `nestiy claude uninstall --global` to turn it all off.
+
+### Per project
+
 Run this once in your project after building a graph:
 
 Run `nestiy <platform> install` once in your project, for example `nestiy claude install` or `nestiy codex install` (or `nestiy install --platform <name>`).

@@ -170,6 +170,75 @@ def _nudge_for_out(nudge: str) -> str:
     return json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
+_AUTOBUILD_LOCK_SECONDS = 600
+
+
+def _spawn_detached(argv: list, kwargs: dict) -> None:
+    import subprocess
+    subprocess.Popen(argv, **kwargs)
+
+
+def _autobuild(d: dict) -> None:
+    """SessionStart (startup/resume) hook from `nestiy claude install --global`.
+
+    Starts `nestiy update <repo>` for the session's git repository in a detached
+    background process and returns at once; the code-only update is local, uses
+    no LLM and reuses its cache, so a fresh graph is cheap. Skips folders that
+    are not inside a git repository, the home folder, and filesystem roots, and
+    honours NESTIY_AUTOBUILD=0. When no graph exists yet it tells Claude one is
+    being built.
+    """
+    import subprocess
+    import time
+    if os.environ.get("NESTIY_AUTOBUILD", "").strip() in ("0", "false", "no", "off"):
+        return
+    cwd = Path(str(d.get("cwd") or os.getcwd()))
+    try:
+        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd,
+                           capture_output=True, text=True, timeout=5)
+    except Exception:
+        return
+    if r.returncode != 0 or not r.stdout.strip():
+        return
+    top = Path(r.stdout.strip()).resolve()
+    if top == Path.home().resolve() or top == Path(top.anchor):
+        return
+    out = Path(_NESTIY_OUT)
+    out = out if out.is_absolute() else top / out
+    had_graph = (out / "graph.json").is_file()
+    lock = out / ".autobuild.lock"
+    try:
+        if lock.exists() and time.time() - lock.stat().st_mtime < _AUTOBUILD_LOCK_SECONDS:
+            return
+        out.mkdir(parents=True, exist_ok=True)
+        lock.write_text(str(os.getpid()), encoding="utf-8")
+    except OSError:
+        return
+    log = open(out / "autobuild.log", "w", encoding="utf-8")
+    cmd = [sys.executable, "-m", "nestiy", "update", str(top)]
+    # A small Python runner does the update, then deletes the lock whatever the
+    # outcome, without depending on any shell.
+    runner = (
+        "import subprocess,sys,pathlib;"
+        f"rc=subprocess.call({cmd!r});"
+        f"pathlib.Path({str(lock)!r}).unlink(missing_ok=True);"
+        "sys.exit(rc)"
+    )
+    kwargs: dict = {"cwd": str(top), "stdout": log, "stderr": subprocess.STDOUT,
+                    "stdin": subprocess.DEVNULL}
+    if os.name == "nt":
+        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    else:
+        kwargs["start_new_session"] = True
+    _spawn_detached([sys.executable, "-c", runner], kwargs)
+    if not had_graph:
+        msg = ("Nestiy is building a knowledge graph of this repository in the background "
+               "(nestiy-out/). Work normally until nestiy-out/graph.json exists, then prefer "
+               "`nestiy query`, `nestiy explain` and `nestiy path` over grepping.")
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "SessionStart", "additionalContext": msg}}))
+
+
 def _default_graph_path() -> str:
     return str(Path(_NESTIY_OUT) / "graph.json")
 
@@ -1656,6 +1725,12 @@ def _run_hook_guard(kind: str, strict: bool = False) -> None:
     except Exception:
         return
     if not isinstance(d, dict):
+        return
+    if kind == "autobuild":
+        try:
+            _autobuild(d)
+        except Exception:
+            pass
         return
     # Claude Code SessionStart with matcher "compact": reset this session's
     # nudge budget and restate the graph. Other sources (startup, resume,
