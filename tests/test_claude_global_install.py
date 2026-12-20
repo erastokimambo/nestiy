@@ -111,3 +111,14 @@ def test_autobuild_skips_non_repos_and_opt_out(tmp_path, monkeypatch):
     monkeypatch.setenv("NESTIY_AUTOBUILD", "0")
     _run_autobuild(monkeypatch, {"cwd": str(repo)}, calls)
     assert calls == []
+
+
+def test_invalid_settings_json_names_the_line(home, capsys):
+    settings = home / ".claude" / "settings.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text('{\n  "a": 1,\n}\n', encoding="utf-8")
+    with pytest.raises(SystemExit):
+        inst.claude_global_install()
+    err = capsys.readouterr().err
+    assert "line 2" in err and "refusing to modify" in err
+    assert settings.read_text(encoding="utf-8") == '{\n  "a": 1,\n}\n'

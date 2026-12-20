@@ -1048,16 +1048,11 @@ def _write_keep_newline(path: Path, text: str, newline: str = "\n") -> None:
 
 
 _BANNER_LOGO = """\
-     ▄▄▀█▀▄▄
- ▄▄▀▀  ▄█▄  ▀▀▄▄
-██▀▀▀▀▀███▀▀▀▀▀▀▀    ▄█████▄                           ██       ██  ▄████
-█ ▀▄  ▄▀            ██▀   ▀▀▀ ██▄███  ██████▄ ██▄████▄ ██▄████▄ ▄▄ █████  ██    ██
-█   ███    ███▀▀█   ██  █████ ██▀     ▄▄▄▄▄██ ██▀  ▀██ ██▀  ▀██ ██  ██    ▀██  ██▀
-█   ▀▀█▄   ▀▀▀▄ █   ██▄   ▄██ ██     ██▀▀▀▀██ ██▄  ▄██ ██    ██ ██  ██     ▀█▄▄█▀
-█      ███     ▀█    ▀████▀██ ██     ▀██████▀ ██▀████▀ ██    ██ ██  ██      ▀██▀
-▀██▀▀▀▀▀█▀▀▀▀▀██▀                             ██                           ▄██
-   ▀▀▄▄ █ ▄▄▀▀                                ██                          ██▀
-       ▀▀▀"""
+  ▄█▄  ▄█▄  ▄█▄     ███    ██ ███████ ███████ ████████ ██ ██    ██
+  ▀█▀──▀█▀──▀█▀     ████   ██ ██      ██         ██    ██  ██  ██
+▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀   ██ ██  ██ █████   ███████    ██    ██   ████
+ ▀▄╲╱╲╱╲╱╲╱╲╱╲▄▀    ██  ██ ██ ██           ██    ██    ██    ██
+   ▀▀▀▀▀▀▀▀▀▀▀      ██   ████ ███████ ███████    ██    ██    ██"""
 
 
 def _print_banner() -> None:
@@ -1074,8 +1069,8 @@ def _print_banner() -> None:
         D = "\033[2m"
         R = "\033[0m"
         lines = [f"  {G}{line}{R}" for line in _BANNER_LOGO.splitlines()]
-        # Version sits after the wordmark baseline, like the old banner.
-        lines[6] += f"  {D}{__version__}{R}"
+        # Version sits after the wordmark baseline.
+        lines[-1] += f"  {D}{__version__}{R}"
         print("\n" + "\n".join(lines) + "\n")
     except Exception:
         pass
@@ -1235,11 +1230,33 @@ def gemini_install(project_dir: Path | None = None, *, project: bool = False) ->
     print()
     print("Gemini CLI will now check the knowledge graph before answering")
     print("codebase questions and rebuild it after code changes.")
+def _json_problem(settings_path: Path) -> str:
+    """Say where and why ``settings_path`` fails to parse, for the refusal message."""
+    try:
+        text = settings_path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return "  the file is not UTF-8 text"
+    except OSError as exc:
+        return f"  could not read it: {exc}"
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        lines = text.splitlines()
+        shown = lines[exc.lineno - 1] if 0 < exc.lineno <= len(lines) else ""
+        hint = ""
+        if "//" in shown or "/*" in shown:
+            hint = "\n  hint: JSON allows no comments; delete the comment"
+        return (f"  line {exc.lineno}, column {exc.colno}: {exc.msg}\n"
+                f"  {exc.lineno:>4} | {shown}\n"
+                f"       | {' ' * (exc.colno - 1)}^{hint}")
+    return f"  the top level is a {type(value).__name__}, but it must be an object {{...}}"
+
+
 def _refuse_to_modify(settings_path: Path) -> "NoReturn":
     """Abort a hook install rather than clobber a config file we can't parse (#2167)."""
     print(
         f"[nestiy] refusing to modify {settings_path}: not valid JSON "
-        "(fix or move it and re-run)",
+        "(fix or move it and re-run)\n" + _json_problem(settings_path),
         file=sys.stderr,
     )
     sys.exit(1)
